@@ -15,6 +15,7 @@ on:
       distribute: { description: "Android: upload to Firebase App Distribution (group testers)", type: boolean, default: true }
       submit_review: { description: "iOS: submit the newest processed build of this version to App Review (MANUAL release)", type: boolean, default: false }
       rename_version: { description: "App Review: rename the single never-submitted App Store version (e.g. 1.0) to this version", type: boolean, default: false }
+      fill_missing: { description: "App Review: fill EMPTY metadata from apps/mobile/store/asc-metadata.json and review contact from REVIEW_CONTACT_* secrets", type: boolean, default: false }
   push:
     tags: ["business-android-v*", "business-ios-v*"]
 concurrency: { group: release-mobile, cancel-in-progress: false }
@@ -69,6 +70,12 @@ jobs:
           VERSION: ${{ inputs.version }}
           APP_JSON: apps/mobile/app.json
           RENAME_VERSION: ${{ inputs.rename_version }}
+          FILL_MISSING: ${{ inputs.fill_missing }}
+          METADATA_FILE: apps/mobile/store/asc-metadata.json
+          REVIEW_CONTACT_FIRST_NAME: ${{ secrets.REVIEW_CONTACT_FIRST_NAME }}
+          REVIEW_CONTACT_LAST_NAME: ${{ secrets.REVIEW_CONTACT_LAST_NAME }}
+          REVIEW_CONTACT_PHONE: ${{ secrets.REVIEW_CONTACT_PHONE }}
+          REVIEW_CONTACT_EMAIL: ${{ secrets.REVIEW_CONTACT_EMAIL }}
           REVIEW_NOTES: >-
             Tap "Demo-ya bax" on the login screen, then confirm; it opens a sample salon, nothing reaches real clients.
         run: node apps/mobile/scripts/asc-submit.js

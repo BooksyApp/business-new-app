@@ -24,7 +24,13 @@ const notes = (env.REVIEW_NOTES || '').trim();
 const appJsonPath = env.APP_JSON || path.join(__dirname, '..', 'app.json');
 const waitMin = Number(env.WAIT_MINUTES || 40);
 const RENAME = process.argv.includes('--rename-editable-version') || String(env.RENAME_VERSION || '').toLowerCase() === 'true';
-const SUPPORT_EMAIL = 'support@getbooqi.tech';
+const FILL = String(env.FILL_MISSING || '').toLowerCase() === 'true';
+let META = {};
+if (env.METADATA_FILE) {
+  try { META = JSON.parse(fs.readFileSync(env.METADATA_FILE, 'utf8')); } catch (e) { console.log(`::error::asc-submit: METADATA_FILE unreadable: ${e.message}`); process.exit(1); }
+  if (META.keywords && META.keywords.length > 100) { console.log('::error::asc-submit: keywords longer than 100 characters'); process.exit(1); }
+  if (META.description && META.description.length > 4000) { console.log('::error::asc-submit: description longer than 4000 characters'); process.exit(1); }
+}
 
 const log = (...a) => console.log('asc-submit:', ...a);
 const fail = (msg, code = 1) => { console.log(`::error::asc-submit: ${msg}`); log('FAILED:', msg); process.exit(code); };
@@ -63,7 +69,7 @@ const STEPS = [
   `GET  /v1/apps?filter[bundleId]=${bundle}`,
   `GET  /v1/builds?filter[app]=<app>&filter[preReleaseVersion.version]=${version}${wantBuild ? `&filter[version]=${wantBuild}` : ''} (poll up to ${waitMin} min for processingState VALID)`,
   `GET  /v1/apps/<app>/appStoreVersions?filter[platform]=IOS&filter[versionString]=${version} (editable: ${EDITABLE.join('/')}; in review / released => notice, exit 0, no change)`,
-  'GET  checks (read-only): appStoreReviewDetail contact, app contentRightsDeclaration, appInfo primaryCategory + privacyPolicyUrl + ageRatingDeclaration, version localizations + screenshot sets, copyright',
+  `${FILL ? 'FILL empty fields from METADATA_FILE (' + Object.keys(META).join(',') + ') + REVIEW_CONTACT_* secrets, then ' : ''}checks: appStoreReviewDetail contact, app contentRightsDeclaration, appInfo primaryCategory + privacyPolicyUrl + ageRatingDeclaration, version localizations + screenshot sets, copyright`,
   `PATCH /v1/builds/<build> usesNonExemptEncryption=${plistNonExempt} (only if Apple has no answer yet and app.json declares it)`,
   'PATCH /v1/appStoreVersions/<v> releaseType=MANUAL + relationships.build=<build>',
   'PATCH/POST appStoreReviewDetails: demoAccountRequired=false, notes=REVIEW_NOTES (contact reused, never invented)',
@@ -130,6 +136,7 @@ async function shotCounts(verId) {
   }
   return { total, text: `${total} total (${parts.join(', ') || 'none'})` };
 }
+const maskEmail = (e) => (e ? String(e).replace(/^(.)[^@]*(@.*)$/, '$1•••$2') : '');
 const mask = (s) => (s ? String(s).replace(/\d(?=(?:\D*\d){2})/g, '•') : '');
 
 (async () => {
@@ -200,10 +207,13 @@ const mask = (s) => (s ? String(s).replace(/\d(?=(?:\D*\d){2})/g, '•') : '');
   }
   log(`build ${build.attributes.version} of ${version} is VALID (uploaded ${build.attributes.uploadedDate})`);
 
-  // 4. read-only checks: what App Review needs. Missing => stop before any change.
+  // 4. what App Review needs. With FILL_MISSING, empty fields are filled from METADATA_FILE / REVIEW_CONTACT_* (never overwritten).
+  //    Still missing afterwards => stop before the version/build/review changes.
   const missing = [];
   const warn = [];
-  // 4a. review contact (this version, or reuse from another version)
+  const filled = [];
+  const put = async (what, method, p, body) => { const r = await api(method, p, body); if (!r.ok) fail(`fill ${what}: ${r.status} ${r.err}`); filled.push(what); return r; };
+  // 4a. review contact (this version, another version, or REVIEW_CONTACT_* secrets)
   const rd = await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`);
   let detail = data(rd);
   const CONTACT = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail'];
@@ -221,50 +231,80 @@ const mask = (s) => (s ? String(s).replace(/\d(?=(?:\D*\d){2})/g, '•') : '');
       }
     }
   }
+  if (FILL && CONTACT.some((k) => !contact[k])) {
+    const src = { contactFirstName: env.REVIEW_CONTACT_FIRST_NAME, contactLastName: env.REVIEW_CONTACT_LAST_NAME, contactPhone: env.REVIEW_CONTACT_PHONE, contactEmail: env.REVIEW_CONTACT_EMAIL };
+    CONTACT.forEach((k) => { if (!contact[k] && src[k]) { contact[k] = String(src[k]).trim(); contactFrom = 'REVIEW_CONTACT_* secrets'; } });
+  }
   const missContact = CONTACT.filter((k) => !contact[k]);
   if (missContact.length) missing.push(`App Review Information contact: ${missContact.join(', ')}`);
-  let emailNote = '';
-  if (contact.contactEmail && /@(gmail|googlemail)\.com$/i.test(contact.contactEmail)) { contact.contactEmail = SUPPORT_EMAIL; emailNote = ' (personal Gmail replaced by support e-mail)'; }
   // 4b. app-level
   const appFull = await api('GET', `/v1/apps/${app.id}?fields[apps]=contentRightsDeclaration,primaryLocale`);
-  const cr = data(appFull) && data(appFull).attributes.contentRightsDeclaration;
+  const primary = (data(appFull) && data(appFull).attributes.primaryLocale) || 'en-US';
+  log(`primary locale: ${primary}`);
+  let cr = data(appFull) && data(appFull).attributes.contentRightsDeclaration;
+  if (!cr && FILL && META.contentRightsDeclaration) {
+    await put('content rights', 'PATCH', `/v1/apps/${app.id}`, { data: { type: 'apps', id: app.id, attributes: { contentRightsDeclaration: META.contentRightsDeclaration } } });
+    cr = META.contentRightsDeclaration;
+  }
   if (!cr) missing.push('Content Rights declaration (App Information > Content Rights)');
+  else log(`content rights: ${cr}`);
   const infos = data(await api('GET', `/v1/apps/${app.id}/appInfos`)) || [];
   const info = infos.find((x) => !['READY_FOR_SALE', 'READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'].includes(x.attributes.appStoreState || x.attributes.state)) || infos[0];
   if (!info) missing.push('App Information record');
   else {
-    const cat = await api('GET', `/v1/appInfos/${info.id}/primaryCategory`);
-    if (!data(cat)) missing.push('Primary category (App Information)');
+    let cat = data(await api('GET', `/v1/appInfos/${info.id}/primaryCategory`));
+    if (!cat && FILL && META.primaryCategory) {
+      await put(`primary category ${META.primaryCategory}`, 'PATCH', `/v1/appInfos/${info.id}`, { data: { type: 'appInfos', id: info.id, relationships: { primaryCategory: { data: { type: 'appCategories', id: META.primaryCategory } } } } });
+      cat = { id: META.primaryCategory };
+    }
+    if (!cat) missing.push('Primary category (App Information)'); else log(`primary category: ${cat.id}`);
     const il = data(await api('GET', `/v1/appInfos/${info.id}/appInfoLocalizations`)) || [];
     if (!il.length) missing.push('App Information localization (name/privacy policy URL)');
-    il.forEach((l) => { if (!l.attributes.privacyPolicyUrl) missing.push(`Privacy Policy URL (${l.attributes.locale})`); });
-    const age = await api('GET', `/v1/appInfos/${info.id}/ageRatingDeclaration`);
-    const ad = data(age);
+    for (const l of il) {
+      let url = l.attributes.privacyPolicyUrl;
+      if (!url && FILL && META.privacyPolicyUrl) {
+        await put(`privacy policy URL (${l.attributes.locale})`, 'PATCH', `/v1/appInfoLocalizations/${l.id}`, { data: { type: 'appInfoLocalizations', id: l.id, attributes: { privacyPolicyUrl: META.privacyPolicyUrl } } });
+        url = META.privacyPolicyUrl;
+      }
+      if (!url) (l.attributes.locale === primary ? missing : warn).push(`Privacy Policy URL (${l.attributes.locale})`);
+    }
+    const ad = data(await api('GET', `/v1/appInfos/${info.id}/ageRatingDeclaration`));
     if (!ad) missing.push('Age rating questionnaire');
     else {
       const nulls = Object.entries(ad.attributes).filter(([, v]) => v === null).map(([k]) => k);
-      if (nulls.length) warn.push(`age rating fields without an answer (Apple decides if required): ${nulls.join(', ')}`);
+      if (nulls.length) warn.push(`age rating fields without an answer (not answered by this job; Apple decides if required): ${nulls.join(', ')}`);
     }
   }
   // 4c. version-level
-  if (!ver.attributes.copyright) missing.push(`Copyright (version ${version})`);
+  let copyright = ver.attributes.copyright;
+  if (!copyright && FILL && META.copyright) {
+    await put('copyright', 'PATCH', `/v1/appStoreVersions/${ver.id}`, { data: { type: 'appStoreVersions', id: ver.id, attributes: { copyright: META.copyright } } });
+    copyright = META.copyright;
+  }
+  if (!copyright) missing.push(`Copyright (version ${version})`);
   const locs = data(await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)) || [];
   if (!locs.length) missing.push(`version ${version} localizations (description, keywords, screenshots)`);
+  if (locs.length && !locs.some((l) => l.attributes.locale === primary)) warn.push(`no version localization in the primary locale ${primary} (have ${locs.map((l) => l.attributes.locale).join(', ')})`);
   for (const l of locs) {
     const a = l.attributes, lc = a.locale;
-    ['description', 'keywords', 'supportUrl'].forEach((k) => { if (!a[k]) missing.push(`${k} (${lc})`); });
+    const need = lc === primary || locs.length === 1 ? missing : warn;
+    const fill = {};
+    ['description', 'keywords', 'supportUrl'].forEach((k) => { if (!a[k] && FILL && META[k]) fill[k] = META[k]; });
+    if (Object.keys(fill).length) await put(`${Object.keys(fill).join('+')} (${lc})`, 'PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: fill } });
+    ['description', 'keywords', 'supportUrl'].forEach((k) => { if (!a[k] && !fill[k]) need.push(`${k} (${lc})`); });
     const sets = data(await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?limit=50`)) || [];
-    if (!sets.length) missing.push(`screenshots (${lc}): none uploaded`);
+    if (!sets.length) need.push(`screenshots (${lc}): none uploaded`);
     else log(`screenshots (${lc}): ${sets.map((s) => s.attributes.screenshotDisplayType).join(', ')}`);
   }
+  if (filled.length) log(`filled (were empty): ${filled.join('; ')}`);
   warn.push('App Privacy (data collection answers) cannot be read through the API; Apple rejects the submission below if it is unanswered');
   warn.forEach((w) => log('note:', w));
   if (missing.length) {
     missing.forEach((m) => log('MISSING:', m));
     summary(`### App Review NOT submitted (${bundle} ${version}). Missing:\n${missing.map((m) => `- ${m}`).join('\n')}`);
-    fail(`required for App Review but missing (nothing was changed): ${missing.join('; ')}`, 2);
+    fail(`required for App Review but missing (no review submission made${filled.length ? '; filled: ' + filled.join(', ') : ''}): ${missing.join('; ')}`, 2);
   }
-  log(`review contact: ${contact.contactFirstName} ${contact.contactLastName}, ${contact.contactEmail}${emailNote}, phone ${mask(contact.contactPhone)} (${contactFrom})`);
+  log(`review contact: ${contact.contactFirstName} ${contact.contactLastName}, ${maskEmail(contact.contactEmail)}, phone ${mask(contact.contactPhone)} (${contactFrom})`);
 
   // 5. export compliance (only if Apple has no answer and app.json declares one)
   if (build.attributes.usesNonExemptEncryption == null) {
