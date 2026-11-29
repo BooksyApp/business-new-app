@@ -4,6 +4,7 @@ import { Alert, FlatList, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Choice, ToggleRow, num } from '@/components/form';
+import { FormCols } from '@/components/FormCols';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
@@ -83,12 +84,16 @@ export function Addons({ onBack }: { onBack: () => void }) {
   function openNew() { setEditId(null); setName(''); setPrice(''); setDur(''); setDesc(''); setPtype('FIXED'); setActive(true); setOpen(true); }
   function openEdit(a: Addon) { setEditId(String(a.id)); setName(a.name); setPrice(a.price != null ? String(a.price) : ''); setDur(a.duration ? String(a.duration) : ''); setDesc(a.description ?? ''); setPtype((a.priceType as 'FIXED') || 'FIXED'); setActive(a.isActive !== false); setOpen(true); }
   async function toggle(a: Addon, v: boolean) { try { await apiB.updateAddon(sid, a.id, { isActive: v }); void list.reload(); } catch (e) { toast((e as Error).message, 'error'); } }
-  async function save() {
+  async function save(next = false) {
     const p = num(price);
     if (!name.trim() || !(p >= 0)) { toast(tr('sx.needName'), 'error'); return; }
     setBusy(true);
     const body = { name: name.trim(), description: desc.trim(), price: p, priceType: ptype, duration: Math.max(0, Math.round(num(dur)) || 0), isActive: active };
-    try { if (editId) await apiB.updateAddon(sid, editId, body); else await apiB.createAddon(sid, body); setOpen(false); void list.reload(); }
+    try {
+      if (editId) await apiB.updateAddon(sid, editId, body); else await apiB.createAddon(sid, body);
+      void list.reload();
+      if (next && !editId) { setName(''); setPrice(''); setDur(''); setDesc(''); setPtype('FIXED'); setActive(true); toast(tr('v8f.savedNext'), 'success'); } else setOpen(false);
+    }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   return (
@@ -111,10 +116,13 @@ export function Addons({ onBack }: { onBack: () => void }) {
         <Field label={tr('sx.name')} value={name} onChangeText={setName} />
         <Field label={tr('tv.addonDesc')} value={desc} onChangeText={setDesc} multiline />
         <Choice value={ptype} onChange={setPtype} options={[{ value: 'FIXED', label: tr('tv.ptFixed') }, { value: 'FROM', label: tr('tv.ptFrom') }, { value: 'RANGE', label: tr('tv.ptRange') }]} />
-        <Field label={tr('sl.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-        <Field label={tr('n4.addonDur')} value={dur} onChangeText={setDur} keyboardType="number-pad" />
+        <FormCols>
+          <Field label={tr('sl.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+          <Field label={tr('n4.addonDur')} value={dur} onChangeText={setDur} keyboardType="number-pad" />
+        </FormCols>
         <ToggleRow label={tr('tv.addonActive')} value={active} onChange={setActive} />
         <Btn label={tr('common.save')} loading={busy} onPress={() => void save()} />
+        {!editId ? <Btn label={tr('v8f.saveNext')} variant="secondary" disabled={busy} style={{ marginTop: 10 }} onPress={() => void save(true)} /> : null}
         <View style={{ height: 16 }} />
       </BottomSheet>
     </Screen>
