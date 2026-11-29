@@ -169,16 +169,47 @@ export function Offers({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** Filiallar: compare the owner's salons over the last 30 days. */
+/** Filiallar: the salon's locations (list + add) and a 30-day comparison of the owner's salons. */
 export function Branches({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
+  const sid = salon?.id ?? '';
   const q = useLoad(() => apiB.branches(toDay(addDays(new Date(), -29)), toDay(new Date())), []);
+  const locs = useLoad(() => apiB.locations(sid).catch(() => []), [sid]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const empty = { name: '', address: '', city: '', country: '', phone: '', email: '' };
+  const [f, setF] = useState(empty);
+  const set = (k: keyof typeof empty) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  async function add() {
+    if (!f.name.trim()) { toast(tr('tv.locNeedName'), 'error'); return; }
+    setBusy(true);
+    try {
+      await apiB.createLocation(sid, { name: f.name.trim(), address: f.address.trim() || undefined, city: f.city.trim() || undefined, country: f.country.trim() || undefined, phone: f.phone.trim() || undefined, email: f.email.trim() || undefined });
+      toast(tr('tv.locAdded'), 'success'); setOpen(false); setF(empty); void locs.reload();
+    } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
+  }
+  const sub = (l: { address?: string | null; city?: string | null; phone?: string | null }) => [l.address, l.city, l.phone].filter(Boolean).join(' · ');
   return (
     <Screen>
-      <Header title={tr('x2.branches')} onBack={onBack} />
+      <Header title={tr('x2.branches')} onBack={onBack} right={<Circ icon="plus" violet label={tr('tv.locAdd')} onPress={() => setOpen(true)} />} />
       {q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : q.loading && !q.data ? <Skeleton rows={3} height={110} /> : (
         <FlatList data={q.data ?? []} keyExtractor={(r) => r.id} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 10 }}
+          ListHeaderComponent={(
+            <Section title={tr('tv.locations')}>
+              <Card style={{ gap: 4, padding: 16 }}>
+                <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{salon?.name}</Text>
+                <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{[tr('tv.locMain'), sub({ address: salon?.address, city: salon?.city })].filter(Boolean).join(' · ')}</Text>
+              </Card>
+              {(locs.data ?? []).map((l) => (
+                <Card key={l.id} style={{ gap: 4, padding: 16 }}>
+                  <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{l.name}</Text>
+                  <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{[tr('tv.locBranch'), sub(l)].filter(Boolean).join(' · ')}</Text>
+                </Card>
+              ))}
+              <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink, marginTop: 14 }}>{tr('tv.locCompare')}</Text>
+            </Section>
+          )}
           ListEmptyComponent={<StateView icon="store" title={tr('rp.empty')} />}
           renderItem={({ item: r }) => (
             <Card style={{ gap: 14, padding: 18 }}>
@@ -194,6 +225,18 @@ export function Branches({ onBack }: { onBack: () => void }) {
             </Card>
           )} />
       )}
+      <BottomSheet open={open} onClose={() => setOpen(false)}>
+        <Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 16, color: t.ink, marginBottom: 12 }}>{tr('tv.locNew')}</Text>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>
+          <Field label={tr('tv.locName')} value={f.name} onChangeText={set('name')} placeholder={tr('tv.locNamePh')} />
+          <Field label={tr('tv.locAddress')} value={f.address} onChangeText={set('address')} />
+          <Field label={tr('tv.locCity')} value={f.city} onChangeText={set('city')} />
+          <Field label={tr('tv.locCountry')} value={f.country} onChangeText={set('country')} />
+          <Field label={tr('tv.locPhone')} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+          <Field label={tr('tv.locEmail')} value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
+          <Btn label={tr('common.save')} loading={busy} onPress={() => void add()} />
+        </ScrollView>
+      </BottomSheet>
     </Screen>
   );
 }

@@ -39,6 +39,7 @@ export interface BizProfile { id: Id; name: string; description?: string; phone?
 export interface Ticket { ref: string; category: string; subject: string; status: string; lastMessageAt: string }
 export interface Thread { ticket: Ticket; messages: { id: Id; authorType: string; authorName: string | null; body: string; createdAt: string }[] }
 export interface SlotOffer { kind: 'QUIET' | 'LAST_MINUTE'; weekday?: number | null; startTime?: string | null; endTime?: string | null; hoursAhead?: number | null; percent: number }
+export interface Location { id: Id; name: string; address?: string | null; city?: string | null; country?: string | null; phone?: string | null; email?: string | null }
 export interface BranchRow { id: string; name: string; revenue: number | string | null; bookings: number | null; cancellations: number | null; noShows: number | null; newClients: number | null; averageTicket: number | string | null }
 export interface OnlineSales { giftCardsEnabled: boolean; giftCardMin: number; giftCardMax: number; walletEnabled: boolean; walletMin: number; walletMax: number }
 export interface Rota { weekStart: string; weekEnd: string; staff: { id: Id; name: string; position: string | null; days: { date: string; dayOfWeek: number; state: string; start?: string; end?: string }[] }[] }
@@ -69,6 +70,8 @@ export const apiB = {
   replyTicket: (ref: string, body: string) => request<Thread>(`/support/tickets/${encodeURIComponent(ref)}/replies`, { method: 'POST', body: { body } }),
   slotOffers: (b: Id) => requestList<SlotOffer>(`/bookings/business/${b}/slot-discounts`),
   saveSlotOffers: (b: Id, offers: SlotOffer[]) => requestList<SlotOffer>(`/bookings/business/${b}/slot-discounts`, { method: 'PUT', body: offers }),
+  locations: (b: Id) => requestList<Location>(`${B(b)}/branches`),
+  createLocation: (b: Id, body: { name: string; address?: string; city?: string; country?: string; phone?: string; email?: string }) => request<Location>(`${B(b)}/branches`, { method: 'POST', body: { businessId: b, ...body } }),
   branches: (from?: string, to?: string) => requestList<BranchRow>(`/analytics/owner/branch-comparison${rng(from, to).replace('from=', 'startDate=').replace('to=', 'endDate=')}`),
   /** GET/PUT /api/businesses/{b}/settings: booking rules. requireConfirmation = the salon confirms online bookings by hand. */
   bookingSettings: (b: Id) => request<{ requireConfirmation: boolean; allowOnlineBooking: boolean; slotIntervalMinutes?: number }>(`${B(b)}/settings`),
