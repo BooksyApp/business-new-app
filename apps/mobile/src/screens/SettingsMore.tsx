@@ -201,6 +201,7 @@ export function NotificationsEditor({ onBack }: { onBack: () => void }) {
   const flip = (c: 'push' | 'inbox' | 'email', k: string) => setOff((o) => ({ ...o, [c]: o[c].includes(k) ? o[c].filter((x) => x !== k) : [...o[c], k] }));
   async function save() {
     if (!hmOk(qs) || !hmOk(qe) || (qs === '') !== (qe === '')) { setErr(tr('pp.badTime')); return; }
+    if (s && (s.reminderHoursBefore < 1 || s.reminderHoursBefore > 168)) { setErr(tr('mn.nReminder') + ': 1-168'); return; }
     setErr(''); setBusy(true);
     const errs: string[] = [];
     if (pq.data) {
@@ -208,7 +209,7 @@ export function NotificationsEditor({ onBack }: { onBack: () => void }) {
       catch (e) { errs.push((e as Error).message); }
     }
     if (s) {
-      try { await apiX.saveNotifSettings(sid, s); }
+      try { await apiX.saveNotifSettings(sid, { ...s, senderName: s.senderName?.trim() || null, replyTo: s.replyTo?.trim() || null }); }
       catch (e) { errs.push((e as Error).message); }
     }
     setBusy(false);
@@ -277,6 +278,11 @@ export function NotificationsEditor({ onBack }: { onBack: () => void }) {
 
           <T k="h2" lines={1} style={{ marginTop: 26, marginLeft: 4 }}>{tr('set.toClients')}</T>
           <SetGroup title={tr('ux.secEmails')}>{CLIENT_EMAILS.map(flagRow)}</SetGroup>
+          <SetGroup>
+            <Field label={tr('mn.nReminder')} value={String(s?.reminderHoursBefore ?? '')} onChangeText={(v) => setS((cur) => (cur ? { ...cur, reminderHoursBefore: Number(v.replace(/\D/g, '')) || 0 } : cur))} keyboardType="number-pad" maxLength={3} />
+            <Field label={tr('mn.nSender')} value={s?.senderName ?? ''} onChangeText={(v) => setS((cur) => (cur ? { ...cur, senderName: v } : cur))} />
+            <Field label={tr('mn.nReplyTo')} value={s?.replyTo ?? ''} onChangeText={(v) => setS((cur) => (cur ? { ...cur, replyTo: v } : cur))} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+          </SetGroup>
           <SetGroup title={tr('ux.secChannels')}>{CLIENT_CHANNELS.map(flagRow)}</SetGroup>
           {err ? <T k="t2" color={t.gink} style={{ marginTop: 12, marginLeft: 4 }}>{err}</T> : null}
         </ScrollView>
