@@ -29,3 +29,17 @@ export const apiM = {
   setServiceDiscount: (b: Id, serviceId: Id, input: DiscountInput) => request<void>(`/services/${serviceId}/discount`, { method: 'PUT', body: { businessId: b, ...input } }),
   setAllDiscount: (b: Id, input: DiscountInput) => request<{ services: number }>(`/services/business/${b}/discount`, { method: 'PUT', body: input }),
 };
+
+export interface RevenueAn { totalRevenue: number; revenueByDay: { date: string; revenue: number; bookings: number }[]; revenueByHour: { hour: number; revenue: number; bookings: number }[]; revenueByPaymentMethod: { paymentMethod: string; revenue: number; transactions: number; percentage: number }[]; revenueByDayOfWeek: Record<string, number> }
+export interface ClientAn { totalClients: number; newClients: number; returningClients: number; retentionRate: number; activeClients?: number; inactiveClients?: number; topClients: { clientId: Id; clientName: string; totalBookings: number; totalSpent: number }[]; clientSegments: { segment: string; count: number; totalRevenue: number; percentage: number }[] }
+export interface StaffDetailAn { staffId: Id; staffName: string; bookings: number; revenue: number; averageTicket: number; utilizationRate: number; hoursWorked: number }
+export interface NoShowImpact { totals: { no_shows: number; cancellations: number; bookings: number; lost_revenue: number; fees_recorded: number; fees_count: number } | null; repeatOffenders: { client: string; no_shows: number; cancellations: number; fees_recorded: number }[] }
+export interface DiscountImpact { totals: { discounted_bookings: number; bookings: number; given_away: number; discounted_revenue: number; revenue: number } | null; byService: { service: string; bookings: number; given_away: number; revenue: number; average_percent: number | null }[]; newClients: { on_offer: number; all_first_visits: number } | null }
+const an = (b: Id, p: string, from: string, to: string) => `/analytics/business/${b}/${p}?startDate=${from}&endDate=${to}`;
+export const apiAn = {
+  revenue: (b: Id, from: string, to: string) => request<RevenueAn>(an(b, 'revenue', from, to)),
+  clients: (b: Id, from: string, to: string) => request<ClientAn>(an(b, 'clients', from, to)),
+  performance: (b: Id, from: string, to: string) => request<{ staffDetails: StaffDetailAn[] }>(an(b, 'performance', from, to)),
+  noShows: (b: Id, from: string, to: string) => request<NoShowImpact>(an(b, 'no-shows', from, to)),
+  discounts: (b: Id, from: string, to: string) => request<DiscountImpact>(an(b, 'discounts', from, to)),
+};

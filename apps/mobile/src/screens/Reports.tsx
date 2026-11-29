@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { ErrorState, Screen } from '@/components/ui';
-import { BackBar, BarRow, Card, Delta, EmptyState, ListItem, SecHead, Segmented, Skeleton, Spark, T, Title } from '@/components/kit';
+import { BackBar, BarRow, Card, Chip as KChip, ChipRow, Delta, EmptyState, ListItem, SecHead, Skeleton, Spark, T, Title } from '@/components/kit';
+import { Btn, Field } from '@/components/ui';
+import { AnalyticsDetail } from '@/screens/AnalyticsDetail';
+import { toDay } from '@/lib/api';
 import { t as tr } from '@/i18n';
 import { apiX } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
@@ -11,7 +14,8 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
-type Range = 'today' | 'week' | 'month';
+type Range = 'today' | 'week' | 'month' | '90' | 'year' | 'custom';
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const KPIS = ['revenue', 'bookings', 'averageTicket', 'clients', 'newClients', 'returningClients', 'noShowRate', 'cancellationRate', 'utilization', 'onlineShare'] as const;
 const PCT = new Set<string>(['noShowRate', 'cancellationRate', 'utilization', 'onlineShare']);
 const MONEY = new Set<string>(['revenue', 'averageTicket']);
@@ -21,9 +25,12 @@ export function Reports({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon, version } = useApp();
   const [range, setRange] = useState<Range>('week');
-  const to = new Date();
-  const from = range === 'today' ? to : addDays(to, range === 'week' ? -6 : -29);
-  const d = useLoad(() => apiX.dashboard(salon?.id ?? '', from, to), [salon?.id, range, version]);
+  const [cf, setCf] = useState(''); const [ct, setCt] = useState(''); const [applied, setApplied] = useState<{ f: Date; t: Date } | null>(null);
+  const now = new Date();
+  const to = range === 'custom' && applied ? applied.t : now;
+  const from = range === 'custom' ? (applied ? applied.f : addDays(now, -29)) : range === 'today' ? to : addDays(to, { week: -6, month: -29, '90': -89, year: -364 }[range]);
+  const applyCustom = () => { if (!ISO.test(cf) || !ISO.test(ct) || ct < cf) return; setApplied({ f: new Date(`${cf}T12:00:00`), t: new Date(`${ct}T12:00:00`) }); };
+  const d = useLoad(() => apiX.dashboard(salon?.id ?? '', from, to), [salon?.id, range, version, applied]);
   // the API sends percent KPIs already as 0-100 (round1), never as a 0-1 ratio
   const fmt = (k: string, v: number) => (MONEY.has(k) ? money(v, salon?.currency) : PCT.has(k) ? `${Math.round(Math.max(0, Math.min(100, v)))}%` : String(Math.round(v)));
   const delta = (v: number, p: number) => { const r = p ? Math.round(((v - p) / Math.abs(p)) * 100) : null; return r != null && Number.isFinite(r) ? r : null; };
@@ -41,9 +48,18 @@ export function Reports({ onBack }: { onBack: () => void }) {
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} />
       <Title sub={salon?.name} style={{ paddingBottom: 12 }}>{tr('rp.title')}</Title>
-      <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
-        <Segmented items={(['today', 'week', 'month'] as const).map((r) => ({ k: r, label: tr(`rp.${r}` as 'rp.today') }))} value={range} onChange={setRange} />
-      </View>
+      <ChipRow style={{ marginBottom: 10 }}>
+        {(['today', 'week', 'month', '90', 'year', 'custom'] as const).map((r) => <KChip key={r} label={r === '90' ? tr('mn.aR90') : r === 'year' ? tr('mn.aRYear') : r === 'custom' ? tr('mn.aRCustom') : tr(`rp.${r}` as 'rp.today')} on={range === r} onPress={() => setRange(r)} />)}
+      </ChipRow>
+      {range === 'custom' ? (
+        <View style={{ paddingHorizontal: 20, marginBottom: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}><Field label={tr('mn.aFrom')} value={cf} onChangeText={setCf} keyboardType="numbers-and-punctuation" maxLength={10} /></View>
+            <View style={{ flex: 1 }}><Field label={tr('mn.aTo')} value={ct} onChangeText={setCt} keyboardType="numbers-and-punctuation" maxLength={10} /></View>
+          </View>
+          <Btn label={tr('mn.aApply')} variant="secondary" disabled={!ISO.test(cf) || !ISO.test(ct) || ct < cf} onPress={applyCustom} />
+        </View>
+      ) : null}
       {d.error && !d.data ? <ErrorState error={d.error} onRetry={() => void d.reload()} /> : d.loading && !d.data ? <Skeleton blocks={[{ h: 70 }, { h: 120 }, { h: 220 }]} /> : !d.data || isEmpty ? <EmptyState photo={'demo:f05'} title={tr('rp.empty')} body={tr('rp.emptyHint')} /> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} refreshControl={<RefreshControl refreshing={d.refreshing} onRefresh={() => void d.reload()} tintColor={t.violet} />}>
           {main ? (
@@ -106,6 +122,7 @@ export function Reports({ onBack }: { onBack: () => void }) {
               {srcRows.map((s) => <BarRow key={s.source} label={srcLabel(s.source)} value={String(s.bookings)} ratio={s.bookings / srcMax} />)}
             </View>
           ) : null}
+          <AnalyticsDetail sid={salon?.id ?? ''} cur={salon?.currency} from={toDay(from)} to={toDay(to)} />
         </ScrollView>
       )}
     </Screen>
