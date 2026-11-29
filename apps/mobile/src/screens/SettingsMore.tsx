@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button as KButton, Pill, Segmented, T } from '@/components/kit';
-import { Btn, ErrorState, Field, Header, Screen, Skeleton, StickyCta, Toggle } from '@/components/ui';
+import { Btn, Chip, ErrorState, Field, Header, Screen, Skeleton, StickyCta, Toggle } from '@/components/ui';
 import { getLocale, t as tr } from '@/i18n';
 import { api } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
@@ -90,6 +90,13 @@ export function HoursEditor({ onBack }: { onBack: () => void }) {
     if (!ok(df) || !ok(dto) || dto <= df) { setDerr(tr('hr.badTime')); return; }
     set(edDay, { from: df, to: dto }); setEdDay(null);
   }
+  /** salon-hub "copy to": this day's hours onto other days (closed targets open). */
+  function copyDayTo(targets: readonly string[]) {
+    if (!edDay) return;
+    if (!ok(df) || !ok(dto) || dto <= df) { setDerr(tr('hr.badTime')); return; }
+    setRows((m) => Object.fromEntries(DAYS.map((d) => [d, d === edDay || targets.includes(d) ? { on: true, from: df, to: dto } : m[d]])));
+    setEdDay(null); toast(tr('v8f.copied'), 'success');
+  }
   function copyAll() {
     const src = DAYS.map((d) => rows[d]).find((r) => r?.on) ?? rows[DAYS[0]];
     if (!src) return;
@@ -138,6 +145,12 @@ export function HoursEditor({ onBack }: { onBack: () => void }) {
           <View style={{ flex: 1 }}><Field label={tr('ux.closesAt')} value={dto} onChangeText={setDto} keyboardType="numbers-and-punctuation" maxLength={5} /></View>
         </View>
         {derr ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{derr}</T> : null}
+        <T k="t2" color={t.muted} style={{ marginBottom: 8 }}>{tr('v8f.copyTo')}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+          <Chip soft icon="repeat" label={tr('v8f.copyWeekdays')} onPress={() => copyDayTo(DAYS.slice(0, 5))} />
+          <Chip soft icon="repeat" label={tr('v8f.copyWeekend')} onPress={() => copyDayTo(DAYS.slice(5))} />
+          <Chip soft icon="repeat" label={tr('v8f.copyAll')} onPress={() => copyDayTo(DAYS)} />
+        </View>
         <Btn label={tr('hr.done')} onPress={applyDay} />
       </BottomSheet>
       <BottomSheet open={exOpen} onClose={() => setExOpen(false)}>
