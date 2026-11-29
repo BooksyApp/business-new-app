@@ -4,6 +4,7 @@ import { Alert, FlatList, Linking, RefreshControl, ScrollView, View } from 'reac
 import * as Haptics from 'expo-haptics';
 import { BlockTimeSheet } from '@/components/BlockTimeSheet';
 import { Choice, MultiChoice, SectionTitle, ToggleRow } from '@/components/form';
+import { FormSplit } from '@/components/FormCols';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
@@ -69,9 +70,15 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
   const [block, setBlock] = useState(false);
   const [tool, setTool] = useState<null | 'port' | 'rent' | 'feed'>(null);
   const [avatar, setAvatar] = useState(staff?.avatarUrl);
+  const [inviteNew, setInviteNew] = useState(true);
   async function pickAvatar() {
-    if (!staff) return;
-    try { const up = await pickAndUpload('STAFF_AVATAR'); if (up) { await apiX.updateStaff(sid, staff.id, { avatarUrl: up.url }); setAvatar(up.url); bump(); } }
+    try {
+      const up = await pickAndUpload('STAFF_AVATAR');
+      if (!up) return;
+      // New specialist: the photo goes in with the create call (StaffCreateRequest.avatarUrl), like salon-hub.
+      if (staff) { await apiX.updateStaff(sid, staff.id, { avatarUrl: up.url }); bump(); }
+      setAvatar(up.url);
+    }
     catch (e) { Alert.alert(tr('common.error'), (e as Error).message === 'permission' ? tr('ad.permission') : (e as Error).message); }
   }
 
@@ -80,7 +87,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
     for (const d of DAYS) if (sched[d].on && (!okTime(sched[d].from) || !okTime(sched[d].to) || sched[d].to <= sched[d].from)) { toast(tr('hr.badTime'), 'error'); return; }
     const schedule: Record<string, string[]> = {};
     for (const d of DAYS) if (sched[d].on) schedule[d] = [sched[d].from, sched[d].to];
-    const body: StaffBody = { name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined, position: pos.trim() || undefined, serviceIds: ids, schedule, isActive: active };
+    const body: StaffBody = { name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined, position: pos.trim() || undefined, serviceIds: ids, schedule, isActive: active, ...(!staff && avatar ? { avatarUrl: avatar } : null), ...(!staff ? { inviteAndCreateAccount: inviteNew && email.trim().includes('@') } : null) };
     setBusy(true);
     try {
       let id = staff?.id;
@@ -88,6 +95,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
       if (id != null) await apiX.setStaffServiceIds(sid, id, ids);
       if (id != null && roleId && roleId !== roleInit) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
       if (invite && id != null) { await apiX.inviteStaff(id); Alert.alert(tr('tm.invited')); }
+      else if (!staff && inviteNew && email.trim().includes('@')) toast(tr('tm.invited'), 'success');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bump(); onSaved();
     } catch (e) {
@@ -101,17 +109,17 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
     <Screen>
       <Header title={staff ? tr('tm.editTitle') : tr('tm.newTitle')} subtitle={staff?.name} onBack={onClose} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 4 }} showsVerticalScrollIndicator={false}>
-        <HeroCard photo={staff ? (avatar ?? null) : undefined} icon="user-plus" title={name || tr('tm.newTitle')} sub={pos}>
-          {staff ? <Btn label={tr('ad.avatar')} variant="secondary" small icon="img" onPress={() => void pickAvatar()} /> : null}
+        <HeroCard photo={avatar ?? null} icon="user-plus" title={name || tr('tm.newTitle')} sub={pos}>
+          <Btn label={avatar ? tr('v8f.photoChange') : tr('ad.avatar')} variant="secondary" small icon="img" onPress={() => void pickAvatar()} />
         </HeroCard>
-        <Section title={tr('ux.secBasics')}>
+        <FormSplit left={<Section title={tr('ux.secBasics')}>
           <Field label={tr('tm.name')} value={name} onChangeText={setName} autoCapitalize="words" />
           <Field label={tr('tm.position')} value={pos} onChangeText={setPos} />
-        </Section>
-        <Section title={tr('ux.secContact')}>
+        </Section>} right={<Section title={tr('ux.secContact')}>
           <Field label={tr('create.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
           <Field label={tr('cl.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-        </Section>
+        </Section>} />
+        {!staff ? <ToggleRow label={tr('v8f.staffInvite')} hint={email.trim().includes('@') ? tr('v8f.staffInviteHint') : tr('v8f.staffInviteNeedEmail')} value={inviteNew && email.trim().includes('@')} disabled={!email.trim().includes('@')} onChange={setInviteNew} /> : null}
         {staff ? <ToggleRow label={active ? tr('tm.deactivate') : tr('tm.activate')} value={active} onChange={setActive} /> : null}
         {(roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r.name) }))} /></>) : null}
         <SectionTitle>{tr('tm.services')}</SectionTitle>
