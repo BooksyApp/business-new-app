@@ -30,6 +30,8 @@ export function Finance({ onBack }: { onBack: () => void }) {
   const inv = useLoad(() => (tab === 'invoices' ? apiB.invoices(sid, from, to) : Promise.resolve(null)), [sid, tab]);
   const dr = useLoad(() => (tab === 'drawer' ? apiB.drawer(sid) : Promise.resolve(undefined)), [sid, tab]);
   const [float, setFloat] = useState(''); const [counted, setCounted] = useState('');
+  const hist = useLoad(() => (tab === 'drawer' ? apiB.drawerHistory(sid, 30).catch(() => []) : Promise.resolve([])), [sid, tab]);
+  const [mvAmt, setMvAmt] = useState(''); const [mvWhy, setMvWhy] = useState('');
  
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, after?: () => void) => { setBusy(true); try { await fn(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); after?.(); } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); } };
@@ -86,6 +88,23 @@ export function Finance({ onBack }: { onBack: () => void }) {
             dr.data ? (
               <>
                 <Card><Line label={tr('fn.openingFloat')} value={m(dr.data.opening_float)} /><Line bold label={tr('fn.expected')} value={m(dr.data.expected)} /></Card>
+                <Card style={{ gap: 8 }}>
+                  <Text accessibilityRole="header" style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{tr('tl.drawerMove')}</Text>
+                  <Field label={`${tr('tl.moveAmount')} (${cur ?? 'AZN'})`} value={mvAmt} onChangeText={setMvAmt} keyboardType="decimal-pad" />
+                  <Field label={tr('tl.moveReason')} value={mvWhy} onChangeText={setMvWhy} />
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    {(['IN', 'OUT'] as const).map((dir) => (
+                      <Btn key={dir} label={dir === 'IN' ? tr('tl.paidInBtn') : tr('tl.paidOutBtn')} variant="secondary" style={{ flex: 1 }} loading={busy}
+                        onPress={() => { if (!(num(mvAmt) > 0) || !mvWhy.trim()) { toast(tr('tl.moveNeed'), 'error'); return; } void run(() => apiB.moveCash(sid, dr.data!.id, dir, num(mvAmt), mvWhy.trim()), () => { setMvAmt(''); setMvWhy(''); toast(tr('tl.moveSaved'), 'success'); void dr.reload(); }); }} />
+                    ))}
+                  </View>
+                  {(dr.data.movements ?? []).length ? (
+                    <View style={{ paddingTop: 4 }}>
+                      <Text style={{ fontFamily: font.s, fontSize: 13.5, color: t.muted }}>{tr('tl.movements')}</Text>
+                      {(dr.data.movements ?? []).map((mv) => <Line key={String(mv.id)} label={mv.reason || (mv.direction === 'IN' ? tr('tl.paidInBtn') : tr('tl.paidOutBtn'))} value={`${mv.direction === 'OUT' ? '-' : '+'}${m(mv.amount)}`} />)}
+                    </View>
+                  ) : <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('tl.noMovements')}</Text>}
+                </Card>
                 <Field label={tr('fn.counted')} value={counted} onChangeText={setCounted} keyboardType="decimal-pad" />
                 <Btn label={tr('fn.closeDrawer')} loading={busy} disabled={!(num(counted) >= 0)} onPress={() => void run(() => apiB.closeDrawer(sid, dr.data!.id, num(counted)), () => { setCounted(''); void dr.reload(); })} />
               </>
@@ -97,6 +116,26 @@ export function Finance({ onBack }: { onBack: () => void }) {
               </>
             )
           ) : null}
+          {tab === 'drawer' ? (() => {
+            const past = (hist.data ?? []).filter((h) => h.status === 'CLOSED');
+            return (
+              <>
+                {sec(tr('tl.history'))}
+                {past.length === 0 ? <Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{tr('tl.histEmpty')}</Text> : past.map((h) => {
+                  const diff = N(h.variance); const ok = Math.abs(diff) < 0.005;
+                  return (
+                    <Card key={String(h.id)} style={{ gap: 4 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ fontFamily: font.x, fontSize: 15, color: t.ink }}>{dateLabel(fromIso(String(h.opened_at).slice(0, 10)))}</Text>
+                        <Pill text={ok ? tr('tl.balanced') : `${diff > 0 ? '+' : '-'}${m(Math.abs(diff))}`} tone={ok ? 'ok' : 'amber'} />
+                      </View>
+                      <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('tl.expectedCounted', { e: m(h.expected_cash), c: m(h.counted_cash) })}{h.notes ? ` · ${h.notes}` : ''}</Text>
+                    </Card>
+                  );
+                })}
+              </>
+            );
+          })() : null}
         </ScrollView>
       )}
     </Screen>

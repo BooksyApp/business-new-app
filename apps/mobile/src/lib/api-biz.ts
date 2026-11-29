@@ -16,7 +16,8 @@ export interface CommissionRule { id?: Id; businessId: Id; category: string; sta
 export interface TargetRow { staffId: Id; staffName: string; revenueTarget: number; bookingsTarget: number; revenueActual: number; bookingsActual: number }
 export interface PayrollRun { id: Id; period_start: string; period_end: string; status: 'DRAFT' | 'APPROVED' | 'PAID'; total_amount: number; lines?: { id: Id; staff_name: string | null; hours: number; base_pay: number; commission: number; tips: number; total: number }[] }
 export interface TipSummary { totals: { total: number; outstanding: number; cash: number; card: number; lines: number }; byStaff: { staff_name: string | null; earned: number; outstanding: number }[] }
-export interface Drawer { id: Id; opened_at: string; status: 'OPEN' | 'CLOSED'; opening_float: number; expected?: number; counted_cash: number | null; variance: number | null }
+export interface DrawerMove { id: Id; direction: 'IN' | 'OUT'; amount: number; reason: string | null }
+export interface Drawer { id: Id; opened_at: string; closed_at?: string | null; status: 'OPEN' | 'CLOSED'; opening_float: number; expected?: number; expected_cash?: number | null; counted_cash: number | null; variance: number | null; notes?: string | null; movements?: DrawerMove[] }
 export interface InvoiceSum { id: Id; number: string; issued_on: string; buyer_name: string | null; gross_amount: number; status: 'ISSUED' | 'VOID' }
 export interface Profit { months: { month: string; revenue: number | string; expenses: number | string; wages: number | string; profit: number | string }[]; totals: { revenue: number | string; expenses: number | string; wages: number | string; profit: number | string } }
 export interface Tax { totals: { count: number | string; net: number | string; tax: number | string; gross: number | string }; byRate: { rate: number | string; net: number | string; tax: number | string }[] }
@@ -133,6 +134,7 @@ export const apiB = {
   drawer: (b: Id) => request<Drawer | null>(`${B(b)}/cash-drawer`),
   openDrawer: (b: Id, openingFloat: number) => request<Drawer>(`${B(b)}/cash-drawer/open`, { method: 'POST', body: { openingFloat, staffId: null } }),
   closeDrawer: (b: Id, id: Id, countedCash: number) => request<Drawer>(`${B(b)}/cash-drawer/${id}/close`, { method: 'POST', body: { countedCash, notes: null } }),
+  drawerHistory: (b: Id, limit = 30) => requestList<Drawer>(`${B(b)}/cash-drawer/history?limit=${limit}`),
   moveCash: (b: Id, id: Id, direction: 'IN' | 'OUT', amount: number, reason: string) => request<{ expected: number }>(`${B(b)}/cash-drawer/${id}/movements`, { method: 'POST', body: { direction, amount, reason } }),
   invoices: (b: Id, from?: string, to?: string) => requestList<InvoiceSum>(`${B(b)}/invoices${rng(from, to)}`),
   issueInvoice: (b: Id, saleId: Id, buyerName?: string) => request<InvoiceSum>(`${B(b)}/invoices`, { method: 'POST', body: { saleId, buyerName } }),
