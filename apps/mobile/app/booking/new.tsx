@@ -10,6 +10,7 @@ import { Avatar, BackBar, Button, Card, Chip, ChipRow, CtaBar, KV, Photo, Pill, 
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { ErrorState, Field } from '@/components/ui';
+import { ToggleRow } from '@/components/form';
 import { t as tr } from '@/i18n';
 import { api, ApiError, toDay, validId, type ClientWithStats, type Service, type Staff } from '@/lib/api';
 import { useApp } from '@/lib/app';
@@ -53,6 +54,7 @@ export default function NewBooking() {
   const [busy, setBusy] = useState(false);
   const [priceTxt, setPriceTxt] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [requested, setRequested] = useState(false);
   const conflict = useConflictConfirm();
   const [done, setDone] = useState<null | { client: string; service: string; when: string; who: string }>(null);
 
@@ -99,7 +101,7 @@ export default function NewBooking() {
     if (!svc || !slot || !assigned) return;
     if (!client) { setPicker(true); return; }
     const len = svc.durationMinutes ?? 30;
-    const body = { businessId: sid, staffId: assigned.id, clientId: client.id, clientName: client.name, clientPhone: client.phone ?? undefined, clientEmail: client.email ?? undefined, serviceId: svc.id, appointmentDate: toDay(date), startTime: slot, endTime: fromMin(toMin(slot) + len), price: priceOf(priceTxt, svc.price ?? 0), notes: note.trim() || undefined };
+    const body = { businessId: sid, staffId: assigned.id, clientId: client.id, clientName: client.name, clientPhone: client.phone ?? undefined, clientEmail: client.email ?? undefined, serviceId: svc.id, appointmentDate: toDay(date), startTime: slot, endTime: fromMin(toMin(slot) + len), price: priceOf(priceTxt, svc.price ?? 0), notes: (requested ? ['\u2b50 Requested by client', note.trim()].filter(Boolean).join(' \u2014 ') : note.trim()) || undefined };
     setBusy(true); setSubmitErr('');
     try {
       const saved = await conflict.run((o) => api.createAppointment(body, o ?? undefined));
@@ -260,6 +262,7 @@ export default function NewBooking() {
             <View style={{ marginTop: 14, gap: 10 }}>
               <Field label={tr('p6.priceOverride')} value={priceTxt ?? String(svc.price ?? '')} onChangeText={setPriceTxt} keyboardType="decimal-pad" />
               <Field label={tr('p6.editNotes')} value={note} onChangeText={setNote} multiline />
+              {pro !== ANY ? <ToggleRow label={tr('v8f.requested')} hint={tr('v8f.requestedHint')} value={requested} onChange={setRequested} /> : null}
             </View>
           </View>
         ) : null}

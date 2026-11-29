@@ -232,6 +232,8 @@ export interface CreateAppointmentBody {
   price?: number;
   notes?: string;
   visitId?: string;
+  /** More services of this visit follow: the backend holds the client's confirmation until the last one (hub H-01). */
+  visitPending?: boolean;
 }
 
 
@@ -407,6 +409,7 @@ export function cleanBooking(b: CreateAppointmentBody & { clientEmail?: string }
     ...(Number.isFinite(price) && price >= 0 && b.price != null ? { price } : null),
     ...(b.notes?.trim() ? { notes: b.notes.trim().slice(0, 2000) } : null),
     ...(b.visitId ? { visitId: b.visitId } : null),
+    ...(b.visitId && b.visitPending ? { visitPending: true } : null),
   };
 }
 

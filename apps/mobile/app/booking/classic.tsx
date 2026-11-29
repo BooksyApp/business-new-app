@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { useConflictConfirm } from '@/components/ConflictSheet';
+import { ToggleRow } from '@/components/form';
 import { Avatar, ServiceThumb, Btn, Chip, ErrorState, Field, Skeleton, StateView } from '@/components/ui';
 import { DayStrip } from '@/components/calendar';
 import { BackBar, Button, IconBtn, T } from '@/components/kit';
@@ -23,11 +24,16 @@ import { useTheme } from '@/theme/ThemeContext';
 import { barBg, brandInk, circShadow, cardShadow, font } from '@/theme/tokens';
 
 type Pick = { id: string; name: string; phone?: string | null; email?: string | null };
-type Repeat = 'none' | 'weekly' | 'biweekly' | 'monthly';
-const REPEATS: { k: Repeat; label: 'create.repeatNone' | 'create.repeatWeekly' | 'create.repeatBiweekly' | 'create.repeatMonthly' }[] = [
-  { k: 'none', label: 'create.repeatNone' }, { k: 'weekly', label: 'create.repeatWeekly' }, { k: 'biweekly', label: 'create.repeatBiweekly' }, { k: 'monthly', label: 'create.repeatMonthly' },
+type Repeat = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
+const REPEATS: { k: Repeat; label: 'create.repeatNone' | 'v8f.repeatDaily' | 'create.repeatWeekly' | 'create.repeatBiweekly' | 'create.repeatMonthly' }[] = [
+  { k: 'none', label: 'create.repeatNone' }, { k: 'daily', label: 'v8f.repeatDaily' }, { k: 'weekly', label: 'create.repeatWeekly' }, { k: 'biweekly', label: 'create.repeatBiweekly' }, { k: 'monthly', label: 'create.repeatMonthly' },
 ];
+/** Client-generated visit id: 2+ services on one date are ONE visit, like salon-hub (H-01). */
+const visitUuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16); });
+/** salon-hub's "Requested by client" marker, kept verbatim in the notes so the hub calendar shows its star too. */
+const REQUESTED = '\u2b50 Requested by client';
 const nextDate = (d: Date, r: Repeat, i: number) => {
+  if (r === 'daily') return addDays(d, i);
   if (r === 'weekly') return addDays(d, 7 * i);
   if (r === 'biweekly') return addDays(d, 14 * i);
   // Month step clamps to the last day (31 Jan + 1 month = 28/29 Feb, not 3 Mar).
@@ -61,6 +67,7 @@ export default function NewBooking() {
   const conflict = useConflictConfirm();
   const [priceTxt, setPriceTxt] = useState('');
   const [note, setNote] = useState('');
+  const [requested, setRequested] = useState(false);
   const combosQ = useLoad(() => apiM.combos(sid).catch(() => [] as Combo[]), [sid]);
   const combo = picked.length === 1 ? (combosQ.data ?? []).find((c) => String(c.serviceId) === String(picked[0].id)) ?? null : null;
   const [party, setParty] = useState(1);
@@ -93,24 +100,35 @@ export default function NewBooking() {
     let created = 0;
     try {
       const n = repeat === 'none' ? 1 : times;
+      const notes = (requested ? [REQUESTED, note.trim()].filter(Boolean).join(' \u2014 ') : note.trim()) || undefined;
       for (let i = 0; i < n; i++) {
         const day = nextDate(date, repeat, i);
         let at = toMin(time);
-        for (const sv of picked) {
+        const visitId = picked.length > 1 ? visitUuid() : undefined;
+        const saved: string[] = [];
+        let visitFailed = false;
+        for (const [k, sv] of picked.entries()) {
           const len = sv.durationMinutes ?? 30;
+          if (visitFailed) { at += len; continue; }
           const body = {
             businessId: sid, staffId: master.id, clientId: client.id, clientName: client.name, clientPhone: client.phone ?? undefined, clientEmail: client.email ?? undefined, serviceId: sv.id,
             appointmentDate: toDay(day), startTime: fromMin(at), endTime: fromMin(at + len), price: picked.length === 1 && Number.isFinite(Number(priceTxt.replace(',', '.'))) && priceTxt.trim() !== '' ? Number(priceTxt.replace(',', '.')) : sv.price,
-            notes: note.trim() || undefined,
+            notes,
+            ...(visitId ? { visitId, visitPending: k < picked.length - 1 } : null),
           };
           try {
-            const saved = await conflict.run((o) => api.createAppointment(body, o ?? undefined));
-            if (saved) created++; else failed.push(`${dateLabel(day)} ${fromMin(at)}: ${tr('p6.conflictTitle')}`);
+            const res = await conflict.run((o) => api.createAppointment(body, o ?? undefined));
+            if (res) { created++; saved.push(String(res.id)); } else { failed.push(`${dateLabel(day)} ${fromMin(at)}: ${tr('p6.conflictTitle')}`); visitFailed = !!visitId; }
           } catch (e) {
             failed.push(`${dateLabel(day)} ${fromMin(at)}: ${bookingErrorText(e)}`);
+            visitFailed = !!visitId;
             if (e instanceof ApiError && e.status === 0) { offline = true; break; } // no network: stop instead of N identical failures
           }
           at += len;
+        }
+        // One visit stands or falls together (salon-hub H-01): take back the parts already saved.
+        if (visitFailed && saved.length) {
+          for (const id of saved) { await api.cancelAppointment(id, 'visit incomplete').catch(() => undefined); created--; }
         }
         if (offline) break;
       }
@@ -159,6 +177,7 @@ export default function NewBooking() {
               </View>
               {picked.length === 1 ? <Field label={tr('p6.priceOverride')} value={priceTxt} placeholder={String(totalPrice)} onChangeText={setPriceTxt} keyboardType="decimal-pad" /> : null}
               <Field label={tr('p6.editNotes')} value={note} onChangeText={setNote} multiline />
+              {master && !combo ? <ToggleRow label={tr('v8f.requested')} hint={tr('v8f.requestedHint')} value={requested} onChange={setRequested} /> : null}
               <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{tr('create.repeat')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
                 {REPEATS.map((r) => <Chip key={r.k} label={tr(r.label)} active={repeat === r.k} onPress={() => setRepeat(r.k)} icon={r.k === 'none' ? undefined : 'repeat'} />)}
@@ -168,7 +187,7 @@ export default function NewBooking() {
                   <Text style={{ fontFamily: font.s, fontSize: 15, color: t.ink }}>{tr('create.repeatTimes', { n: times })}</Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Pressable onPress={() => setTimes((n) => Math.max(2, n - 1))} accessibilityRole="button" accessibilityLabel={tr('create.fewer')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="minus" size={20} color={t.ink} /></Pressable>
-                    <Pressable onPress={() => setTimes((n) => Math.min(12, n + 1))} accessibilityRole="button" accessibilityLabel={tr('create.more')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={20} color={t.ink} /></Pressable>
+                    <Pressable onPress={() => setTimes((n) => Math.min(repeat === 'daily' ? 30 : 52, n + 1))} accessibilityRole="button" accessibilityLabel={tr('create.more')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={20} color={t.ink} /></Pressable>
                   </View>
                 </View>
               ) : null}
