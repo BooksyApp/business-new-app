@@ -22,6 +22,10 @@ const DRAWER_ROUTES = new Set(['booking/new', 'booking/[id]', 'booking/classic',
 const drawerOpts = { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } } as const;
 
 import { installDemoFetch } from '@/demo';
+import { WebAlertHost, installWebAlert } from '@/components/WebAlertHost';
+
+// react-native-web's Alert.alert is a no-op: route it to an in-app dialog on web (native untouched).
+installWebAlert();
 
 // Demo mode ("Demo-ya bax") answers API calls locally while it is on; a pass-through otherwise. Works in release builds.
 installDemoFetch();
@@ -117,6 +121,7 @@ export default function Root() {
             <Opening />
             <ToastHost />
             <PermissionIntro />
+            <WebAlertHost />
           </AppProvider>
         </ThemeProvider>
       </SafeAreaProvider>
