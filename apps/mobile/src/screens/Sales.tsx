@@ -178,9 +178,9 @@ export function Sales({ onBack }: { onBack: () => void }) {
           ) : null}
           ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: s, index }) => (
-            <KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
+            <View style={desk && sel?.id === s.id ? { backgroundColor: t.vsoft, marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 14 } : null}><KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
               onPress={() => setSel(s)}
-              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} />
+              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} /></View>
           )} />
       )}
           </View>
@@ -225,9 +225,9 @@ export function Sales({ onBack }: { onBack: () => void }) {
           ) : null}
           ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: s, index }) => (
-            <KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
+            <View style={desk && sel?.id === s.id ? { backgroundColor: t.vsoft, marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 14 } : null}><KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
               onPress={() => setSel(s)}
-              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} />
+              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} /></View>
           )} />
       )}
         </>

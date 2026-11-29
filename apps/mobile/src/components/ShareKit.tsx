@@ -1,4 +1,5 @@
-import { Platform, ScrollView, Share, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, Share, View } from 'react-native';
+import { useContentWidth } from '@/lib/responsive';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,7 +26,7 @@ const pretty = (u: string) => u.replace(/^https?:\/\//, '').replace(/\?.*$/, '')
  */
 export function ShareKit({ salon }: { salon: Salon }) {
   const { t } = useTheme();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const hasLink = !!(salon?.slug || salon?.id);
   const link = hasLink ? salonShareLink(salon, 'link') : '';
   const qrLink = hasLink ? salonShareLink(salon, 'qr') : '';

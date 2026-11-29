@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { useContentWidth } from '@/lib/responsive';
+import { ActivityIndicator, Image, ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -34,7 +35,7 @@ export default function StoryCreate() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const { salon, demo, bump } = useApp();
   const sid = salon?.id ?? '';
   const [sel, setSel] = useState<Sel | null>(null);

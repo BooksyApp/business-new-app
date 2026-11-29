@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useContentWidth } from '@/lib/responsive';
+import { ScrollView, View } from 'react-native';
 import { lanes } from '@/components/calendar';
 import { Icon } from '@/components/Icon';
 import { IconBtn, Segmented, Skeleton, T } from '@/components/kit';
@@ -29,7 +30,7 @@ const HEAD = 52;
 export function CalendarOverview({ date: initial, team, onClose, onOpen }: { date: Date; team: Staff[]; onClose: () => void; onOpen: (a: Appointment) => void }) {
   const { t } = useTheme();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const { salon, version } = useApp();
   const sid = salon?.id ?? '';
   const [mode, setMode] = useState<'day' | 'week'>('day');

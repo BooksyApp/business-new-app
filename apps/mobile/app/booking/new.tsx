@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { useContentWidth } from '@/lib/responsive';
+import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -37,7 +38,7 @@ export default function NewBooking() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const p = useLocalSearchParams<{ date?: string; staff?: string; service?: string; clientId?: string; clientName?: string; time?: string }>();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';

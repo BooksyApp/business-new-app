@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { shareAfterSheet } from '@/lib/share';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -40,7 +40,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 export default function Today() {
   const { t } = useTheme();
   const router = useRouter();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const { salon, salons, version, bump, badges, chatUnread } = useApp();
   const inset = useDockInset(24);
   const ins = useSafeAreaInsets();

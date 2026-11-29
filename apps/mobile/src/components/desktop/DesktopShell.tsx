@@ -218,11 +218,12 @@ export function DesktopDrawer({ children }: { children: React.ReactNode }) {
         <ContentWidthContext.Provider value={DRAWER_W}>
           <PaneContext.Provider value={{ embedded: true }}>{children}</PaneContext.Provider>
         </ContentWidthContext.Provider>
-        <RNPressable onPress={close} accessibilityRole="button" accessibilityLabel={tr('dk.close')}
-          style={{ position: 'absolute', top: 14, right: 14, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: t.fill }}>
-          <Icon name="x" size={18} color={t.ink} />
-        </RNPressable>
       </View>
+      {/* close sits outside the panel so it never covers the screen's own header actions */}
+      <RNPressable onPress={close} accessibilityRole="button" accessibilityLabel={tr('dk.close')}
+        style={{ position: 'absolute', top: 16, right: DRAWER_W + 14, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface, boxShadow: '0 4px 14px -4px rgba(29,23,48,.35)' } as ViewStyle}>
+        <Icon name="x" size={18} color={t.ink} />
+      </RNPressable>
     </View>
   );
 }

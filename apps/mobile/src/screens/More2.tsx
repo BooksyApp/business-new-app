@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useContentWidth } from '@/lib/responsive';
 import { toast } from '@/lib/toast';
-import { FlatList, TextInput, ScrollView, View, useWindowDimensions } from 'react-native';
+import { FlatList, TextInput, ScrollView, View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ToastHost } from '@/components/ToastHost';
 import * as Haptics from 'expo-haptics';
@@ -277,7 +278,7 @@ export function OnlineShop({ onBack }: { onBack: () => void }) {
 export function RotaView({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
-  const { width: screenW } = useWindowDimensions();
+  const screenW = useContentWidth();
   const sid = salon?.id ?? '';
   const thisWeek = startOfWeek(new Date());
   const [w, setW] = useState(() => thisWeek);

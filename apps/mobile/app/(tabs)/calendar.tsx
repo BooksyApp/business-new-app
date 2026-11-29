@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { BlockTimeSheet } from '@/components/BlockTimeSheet';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -26,7 +26,7 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { evTint, font } from '@/theme/tokens';
 import { phoneZoneDiffers, salonCity, salonNow } from '@/lib/salonClock';
-import { ContentWidthContext, useIsDesktop } from '@/lib/responsive';
+import { ContentWidthContext, useContentWidth, useIsDesktop } from '@/lib/responsive';
 import { Button } from '@/components/kit';
 
 type Mode = 'day' | 'month';
@@ -331,7 +331,7 @@ function DayColumn({ date, list, blocks, hourPx, avatarOf, onOpen, onBlock, onSl
   const [lo, hi] = hoursOf(list, sameDay(date, salonNow()), 20);
   const y = (m: number) => ((m - lo * 60) / 60) * hourPx;
   // Overlapping bookings of the same specialist share the row side by side instead of hiding each other.
-  const { width: winW } = useWindowDimensions();
+  const winW = useContentWidth();
   const colW = winW - 20 - 66;
   const lane = lanes(list);
   const isToday = sameDay(date, salonNow());

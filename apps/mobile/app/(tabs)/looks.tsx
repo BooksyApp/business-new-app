@@ -1,5 +1,6 @@
 import React from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useContentWidth } from '@/lib/responsive';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/Icon';
 import { Avatar, Button, IconBtn, Photo, Skeleton, StoryBubble, T, TopBar } from '@/components/kit';
@@ -25,7 +26,7 @@ export default function LooksTab() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const inset = useDockInset(16);
   const { salon, version } = useApp();
   const sid = salon?.id ?? '';

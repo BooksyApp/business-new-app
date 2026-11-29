@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useContentWidth } from '@/lib/responsive';
+import { Alert, Image, ScrollView, View } from 'react-native';
 import { photoSource } from '@/lib/photo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Icon } from '@/components/Icon';
@@ -21,7 +22,7 @@ type LookX = { id: string | number; photoUrl: string; title?: string | null; ser
 export default function PostView() {
   const { t } = useTheme();
   const router = useRouter();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const { salon, bump } = useApp();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sid = salon?.id ?? '';
