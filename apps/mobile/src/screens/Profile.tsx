@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ToggleRow, num } from '@/components/form';
 import { Icon } from '@/components/Icon';
@@ -84,6 +84,11 @@ export function Profile({ onBack }: { onBack: () => void }) {
   }
   async function pickLogo() {
     try { const up = await pickAndUpload('BUSINESS_LOGO'); if (up) { await apiB.updateBusiness(sid, { logoUrl: up.url }); setLogo(up.url); bump(); } }
+    catch (e) { toast((e as Error).message, 'error'); }
+  }
+  /** salon-hub Photos "Remove": '' clears the column (the backend maps a blank url to null). */
+  async function clearImage(slot: 'logo' | 'cover') {
+    try { await apiB.updateBusiness(sid, slot === 'logo' ? { logoUrl: '' } : { coverImageUrl: '' }); if (slot === 'logo') setLogo(null); else setCover(null); bump(); toast(tr('v8f.removed'), 'success'); }
     catch (e) { toast((e as Error).message, 'error'); }
   }
   async function pickCover() {
@@ -175,7 +180,9 @@ export function Profile({ onBack }: { onBack: () => void }) {
       </>);
       case 'look': return (<>
         <View style={{ gap: 8 }}>
+          {logo ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Image source={{ uri: logo }} style={{ width: 52, height: 52, borderRadius: 14 }} /><Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.ink }}>{tr('v8f.logo')}</Text><Btn small label={tr('v8f.removeLogo')} variant="danger" onPress={() => void clearImage('logo')} /></View> : null}
           <Btn label={tr('ux.changePhoto')} variant="secondary" icon="img" onPress={() => void pickLogo()} />
+          {cover ? <View style={{ gap: 8 }}><Image source={{ uri: cover }} style={{ width: '100%', height: 120, borderRadius: 16 }} resizeMode="cover" /><Btn small label={tr('v8f.removeCover')} variant="danger" onPress={() => void clearImage('cover')} /></View> : null}
           <Btn label={cover ? tr('pa.changeCover') : tr('pa.addCover')} variant="secondary" icon="img" onPress={() => void pickCover()} />
           <Btn label={tr('hx.galTitle')} variant="secondary" icon="img" onPress={() => { setGrp(null); setGal(true); }} />
         </View>
