@@ -10,6 +10,7 @@ import { Text } from '@/components/Text';
 import { Btn, Card, Chip, ErrorState, Field, Header, Screen, Skeleton, StateView, Toggle } from '@/components/ui';
 import { Button, EmptyState, ListItem, Pill as KPill } from '@/components/kit';
 import { PromoteSheet } from '@/components/PromoteSheet';
+import { ShareKit } from '@/components/ShareKit';
 import { LoyaltyView } from '@/screens/Loyalty';
 import { t as tr } from '@/i18n';
 import { apiB, type Automation } from '@/lib/api-biz';
@@ -21,7 +22,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
 const SEGMENTS = ['ALL_CLIENTS', 'LAPSED_60D', 'LAPSED_90D', 'TOP_SPENDERS', 'BIRTHDAY_THIS_MONTH'] as const;
-type View_ = 'home' | 'campaigns' | 'promos' | 'auto' | 'members' | 'loyalty' | 'refs';
+type View_ = 'home' | 'campaigns' | 'promos' | 'auto' | 'members' | 'loyalty' | 'refs' | 'share';
 type Sheet_ = null | 'camp' | 'promo' | 'member';
 const CH_MAX = { EMAIL: 1000, SMS: 160 } as const;
 
@@ -79,12 +80,13 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   };
   const sheetTitle = (s: string) => <Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 20, color: t.ink, marginBottom: 14 }}>{s}</Text>;
 
-  const title = view === 'campaigns' ? tr('mk.campaigns') : view === 'promos' ? tr('mk.promos') : view === 'auto' ? tr('mk.auto') : view === 'members' ? tr('x3.memberships') : view === 'loyalty' ? tr('x3.loyalty') : view === 'refs' ? tr('x3.referrals') : tr('mk.title');
+  const title = view === 'campaigns' ? tr('mk.campaigns') : view === 'promos' ? tr('mk.promos') : view === 'auto' ? tr('mk.auto') : view === 'members' ? tr('x3.memberships') : view === 'loyalty' ? tr('x3.loyalty') : view === 'refs' ? tr('x3.referrals') : view === 'share' ? tr('sk.row') : tr('mk.title');
   const q = view === 'campaigns' ? camps : view === 'promos' ? promos : view === 'members' ? mem : view === 'refs' ? refs : view === 'auto' ? auto : null;
 
   let content: ReactNode;
   if (view === 'home') {
     const rows: { k: View_ | 'ads'; icon: string; title: string; sub: string }[] = [
+      { k: 'share', icon: 'share', title: tr('sk.row'), sub: tr('sk.rowSub') },
       { k: 'campaigns', icon: 'mail', title: tr('mk.campaigns'), sub: camps.data ? tr('mk.sumCamps', { n: camps.data.length }) : tr('mk.campsSub') },
       { k: 'promos', icon: 'tag', title: tr('mk.promos'), sub: promos.data ? tr('mk.sumPromos', { n: activePromos }) : tr('mk.promosSub') },
       { k: 'auto', icon: 'spark', title: tr('mk.auto'), sub: tr('mk.autoSub') },
@@ -102,6 +104,8 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
         ))}
       </ScrollView>
     );
+  } else if (view === 'share') {
+    content = <ShareKit salon={salon} />;
   } else if (q && q.error && !q.data) {
     content = <ErrorState error={q.error} onRetry={() => void q.reload()} />;
   } else if (q && q.loading && !q.data) {
