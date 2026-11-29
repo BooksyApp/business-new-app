@@ -15,7 +15,7 @@ export interface Perm { key: string; group: string; label: string; description: 
 export interface CommissionRule { id?: Id; businessId: Id; category: string; staffId?: Id; type: string; value: number; description?: string; isActive?: boolean }
 export interface TargetRow { staffId: Id; staffName: string; revenueTarget: number; bookingsTarget: number; revenueActual: number; bookingsActual: number }
 export interface PayrollRun { id: Id; period_start: string; period_end: string; status: 'DRAFT' | 'APPROVED' | 'PAID'; total_amount: number; lines?: { id: Id; staff_name: string | null; hours: number; base_pay: number; commission: number; tips: number; total: number }[] }
-export interface TipSummary { totals: { total: number; outstanding: number; cash: number; card: number; lines: number }; byStaff: { staff_name: string | null; earned: number; outstanding: number }[] }
+export interface TipSummary { totals: { total: number; outstanding: number; cash: number; card: number; lines: number }; byStaff: { staff_id?: Id | null; staff_name: string | null; earned: number; outstanding: number }[] }
 export interface DrawerMove { id: Id; direction: 'IN' | 'OUT'; amount: number; reason: string | null }
 export interface Drawer { id: Id; opened_at: string; closed_at?: string | null; status: 'OPEN' | 'CLOSED'; opening_float: number; expected?: number; expected_cash?: number | null; counted_cash: number | null; variance: number | null; notes?: string | null; movements?: DrawerMove[] }
 export interface InvoiceSum { id: Id; number: string; issued_on: string; buyer_name: string | null; gross_amount: number; status: 'ISSUED' | 'VOID' }

@@ -9,12 +9,13 @@ import { t as tr } from '@/i18n';
 import { toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { DepositsTab, MoneySettingsTab, PayoutsTab } from '@/screens/MoneyTabs';
 import { addDays, dateLabel, fromIso, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
-type Tab = 'profit' | 'tax' | 'tips' | 'invoices' | 'drawer';
+type Tab = 'profit' | 'tax' | 'tips' | 'invoices' | 'drawer' | 'payouts' | 'deposits' | 'msettings';
 const N = (v: number | string | null | undefined) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** Maliyyə: profit and loss by month, tax summary, tips (and pay-out), invoices (void), cash drawer, gift cards (sell, look up). */
@@ -35,13 +36,13 @@ export function Finance({ onBack }: { onBack: () => void }) {
  
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, after?: () => void) => { setBusy(true); try { await fn(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); after?.(); } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); } };
-  const q = { profit, tax, tips, invoices: inv, drawer: dr }[tab];
+  const q = ({ profit, tax, tips, invoices: inv, drawer: dr } as Record<string, { error: Error | null; loading: boolean; data: unknown; refreshing: boolean; reload: () => Promise<unknown> } | undefined>)[tab];
   const m = (v: number | string | null | undefined) => money(N(v), cur);
   const sec = (s: string) => <Text accessibilityRole="header" style={{ fontFamily: font.x, fontSize: 17, color: t.ink, marginTop: 6 }}>{s}</Text>;
   return (
     <Screen>
       <Header title={tr('fn.title')} subtitle={salon?.name} onBack={onBack} />
-      <TabBar value={tab} onChange={setTab} tabs={[{ k: 'profit', label: tr('fn.profit') }, { k: 'tax', label: tr('fn.tax') }, { k: 'tips', label: tr('fn.tips') }, { k: 'invoices', label: tr('fn.invoices') }, { k: 'drawer', label: tr('fn.drawer') }]} />
+      <TabBar value={tab} onChange={setTab} tabs={[{ k: 'profit', label: tr('fn.profit') }, { k: 'tax', label: tr('fn.tax') }, { k: 'tips', label: tr('fn.tips') }, { k: 'invoices', label: tr('fn.invoices') }, { k: 'drawer', label: tr('fn.drawer') }, { k: 'payouts', label: tr('mn.tabPayouts') }, { k: 'deposits', label: tr('mn.tabDeposits') }, { k: 'msettings', label: tr('mn.tabSettings') }]} />
       {q && q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : q && q.loading && q.data == null ? <Skeleton rows={4} height={72} /> : (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 12 }} refreshControl={q ? <RefreshControl refreshing={q.refreshing} onRefresh={() => void q.reload()} tintColor={t.violet} /> : undefined}>
           {tab === 'profit' && profit.data ? (
@@ -68,7 +69,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
           {tab === 'tips' && tips.data ? (
             <>
               <Card><Line label={tr('sl.total')} value={m(tips.data.totals.total)} /><Line label={tr('fn.outstanding')} value={m(tips.data.totals.outstanding)} bold /></Card>
-              {tips.data.byStaff.map((s, i) => <Card key={i}><Line label={s.staff_name ?? '-'} value={`${m(s.earned)} (${m(s.outstanding)})`} /></Card>)}
+              {tips.data.byStaff.map((s, i) => <Card key={i} style={{ gap: 6 }}><Line label={s.staff_name ?? '-'} value={`${m(s.earned)} (${m(s.outstanding)})`} />{s.staff_id != null && N(s.outstanding) > 0 ? <Btn small label={tr('mn.tipsPayStaff', { n: m(s.outstanding) })} variant="secondary" loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), `${s.staff_name ?? ''} · ${m(s.outstanding)}`, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid, s.staff_id as string), () => { toast(tr('mn.tipsPaidStaff'), 'success'); void tips.reload(); }) }])} /> : null}</Card>)}
               {tips.data.totals.outstanding > 0 ? <Btn label={tr('fn.payOut')} loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), m(tips.data!.totals.outstanding), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid), () => void tips.reload()) }])} /> : null}
             </>
           ) : null}
@@ -116,6 +117,9 @@ export function Finance({ onBack }: { onBack: () => void }) {
               </>
             )
           ) : null}
+          {tab === 'payouts' ? <PayoutsTab sid={sid} cur={cur} /> : null}
+          {tab === 'deposits' ? <DepositsTab sid={sid} cur={cur} /> : null}
+          {tab === 'msettings' ? <MoneySettingsTab sid={sid} /> : null}
           {tab === 'drawer' ? (() => {
             const past = (hist.data ?? []).filter((h) => h.status === 'CLOSED');
             return (

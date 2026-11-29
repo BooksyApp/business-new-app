@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { NewSale } from '@/screens/NewSale';
 import { apiX } from '@/lib/api-ext';
+import { apiM } from '@/lib/api-money';
 import { Btn, Circ, ErrorState, Field, Header, Screen, SearchBar, Skeleton } from '@/components/ui';
 import { t as tr, type StringKey } from '@/i18n';
 import { api, type Sale } from '@/lib/api';
@@ -46,6 +47,13 @@ export function Sales({ onBack }: { onBack: () => void }) {
   const [amt, setAmt] = useState('');
   const [why, setWhy] = useState('');
   const [busy, setBusy] = useState(false);
+  const [inv, setInv] = useState<{ id: string | number } | null>(null);
+  const [bf, setBf] = useState({ name: '', tax: '', email: '', addr: '' });
+  async function doInvoice() {
+    if (!inv) return; setBusy(true);
+    try { const r = await apiM.issueInvoice(salon?.id ?? '', String(inv.id), { buyerName: bf.name.trim() || undefined, buyerTaxNumber: bf.tax.trim() || undefined, buyerEmail: bf.email.trim() || undefined, buyerAddress: bf.addr.trim() || undefined }); setInv(null); toast(tr('mn.invoiceIssued', { n: r.number }), 'success'); }
+    catch (e) { toast((e as Error).message || tr('mn.invoiceFail'), 'error'); } finally { setBusy(false); }
+  }
   const all = list.data ?? [];
   const stOf = (x: Sale) => (!x.status || x.status === 'COMPLETED' ? 'PAID' : x.status);
   const staffNames = useMemo(() => Array.from(new Set(all.map((x) => x.staffName).filter((n): n is string => !!n))), [all]);
@@ -156,6 +164,7 @@ export function Sales({ onBack }: { onBack: () => void }) {
           </ScrollView>
           <View style={{ gap: 10, paddingTop: 12, paddingBottom: 16 }}>
             <Btn label={tr('tl.shareReceipt')} variant="secondary" icon="share" onPress={() => { const x = sel; setSel(null); shareAfterSheet(saleReceipt(x, salon?.name, cur)); }} />
+            {stOf(sel) === 'PAID' ? <Btn label={tr('mn.issueInvoice')} variant="secondary" icon="receipt" onPress={() => { const x = sel; setSel(null); setTimeout(() => { setInv({ id: x.id }); setBf({ name: x.clientName ?? '', tax: '', email: '', addr: '' }); }, 350); }} /> : null}
             {stOf(sel) === 'PAID' ? (
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Btn label={tr('sl.refund')} variant="secondary" style={{ flex: 1 }} onPress={() => { const x = sel; setSel(null); setTimeout(() => { setRefund({ id: x.id, total: x.total ?? 0 }); setAmt(String(x.total ?? '')); setWhy(''); }, 350); }} />
@@ -164,6 +173,17 @@ export function Sales({ onBack }: { onBack: () => void }) {
             ) : null}
           </View>
         </>) : null}
+      </BottomSheet>
+      <BottomSheet open={!!inv} onClose={() => setInv(null)}>
+        <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('mn.invoiceTitle')}</Text>
+        <Field label={tr('mn.buyerName')} value={bf.name} onChangeText={(v) => setBf((x) => ({ ...x, name: v }))} />
+        <Field label={tr('mn.buyerTax')} value={bf.tax} onChangeText={(v) => setBf((x) => ({ ...x, tax: v }))} />
+        <Field label={tr('mn.buyerEmail')} value={bf.email} onChangeText={(v) => setBf((x) => ({ ...x, email: v }))} keyboardType="email-address" autoCapitalize="none" />
+        <Field label={tr('mn.buyerAddress')} value={bf.addr} onChangeText={(v) => setBf((x) => ({ ...x, addr: v }))} />
+        <View style={{ flexDirection: 'row', gap: 10, paddingBottom: 16 }}>
+          <Btn label={tr('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={() => setInv(null)} />
+          <Btn label={tr('mn.issue')} style={{ flex: 1 }} loading={busy} onPress={() => void doInvoice()} />
+        </View>
       </BottomSheet>
       <BottomSheet open={!!refund} onClose={() => setRefund(null)}>
         <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('sl.refund')}</Text>
