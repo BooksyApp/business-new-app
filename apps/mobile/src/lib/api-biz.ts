@@ -116,6 +116,11 @@ export const apiB = {
 
   commissionRules: (b: Id) => requestList<CommissionRule>(`/commission-rules/business/${b}`),
   createCommissionRule: (body: CommissionRule) => request<CommissionRule>('/commission-rules', { method: 'POST', body }),
+  updateCommissionRule: (id: Id, body: Partial<CommissionRule>) => request<CommissionRule>(`/commission-rules/${id}`, { method: 'PUT', body }),
+  deactivateCommissionRule: (id: Id) => request<void>(`/commission-rules/${id}/deactivate`, { method: 'PUT', body: {} }),
+  pendingCommission: (b: Id, staffId: Id) => request<{ totalPending: number }>(`/commissions/business/${b}/staff/${staffId}/total-pending`),
+  pendingCommissions: (b: Id, staffId: Id) => requestList<{ id: Id }>(`/commissions/business/${b}/staff/${staffId}/pending`),
+  createPayout: (body: { businessId: Id; staffId: Id; amount: number; method: string; paymentDate: string; commissionIds?: Id[]; referenceNumber?: string; notes?: string }) => request<unknown>('/payments', { method: 'POST', body }),
   deleteCommissionRule: (id: Id) => request<void>(`/commission-rules/${id}`, { method: 'DELETE' }),
   targets: (b: Id, month: string) => requestList<TargetRow>(`${B(b)}/staff-targets?month=${encodeURIComponent(month)}`),
   setTarget: (b: Id, staffId: Id, month: string, body: { revenueTarget: number; bookingsTarget: number }) => request<void>(`${B(b)}/staff-targets/${staffId}?month=${encodeURIComponent(month)}`, { method: 'PUT', body }),

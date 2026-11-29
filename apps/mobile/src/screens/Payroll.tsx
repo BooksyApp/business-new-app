@@ -52,6 +52,8 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const runs = useLoad(() => apiB.payrollRuns(sid).catch(() => []), [sid]);
   const [rc, setRc] = useState<(typeof CATS)[number]>('DEFAULT'); const [rt, setRt] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE'); const [rv, setRv] = useState(''); const [rs, setRs] = useState('');
   const [sp, setSp] = useState<string | null>(null); const [rev, setRev] = useState(''); const [bk, setBk] = useState('');
+  const [er, setEr] = useState<string | null>(null);
+  const [pay, setPay] = useState(false); const [pAmt, setPAmt] = useState(''); const [pMethod, setPMethod] = useState('CASH'); const [pRef, setPRef] = useState(''); const [pNote, setPNote] = useState(''); const [pIds, setPIds] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const detail = useLoad(() => (open != null ? apiB.payrollRun(sid, open) : Promise.resolve(null)), [sid, open]);
   const [busy, setBusy] = useState(false);
@@ -86,6 +88,14 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const selP = sp != null ? people.find((s) => String(s.id) === sp) : undefined;
   const selT = selP ? tgt(selP.id) : undefined;
   const selL = selP ? lineOf(selP.name) : undefined;
+  async function openPayout(id: string | number) {
+    setErr(''); setPNote(''); setPRef(''); setPMethod('CASH');
+    try {
+      const [tot, list] = await Promise.all([apiB.pendingCommission(sid, String(id)), apiB.pendingCommissions(sid, String(id))]);
+      setPAmt(String(Math.round((tot?.totalPending ?? 0) * 100) / 100)); setPIds(list.map((c) => String(c.id)));
+    } catch { setPAmt(''); setPIds([]); }
+    setPay(true);
+  }
   const reloadMonth = () => { void runs.reload(); void monthDetail.reload(); };
 
   const q = view === 'main' ? staff : view === 'rules' ? rules : view === 'time' ? clocks : runs;
@@ -142,16 +152,23 @@ export function Payroll({ onBack }: { onBack: () => void }) {
           {view === 'rules' ? (
             <>
               {(rules.data ?? []).map((r, i) => (
-                <ListItem key={String(r.id)} first={i === 0} title={r.type === 'PERCENTAGE' ? `${r.value}%` : money(r.value, cur)} sub={`${tr(`pr.c.${r.category}` as 'pr.c.DEFAULT')} · ${staffName(r.staffId)}`}
-                  right={<Pressable onPress={() => r.id != null && void run(() => apiB.deleteCommissionRule(r.id!), () => void rules.reload())} accessibilityRole="button"><Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: t.gink }}>{tr('lk.delete')}</Text></Pressable>} />
+                <ListItem key={String(r.id)} first={i === 0} title={r.type === 'PERCENTAGE' ? `${r.value}%` : money(r.value, cur)} sub={`${tr(`pr.c.${r.category}` as 'pr.c.DEFAULT')} · ${staffName(r.staffId)}${r.isActive === false ? ` · ${tr('tv.ruleOff')}` : ''}`}
+                  onPress={() => { setEr(String(r.id)); setRc(r.category as (typeof CATS)[number]); setRt(r.type as 'PERCENTAGE'); setRv(String(r.value)); setRs(r.staffId != null ? String(r.staffId) : ''); }}
+                  right={(
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                      {r.isActive !== false ? <Pressable onPress={() => r.id != null && void run(() => apiB.deactivateCommissionRule(r.id!), () => void rules.reload())} accessibilityRole="button"><Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: t.muted }}>{tr('tv.ruleOffBtn')}</Text></Pressable> : null}
+                      <Pressable onPress={() => r.id != null && void run(() => apiB.deleteCommissionRule(r.id!), () => void rules.reload())} accessibilityRole="button"><Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: t.gink }}>{tr('lk.delete')}</Text></Pressable>
+                    </View>
+                  )} />
               ))}
               {(rules.data ?? []).length === 0 ? <StateView icon="cash" title={tr('pr.noRules')} /> : null}
-              <SecHead title={tr('pr.newRule')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 10 }} />
+              <SecHead title={er ? tr('tv.ruleEdit') : tr('pr.newRule')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 10 }} />
               <Choice value={rc} onChange={setRc} options={CATS.map((c) => ({ value: c, label: tr(`pr.c.${c}` as 'pr.c.DEFAULT') }))} />
               <Choice value={rt} onChange={setRt} options={[{ value: 'PERCENTAGE' as const, label: '%' }, { value: 'FIXED_AMOUNT' as const, label: tr('mk.fixed') }]} />
               <Choice value={rs} onChange={setRs} options={[{ value: '', label: tr('pr.everyone') }, ...(staff.data ?? []).map((s) => ({ value: String(s.id), label: s.name }))]} />
               <Field label={tr('mk.value')} value={rv} onChangeText={setRv} keyboardType="decimal-pad" />
-              <Button block label={tr('pr.addRule')} loading={busy} disabled={!(num(rv) > 0)} onPress={() => void run(() => apiB.createCommissionRule({ businessId: sid, category: rc, type: rt, value: num(rv), staffId: rs || undefined, isActive: true }), () => { setRv(''); void rules.reload(); })} />
+              <Button block label={er ? tr('common.save') : tr('pr.addRule')} loading={busy} disabled={!(num(rv) > 0)} onPress={() => void run(() => (er ? apiB.updateCommissionRule(er, { businessId: sid, category: rc, type: rt, value: num(rv), staffId: rs || undefined }) : apiB.createCommissionRule({ businessId: sid, category: rc, type: rt, value: num(rv), staffId: rs || undefined, isActive: true })), () => { setRv(''); setEr(null); void rules.reload(); })} />
+              {er ? <Button block kind="fl" label={tr('common.cancel')} style={{ marginTop: 8 }} onPress={() => { setEr(null); setRv(''); }} /> : null}
             </>
           ) : null}
           {view === 'runs' ? (
@@ -209,6 +226,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
                 <Row bold label={tr('sl.total')} value={money(selL.total, cur)} />
               </>
             ) : <T k="t2" color={t.muted} style={{ marginVertical: 8 }}>{tr('pr.noRunMonth')}</T>}
+            <Button block kind="fl" label={tr('tv.payoutBtn')} onPress={() => void openPayout(selP.id)} />
             <SecHead title={tr('pr.monthTarget')} style={{ marginHorizontal: 0, marginTop: 18, marginBottom: 10 }} />
             <Field label={`${tr('pr.revTarget')} (${cur ?? 'AZN'})`} value={rev} onChangeText={setRev} keyboardType="decimal-pad" />
             <Field label={tr('pr.bkTarget')} value={bk} onChangeText={setBk} keyboardType="number-pad" />
@@ -217,6 +235,17 @@ export function Payroll({ onBack }: { onBack: () => void }) {
             <View style={{ height: 16 }} />
           </>
         ) : null}
+      </BottomSheet>
+      <BottomSheet open={pay} onClose={() => setPay(false)}>
+        <T k="h2" lines={1} style={{ marginBottom: 8 }}>{tr('tv.payoutBtn')}</T>
+        <T k="t2" color={t.muted} style={{ marginBottom: 10 }}>{tr('tv.payoutPending', { n: pIds.length })}</T>
+        <Field label={`${tr('sl.total')} (${cur ?? 'AZN'})`} value={pAmt} onChangeText={setPAmt} keyboardType="decimal-pad" />
+        <Choice value={pMethod} onChange={setPMethod} options={[{ value: 'CASH', label: tr('tv.pmCash') }, { value: 'BANK_TRANSFER', label: tr('tv.pmBank') }, { value: 'OTHER', label: tr('tv.pmOther') }]} />
+        <Field label={tr('tv.payoutRef')} value={pRef} onChangeText={setPRef} />
+        <Field label={tr('tv.payoutNote')} value={pNote} onChangeText={setPNote} />
+        {err ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{err}</T> : null}
+        <Button block label={tr('common.save')} loading={busy} disabled={!(num(pAmt) > 0) || sp == null} onPress={() => sp != null && void run(() => apiB.createPayout({ businessId: sid, staffId: sp, amount: num(pAmt), method: pMethod, paymentDate: toDay(new Date()), commissionIds: pIds.length ? pIds : undefined, referenceNumber: pRef.trim() || undefined, notes: pNote.trim() || undefined }), () => { setPay(false); toast(tr('tv.payoutSaved'), 'success'); }, setErr)} />
+        <View style={{ height: 16 }} />
       </BottomSheet>
       <BottomSheet open={open != null} onClose={() => setOpen(null)}>
         {detail.data ? (
