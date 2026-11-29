@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from '@/lib/toast';
-import { Alert, FlatList, RefreshControl, View } from 'react-native';
+import { Alert, FlatList, Image, RefreshControl, View } from 'react-native';
+import { photoSource } from '@/lib/photo';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Choice } from '@/components/form';
@@ -40,9 +41,20 @@ export function Reviews({ onBack }: { onBack: () => void }) {
     } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   const sum = list.data?.sum;
-  const [flt, setFlt] = useState<'all' | 'open' | 'photo' | 'low'>('all');
-  const rows = (list.data?.rows ?? []).filter((r) => flt === 'all' || (flt === 'open' && !r.reply) || (flt === 'low' && r.rating <= 3));
+  const [flt, setFlt] = useState<'all' | 'open' | 'photo' | 'low' | 1 | 2 | 3 | 4 | 5>('all');
+  const [lowest, setLowest] = useState(false);
   const all = list.data?.rows ?? [];
+  const ts = (r: Review) => +new Date(String(r.createdAt).replace(' ', 'T'));
+  const rows = all.filter((r) => flt === 'all' || (flt === 'open' && !(r.reply && r.reply.trim())) || (flt === 'photo' && (r.photos?.length ?? 0) > 0) || (flt === 'low' && r.rating <= 3) || (typeof flt === 'number' && Math.round(r.rating) === flt))
+    .sort((a, b) => (lowest ? a.rating - b.rating || ts(b) - ts(a) : ts(b) - ts(a)));
+  const now = new Date();
+  const newMonth = all.filter((r) => { const d = new Date(String(r.createdAt).replace(' ', 'T')); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
+  const positive = all.length ? Math.round((all.filter((r) => r.rating >= 4).length / all.length) * 100) : 0;
+  const replied = all.length ? Math.round((all.filter((r) => r.reply && r.reply.trim()).length / all.length) * 100) : 0;
+  const hrs = all.filter((r) => r.reply && r.repliedAt).map((r) => (ts({ ...r, createdAt: String(r.repliedAt) }) - ts(r)) / 36e5).filter((h) => Number.isFinite(h) && h >= 0);
+  const avgH = hrs.length ? hrs.reduce((a, b) => a + b, 0) / hrs.length : null;
+  const avgLabel = avgH == null ? tr('mn.rNA') : avgH < 48 ? tr('mn.rHours', { n: Math.max(1, Math.round(avgH)) }) : tr('mn.rDays', { n: Math.round(avgH / 24) });
+  const photoN = all.filter((r) => (r.photos?.length ?? 0) > 0).length;
   const openN = all.filter((r) => !r.reply).length;
   const dist = [5, 4, 3, 2, 1].map((n) => all.filter((r) => Math.round(r.rating) === n).length);
   const mx = Math.max(1, ...dist);
@@ -70,14 +82,24 @@ export function Reviews({ onBack }: { onBack: () => void }) {
                   ))}
                 </View>
               </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingBottom: 14 }}>
+                {([[`${positive}%`, tr('mn.rPositive')], [`${replied}%`, tr('mn.rResponse')], [avgLabel, tr('mn.rReplyTime')], [String(newMonth), tr('mn.rNewMonth')]] as const).map(([v, l]) => (
+                  <View key={l} style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: t.fill, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 }}>
+                    <Text style={{ fontFamily: font.x, fontSize: 18, color: t.ink }}>{v}</Text><T k="xs" color={t.muted}>{l}</T>
+                  </View>
+                ))}
+              </View>
               <ChipRow style={{ marginBottom: 6 }}>
+                <Chip label={lowest ? tr('mn.rLowest') : tr('mn.rNewest')} on={lowest} onPress={() => setLowest((x) => !x)} />
+                {[5, 4, 3, 2, 1].map((n) => <Chip key={n} label={`${n}★`} count={dist[5 - n] || undefined} on={flt === n} onPress={() => setFlt(flt === n ? 'all' : (n as 1 | 2 | 3 | 4 | 5))} />)}
+                {photoN ? <Chip label={tr('mn.rPhotos')} count={photoN} on={flt === 'photo'} onPress={() => setFlt(flt === 'photo' ? 'all' : 'photo')} /> : null}
                 <Chip label={tr('v2.all')} on={flt === 'all'} onPress={() => setFlt('all')} />
                 <Chip label={tr('v3.unanswered')} count={openN || undefined} on={flt === 'open'} onPress={() => setFlt('open')} />
                 <Chip label={tr('v3.lowStars')} on={flt === 'low'} onPress={() => setFlt('low')} />
               </ChipRow>
             </View>
           ) : null}
-          ListEmptyComponent={<EmptyState photo={'demo:f04'} title={tr('rv.empty')} body={tr('rv.emptyBody')} />}
+          ListEmptyComponent={<EmptyState photo={'demo:f04'} title={all.length ? tr('mn.rNone') : tr('rv.empty')} body={all.length ? undefined : tr('rv.emptyBody')} />}
           renderItem={({ item: r, index }) => (
             <View style={{ marginHorizontal: 20, paddingVertical: 16, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: t.hair, gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -88,6 +110,7 @@ export function Reviews({ onBack }: { onBack: () => void }) {
                 </View>
               </View>
               {r.comment ? <T k="t1" style={{ fontFamily: font.m, lineHeight: 22 }}>{r.comment}</T> : null}
+              {(r.photos?.length ?? 0) > 0 ? <View style={{ flexDirection: 'row', gap: 8 }}>{(r.photos ?? []).slice(0, 3).map((u) => <Image key={u} source={photoSource(u) ?? undefined} accessibilityIgnoresInvertColors style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: t.fill }} />)}</View> : null}
               <T k="xs" color={t.ink3} lines={1}>{[r.staffName, r.serviceName].filter(Boolean).join(' · ')}</T>
               {r.reply ? <View style={{ backgroundColor: t.fill, borderRadius: 16, padding: 12 }}><T k="body"><Text style={{ fontFamily: font.b }}>{tr('rv.yourReply')}</Text> · {r.reply}</T></View> : null}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>

@@ -27,7 +27,7 @@ export interface StaffFull {
 export interface WaitlistAdd { serviceId: Id; staffId?: Id | null; clientName: string; clientPhone?: string; clientEmail?: string; preferredDate: string; preferredTime?: string }
 export interface Review {
   id: Id; rating: number; comment: string | null; createdAt: string; authorName: string | null; reply: string | null; repliedAt: string | null;
-  serviceName?: string | null; staffName?: string | null;
+  serviceName?: string | null; staffName?: string | null; photos?: string[];
 }
 export type Coverage = 'MEMBERSHIP' | 'PACKAGE' | 'VISIT_REWARD';
 export interface SaleTender { method: 'CASH' | 'CARD_TERMINAL' | 'GIFT_CARD' | 'POINTS' | 'PREPAID'; amount: number; giftCardCode?: string; points?: number }
