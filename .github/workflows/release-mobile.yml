@@ -92,7 +92,10 @@ jobs:
         run: |
           # prebuild leaves gradle.properties without trailing newline: appending glued our line onto expo.inlineModules.watchedDirectories=[]
           echo >> gradle.properties
-          printf '%s\n' "reactNativeArchitectures=arm64-v8a,x86_64" "org.gradle.parallel=true" "org.gradle.caching=true" \
+          # Play bundle (aab=true) must ship all 4 ABIs: 32-bit ARM phones would not see the app otherwise. APK stays 2 ABIs (size).
+          if [ "${{ needs.meta.outputs.aab }}" = true ]; then ABIS="armeabi-v7a,arm64-v8a,x86,x86_64"; else ABIS="arm64-v8a,x86_64"; fi
+          echo "ABIS=$ABIS" >> "$GITHUB_ENV"
+          printf '%s\n' "reactNativeArchitectures=$ABIS" "org.gradle.parallel=true" "org.gradle.caching=true" \
             "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             "android.enableMinifyInReleaseBuilds=true" "android.enableShrinkResourcesInReleaseBuilds=true" \
             "expo.useLegacyPackaging=false" >> gradle.properties
@@ -100,7 +103,7 @@ jobs:
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             for k in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do echo "$k=${!k}" >> "$GITHUB_ENV"; done
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            (cd .. && ANDROID_ABIS="arm64-v8a,x86_64" ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore" node scripts/inject-android-signing.js)
+            (cd .. && ANDROID_ABIS="$ABIS" ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore" node scripts/inject-android-signing.js)
             echo "SIGNING=release keystore" >> "$GITHUB_ENV"
           else
             echo "::warning::Keystore secrets missing (ANDROID_KEYSTORE_BASE64/_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD): APK is signed with the DEBUG key, not for store upload"
