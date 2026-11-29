@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { Image, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ToggleRow, num } from '@/components/form';
 import { Icon } from '@/components/Icon';
@@ -8,7 +8,7 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Btn, ErrorState, Field, Header, HeroCard, Screen, Skeleton } from '@/components/ui';
 import { BottomSheet } from '@/components/BottomSheet';
-import { ListItem } from '@/components/kit';
+import { ListItem, Photo } from '@/components/kit';
 import { t as tr } from '@/i18n';
 import { apiB, type BizProfile } from '@/lib/api-biz';
 import { apiO } from '@/lib/api-onboard';
@@ -180,9 +180,9 @@ export function Profile({ onBack }: { onBack: () => void }) {
       </>);
       case 'look': return (<>
         <View style={{ gap: 8 }}>
-          {logo ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Image source={{ uri: logo }} style={{ width: 52, height: 52, borderRadius: 14 }} /><Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.ink }}>{tr('v8f.logo')}</Text><Btn small label={tr('v8f.removeLogo')} variant="danger" onPress={() => void clearImage('logo')} /></View> : null}
+          {logo ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Photo src={logo} style={{ width: 52, height: 52, borderRadius: 14 }} /><Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.ink }}>{tr('v8f.logo')}</Text><Btn small label={tr('v8f.removeLogo')} variant="danger" onPress={() => void clearImage('logo')} /></View> : null}
           <Btn label={tr('ux.changePhoto')} variant="secondary" icon="img" onPress={() => void pickLogo()} />
-          {cover ? <View style={{ gap: 8 }}><Image source={{ uri: cover }} style={{ width: '100%', height: 120, borderRadius: 16 }} resizeMode="cover" /><Btn small label={tr('v8f.removeCover')} variant="danger" onPress={() => void clearImage('cover')} /></View> : null}
+          {cover ? <View style={{ gap: 8 }}><Photo src={cover} w={720} style={{ width: '100%', height: 120, borderRadius: 16 }} /><Btn small label={tr('v8f.removeCover')} variant="danger" onPress={() => void clearImage('cover')} /></View> : null}
           <Btn label={cover ? tr('pa.changeCover') : tr('pa.addCover')} variant="secondary" icon="img" onPress={() => void pickCover()} />
           <Btn label={tr('hx.galTitle')} variant="secondary" icon="img" onPress={() => { setGrp(null); setGal(true); }} />
         </View>
