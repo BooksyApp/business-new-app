@@ -3,10 +3,11 @@ import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
+import { ToggleRow, num } from '@/components/form';
 import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, ServiceThumb, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
-import { apiX, type ServiceFull } from '@/lib/api-ext';
+import { apiX, type Category, type ServiceFull } from '@/lib/api-ext';
 import { apiM, type Combo, type ComboStep } from '@/lib/api-more';
 import { useApp } from '@/lib/app';
 import { money } from '@/lib/format';
@@ -15,7 +16,7 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
-type Draft = { id: string | null; name: string; party: number; steps: { serviceId: string; staffId: string; parallel: boolean }[] };
+type Draft = { id: string | null; name: string; party: number; categoryId: string; color: string; description: string; online: boolean; priceType: 'FIXED' | 'FROM'; manualPrice: string; steps: { serviceId: string; staffId: string; parallel: boolean }[] };
 
 /** Combo xidmətlər: several services bundled into one visit (backend "package services": ordered steps, optional fixed specialist, parallel steps, party size). */
 export function Combos({ onBack }: { onBack: () => void }) {
@@ -25,11 +26,17 @@ export function Combos({ onBack }: { onBack: () => void }) {
   const list = useLoad(() => apiM.combos(sid), [sid]);
   const svc = useLoad(() => apiX.servicesFull(sid), [sid]);
   const staff = useLoad(() => api.staff(sid), [sid]);
+  const cats = useLoad(() => apiX.categories(sid).catch(() => [] as Category[]), [sid]);
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const nameOf = (id: string | number) => (svc.data ?? []).find((s) => String(s.id) === String(id))?.name ?? '';
   const comboIds = new Set((list.data ?? []).map((c) => String(c.serviceId)));
-  const open = (c: Combo | null) => setD(c ? { id: String(c.serviceId), name: nameOf(c.serviceId), party: c.maxPartySize, steps: (c.steps ?? []).map((s) => ({ serviceId: String(s.serviceId), staffId: s.staffId ? String(s.staffId) : '', parallel: !!s.parallel })) } : { id: null, name: '', party: 1, steps: [] });
+  const open = (c: Combo | null) => {
+    const sv = c ? (svc.data ?? []).find((s) => String(s.id) === String(c.serviceId)) : undefined;
+    const steps = c ? (c.steps ?? []).map((s) => ({ serviceId: String(s.serviceId), staffId: s.staffId ? String(s.staffId) : '', parallel: !!s.parallel })) : [];
+    const sum = steps.reduce((n, s) => n + ((svc.data ?? []).find((v) => String(v.id) === s.serviceId)?.price ?? 0), 0);
+    setD({ id: c ? String(c.serviceId) : null, name: c ? nameOf(c.serviceId) : '', party: c ? c.maxPartySize : 1, categoryId: sv?.categoryId != null ? String(sv.categoryId) : '', color: sv?.color ?? '#6f52ed', description: sv?.description ?? '', online: sv?.isVisible !== false, priceType: sv?.priceType === 'FROM' ? 'FROM' : 'FIXED', manualPrice: sv && sv.price != null && Math.abs(sv.price - sum) > 0.001 ? String(sv.price) : '', steps });
+  };
   const total = (steps: Draft['steps']) => steps.reduce((n, s) => { const x = (svc.data ?? []).find((v) => String(v.id) === s.serviceId); return n + (x?.price ?? 0); }, 0);
   const minutes = (steps: Draft['steps']) => { let gs = 0; let ge = 0; steps.forEach((s, i) => { const m = (svc.data ?? []).find((v) => String(v.id) === s.serviceId)?.durationMinutes ?? 60; if (!(i > 0 && s.parallel)) gs = ge; ge = Math.max(ge, gs + m); }); return ge; };
 
@@ -38,9 +45,10 @@ export function Combos({ onBack }: { onBack: () => void }) {
     setBusy(true);
     try {
       let id = d.id;
-      const dur = Math.max(5, minutes(d.steps)); const price = total(d.steps);
-      if (!id) { const c = await apiX.createService(sid, { name: d.name.trim(), price, durationMinutes: dur, priceType: 'FIXED', isVisible: true }); id = String((c as ServiceFull).id); }
-      else await apiX.updateServiceFull(sid, id, { name: d.name.trim(), price, durationMinutes: dur });
+      const dur = Math.max(5, minutes(d.steps)); const price = d.manualPrice.trim() !== '' ? Math.max(0, num(d.manualPrice)) : total(d.steps);
+      const extra = { categoryId: d.categoryId || null, color: /^#[0-9A-Fa-f]{6}$/.test(d.color) ? d.color : undefined, description: d.description.trim(), isVisible: d.online, priceType: d.priceType };
+      if (!id) { const c = await apiX.createService(sid, { name: d.name.trim(), price, durationMinutes: dur, ...extra }); id = String((c as ServiceFull).id); }
+      else await apiX.updateServiceFull(sid, id, { name: d.name.trim(), price, durationMinutes: dur, ...extra });
       await apiM.saveCombo(id, sid, d.party, d.steps.map((s) => ({ serviceId: s.serviceId, staffId: s.staffId || null, parallel: s.parallel })));
       toast(tr('ux.comboSaved'), 'success'); setD(null); bump(); await list.reload(); await svc.reload();
     } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
@@ -57,7 +65,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
       <Screen>
         <Header title={d.id ? tr('ux.comboEdit') : tr('ux.comboNew')} subtitle={salon?.name} onBack={() => setD(null)} />
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 12 }}>
-          <HeroCard dark icon="gift" title={d.name || tr('ux.comboNew')} sub={`${minutes(d.steps)} ${tr('common.min')} · ${tr('ux.people', { n: d.party })}`} stat={money(total(d.steps), salon?.currency)} statLabel={tr('ux.comboTotal')} />
+          <HeroCard dark icon="gift" title={d.name || tr('ux.comboNew')} sub={`${minutes(d.steps)} ${tr('common.min')} · ${tr('ux.people', { n: d.party })}`} stat={money(d.manualPrice.trim() !== '' ? num(d.manualPrice) : total(d.steps), salon?.currency)} statLabel={tr('ux.comboTotal')} />
           <Section title={tr('ux.secBasics')}>
             <Field label={tr('ux.comboName')} value={d.name} onChangeText={(v) => setD({ ...d, name: v })} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 24, padding: 14, paddingLeft: 18 }}>
@@ -68,6 +76,28 @@ export function Combos({ onBack }: { onBack: () => void }) {
                 <Pressable onPress={() => setD({ ...d, party: Math.min(6, d.party + 1) })} accessibilityRole="button" accessibilityLabel="+" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={18} color={t.ink} /></Pressable>
               </View>
             </View>
+            <Field label={tr('sx.description')} value={d.description} onChangeText={(v) => setD({ ...d, description: v })} multiline />
+            {(cats.data ?? []).length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <Chip soft label={tr('tv.comboNoCat')} active={!d.categoryId} onPress={() => setD({ ...d, categoryId: '' })} />
+                {(cats.data ?? []).map((c) => <Chip key={String(c.id)} soft label={c.name} active={d.categoryId === String(c.id)} onPress={() => setD({ ...d, categoryId: String(c.id) })} />)}
+              </ScrollView>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+              {['#6f52ed', '#e83e63', '#1d1730', '#12704b', '#d99a1e', '#2a7de1', '#3b82f6', '#f97316'].map((c) => (
+                <Pressable key={c} onPress={() => setD({ ...d, color: c })} accessibilityRole="button" accessibilityLabel={c} accessibilityState={{ selected: d.color.toLowerCase() === c }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c, alignItems: 'center', justifyContent: 'center' }}>
+                  {d.color.toLowerCase() === c ? <Icon name="check" size={18} color="#fff" /> : null}
+                </Pressable>
+              ))}
+            </View>
+            <ToggleRow label={tr('tv.comboOnline')} value={d.online} onChange={(v) => setD({ ...d, online: v })} />
+          </Section>
+          <Section title={tr('sl.price')} hint={tr('tv.comboPriceHint')}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Chip soft label={tr('tv.ptFixed')} active={d.priceType === 'FIXED'} onPress={() => setD({ ...d, priceType: 'FIXED' })} />
+              <Chip soft label={tr('tv.ptFrom')} active={d.priceType === 'FROM'} onPress={() => setD({ ...d, priceType: 'FROM' })} />
+            </View>
+            <Field label={`${tr('tv.comboManual')} (${salon?.currency ?? 'AZN'})`} value={d.manualPrice} onChangeText={(v) => setD({ ...d, manualPrice: v })} keyboardType="decimal-pad" placeholder={String(total(d.steps))} />
           </Section>
           <Section title={tr('ux.steps')}>
             {d.steps.map((s, i) => {
