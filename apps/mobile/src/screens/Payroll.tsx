@@ -53,6 +53,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const [rc, setRc] = useState<(typeof CATS)[number]>('DEFAULT'); const [rt, setRt] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE'); const [rv, setRv] = useState(''); const [rs, setRs] = useState('');
   const [sp, setSp] = useState<string | null>(null); const [rev, setRev] = useState(''); const [bk, setBk] = useState('');
   const [er, setEr] = useState<string | null>(null);
+  const [adjId, setAdjId] = useState<string | null>(null); const [adjAmt, setAdjAmt] = useState(''); const [adjNote, setAdjNote] = useState('');
   const [ent, setEnt] = useState<TimeEntry | null>(null); const [eIn, setEIn] = useState(''); const [eOut, setEOut] = useState(''); const [eBrk, setEBrk] = useState('0'); const [eNote, setENote] = useState('');
   const [pay, setPay] = useState(false); const [pAmt, setPAmt] = useState(''); const [pMethod, setPMethod] = useState('CASH'); const [pRef, setPRef] = useState(''); const [pNote, setPNote] = useState(''); const [pIds, setPIds] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -259,6 +260,15 @@ export function Payroll({ onBack }: { onBack: () => void }) {
         <Button block label={tr('common.save')} loading={busy} onPress={saveEntry} />
         <View style={{ height: 16 }} />
       </BottomSheet>
+      <BottomSheet open={adjId != null} onClose={() => setAdjId(null)}>
+        <T k="h2" lines={1} style={{ marginBottom: 8 }}>{tr('tv.adjust')}</T>
+        <T k="t2" color={t.muted} style={{ marginBottom: 10 }}>{tr('tv.adjustHint')}</T>
+        <Field label={`${tr('tv.adjustAmt')} (${cur ?? 'AZN'})`} value={adjAmt} onChangeText={setAdjAmt} keyboardType="numbers-and-punctuation" />
+        <Field label={tr('tv.adjustNote')} value={adjNote} onChangeText={setAdjNote} />
+        {err ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{err}</T> : null}
+        <Button block label={tr('common.save')} loading={busy} onPress={() => { if (!adjNote.trim()) { setErr(tr('tv.adjustNeedNote')); return; } if (open != null && adjId != null) void run(() => apiB.adjustPayrollLine(sid, open, adjId, num(adjAmt) || 0, adjNote.trim()), () => { setAdjId(null); void detail.reload(); reloadMonth(); }, setErr); }} />
+        <View style={{ height: 16 }} />
+      </BottomSheet>
       <BottomSheet open={pay} onClose={() => setPay(false)}>
         <T k="h2" lines={1} style={{ marginBottom: 8 }}>{tr('tv.payoutBtn')}</T>
         <T k="t2" color={t.muted} style={{ marginBottom: 10 }}>{tr('tv.payoutPending', { n: pIds.length })}</T>
@@ -274,7 +284,11 @@ export function Payroll({ onBack }: { onBack: () => void }) {
         {detail.data ? (
           <>
             <T k="h2" lines={1} style={{ marginBottom: 6 }}>{detail.data.period_start} - {detail.data.period_end}</T>
-            {(detail.data.lines ?? []).map((l, i) => <Row key={String(l.id)} first={i === 0} label={l.staff_name ?? '-'} value={money(l.total, cur)} />)}
+            {(detail.data.lines ?? []).map((l, i) => (
+              <Pressable key={String(l.id)} disabled={detail.data!.status !== 'DRAFT'} onPress={() => { setErr(''); setAdjId(String(l.id)); setAdjAmt(String(Number(l.adjustment ?? 0))); setAdjNote(l.note ?? ''); }} accessibilityRole="button" accessibilityLabel={`${l.staff_name ?? ''} ${tr('tv.adjust')}`}>
+                <Row first={i === 0} label={`${l.staff_name ?? '-'}${Number(l.adjustment ?? 0) ? ` (${Number(l.adjustment) > 0 ? '+' : ''}${money(Number(l.adjustment), cur)})` : ''}`} value={money(l.total, cur)} />
+              </Pressable>
+            ))}
             <Row bold label={tr('sl.total')} value={money(detail.data.total_amount, cur)} />
             {err ? <T k="t2" color={t.gink} style={{ marginTop: 8 }}>{err}</T> : null}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, paddingBottom: 16 }}>
