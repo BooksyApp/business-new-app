@@ -97,6 +97,8 @@ export interface Appointment {
   promoCode?: string | null;
   paidAmount?: number | null;
   prepaidAmount?: number | null;
+  /** Value of loyalty points the customer spent when booking (comes off what is due at the till). */
+  pointsDiscount?: number | null;
   cancellationReason?: string | null;
   color?: string | null;
   /** Fee owed for cancelling inside the salon's free-cancel window (computed by the server; nothing collects it automatically). */
@@ -196,7 +198,12 @@ export interface Sale {
   total: number;
   tipAmount?: number;
   paymentMethod: string;
-  items?: { name?: string; itemName?: string }[];
+  items?: { name?: string; itemName?: string; serviceName?: string; quantity?: number; unitPrice?: number; totalPrice?: number }[];
+  staffId?: Id; clientId?: Id; clientPhone?: string;
+  subtotal?: number; discountAmount?: number; discountPercent?: number; tipPercent?: number;
+  paymentAmount?: number; changeAmount?: number; splitCashAmount?: number; splitCardAmount?: number;
+  status?: 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED' | string;
+  notes?: string; billNumber?: string;
 }
 
 export interface InboxSummary {
