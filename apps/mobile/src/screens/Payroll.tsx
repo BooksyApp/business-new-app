@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Choice, num } from '@/components/form';
@@ -67,7 +67,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const monthDetail = useLoad(() => (monthId != null ? apiB.payrollRun(sid, monthId) : Promise.resolve(null)), [sid, monthId]);
 
   useEffect(() => {
-    if (view === 'main') return undefined;
+    if (view === 'main' || Platform.OS === 'web') return undefined; // no hardware back on web (RN-web logs an error)
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { setView('main'); return true; });
     return () => sub.remove();
   }, [view]);
