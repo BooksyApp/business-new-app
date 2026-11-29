@@ -1,0 +1,46 @@
+---
+title: Müştərini bloklamaq
+description: Problemli müştərini salonunuz üçün bloklamaq və bloku götürmək.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import blok from '../../../assets/screens/musteriler/blok.webp';
+
+Bəzən müştəri dəfələrlə gəlmir və ya qaydaları pozur. Belə halda onu bloklaya bilərsiniz. Blok yalnız sizin salonunuza aiddir — müştərinin booqi hesabı silinmir.
+
+## Harada tapılır
+
+**Müştərilər** → müştəriyə toxunun → **Haqqında** tabı → aşağıdakı bloklama bölməsi.
+
+## Bloklamaq
+
+<Steps>
+1. Müştərinin kartını açın və **Haqqında** tabına keçin.
+2. Aşağı sürüşdürün, **Səbəb** sahəsinə qısa səbəb yazın (məsələn, "3 dəfə xəbərsiz gəlmədi"). Səbəbsiz bloklamaq olmur.
+3. **Blokla** basın.
+</Steps>
+
+<Shot src={blok} alt="Haqqında tabında Səbəb sahəsi və Blokla düyməsi" caption="Bloklama: əvvəl səbəb, sonra Blokla." marks={[{ n: 1, x: 50, y: 66 }, { n: 2, x: 50, y: 74.5 }]} />
+
+Bloklanan müştərinin kartında **Bloklanıb** nişanı görünür.
+
+## Bloku götürmək
+
+<Steps>
+1. Müştərinin kartında **Haqqında** tabını açın.
+2. **Blokdan çıxar** basın.
+</Steps>
+
+<Aside type="tip" title="Məsləhət">
+Bloklamazdan əvvəl müştəri ilə danışmağa çalışın və səbəbi kartına qeyd kimi yazın: [Qeydlər və etiketlər](/musteriler/qeydler-etiketler/). Gəlməmə hallarını azaltmaq üçün ləğv qaydasını da aydın yazın: [Gəlmədi və gec ləğv](/teqvim/gelmedi/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Səbəbi kim görür?
+Səbəb salonun daxili qeydidir və müştərinin kartında saxlanır.
+
+### Müştərini tamamilə silə bilərəmmi?
+Xeyr. Müştəri hesabı müştərinin özünə məxsusdur; salon yalnız qeyd yaza və bloklaya bilər.

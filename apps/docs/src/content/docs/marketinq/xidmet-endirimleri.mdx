@@ -1,0 +1,66 @@
+---
+title: Xidmət endirimləri
+description: Bir xidmətə və ya bütün menyuya endirim qoymaq, boş saatlar və son dəqiqə üçün avtomatik endirim.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import offers from '../../../assets/screens/marketinq/offers.webp';
+import offerOne from '../../../assets/screens/marketinq/offer-one.webp';
+import slotNew from '../../../assets/screens/marketinq/slot-new.webp';
+
+Xidmət endirimi hamı üçün qiyməti müvəqqəti aşağı salır. Müştərilər endirimli qiyməti salon səhifənizdə təklif kimi görür: köhnə və yeni qiymət yan-yana. Boş günləri və sakit saatları doldurmaq üçün ən sadə yoldur.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Boş saat və son dəqiqə təklifləri**. Açılan ekranın adı **Xidmət endirimləri**dir.
+- Kompüterdə: sol menyuda **Marketinq** → **Boş saat və son dəqiqə təklifləri**.
+
+<Shot src={offers} alt="Xidmət endirimləri ekranı: Bütün menyuya endirim düyməsi, Sakit saatlar və son dəqiqə, endirimsiz xidmətlər siyahısı" caption="Xidmət endirimləri: bir xidmətə və ya bütün menyuya." marks={[{ n: 1, x: 50, y: 18.5 }, { n: 2, x: 50, y: 26 }, { n: 3, x: 50, y: 38 }]} />
+
+## Bir xidmətə endirim
+
+<Steps>
+1. **Endirimsiz** siyahısından xidmətə toxunun.
+2. **Endirim faizi (1-99)** yazın (məsələn, 20).
+3. **Başlayır (YYYY-MM-DD)** tarixini yoxlayın — avtomatik bu gün yazılır.
+4. İstəsəniz **Bitir (YYYY-MM-DD, ixtiyari)** və **Başlıq (ixtiyari)** yazın (məsələn, "Qış təklifi").
+5. **Yadda saxla**. Ekranda **Endirim yadda saxlanıldı** görünür.
+</Steps>
+
+<Shot src={offerOne} alt="Bir xidmət üçün endirim pəncərəsi: faiz, başlanğıc və bitmə tarixi, başlıq" caption="Bir xidmətə endirim: faiz və tarixlər." />
+
+Endirimdə olan xidmətlər **Endirimdə** bölməsinə keçir və **əvvəl … indi …** şəklində qiymət göstərilir. Statusu da yazılır: **Gedir**, **Planlaşdırılıb** və ya **Bitib**. Endirimi dayandırmaq üçün xidmətə toxunub **Endirimi sil** seçin.
+
+## Bütün menyuya endirim
+
+**Bütün menyuya endirim** düyməsinə toxunun, faizi və tarixləri yazın, **Yadda saxla**. Ekranda **Endirim başladı** görünür. Hamısını birdən dayandırmaq üçün **Bütün endirimləri dayandır** düyməsi var.
+
+## Boş saatlar və son dəqiqə təklifləri
+
+Bu qaydalar boş qalan saatlara avtomatik endirim verir ki, tez dolsun.
+
+<Steps>
+1. **Xidmət endirimləri** ekranında **Sakit saatlar və son dəqiqə** sətrinə toxunun.
+2. **Yeni təklif** düyməsinə toxunun.
+3. Qayda növünü seçin:
+   - **Son dəqiqə** — vaxta az qalmış boş yerlərə endirim. **Başlanğıcdan neçə saat əvvəl** seçin (1, 2, 3, 6, 12 və ya 24).
+   - **Sakit saatlar** — adətən boş olan gün və saatlara endirim (məsələn, həftə içi səhər).
+4. **Endirim %** seçin: 10%, 15%, 20% və ya 30%.
+5. **Yadda saxla**.
+</Steps>
+
+<Shot src={slotNew} alt="Yeni təklif qaydası: Son dəqiqə və ya Sakit saatlar, Endirim faizi, neçə saat əvvəl" caption="Yeni təklif qaydası: son dəqiqə və ya sakit saatlar." />
+
+Qaydalar siyahıda qısa yazılır, məsələn **-20% · son 3 saat**. Qaydanı açıb **Sil** ilə silə bilərsiniz.
+
+<Aside type="tip" title="Məsləhət">
+[Hesabatlarda](/kassa/hesabatlar/) **Saata görə gəlir** və **Həftə gününə görə gəlir** qrafiklərinə baxın — ən zəif saatlar sakit saat təklifi üçün ən yaxşı yerdir.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Endirim nə vaxt bitir?
+**Bitir** tarixi yazmısınızsa, o gün avtomatik bitir. Yazmamısınızsa, siz **Endirimi sil** deyənə qədər davam edir.
+

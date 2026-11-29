@@ -1,0 +1,69 @@
+---
+title: Rəylər
+description: Müştəri rəylərinə cavab vermək, cavabı dəyişmək və yanlış rəy üçün hal açmaq.
+sidebar:
+  order: 6
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import reviews from '../../../assets/screens/marketinq/reviews.webp';
+import reply from '../../../assets/screens/marketinq/review-reply.webp';
+import report from '../../../assets/screens/marketinq/review-report.webp';
+
+Müştərilər ziyarətdən sonra salonunuza ulduz və rəy yazır. Yeni müştərilər salon seçəndə ilk baxdıqları budur. Hər rəyə nəzakətli cavab vermək — həm təşəkkür, həm də narazı müştəriyə qayğı göstərmək üçün ən yaxşı yoldur.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Rəylər**.
+- Kompüterdə: sol menyuda **Marketinq** → **Rəylər**.
+
+<Shot src={reviews} alt="Rəylər ekranı: orta reytinq, ulduz bölgüsü, statistikalar və rəylər siyahısı" caption="Rəylər: orta reytinq, statistika, filtrlər və rəylər." />
+
+## Ekranda nə var
+
+- Orta reytinq (məsələn, **4,9**) və rəylərin sayı, ulduzlara görə bölgü.
+- **Müsbət** (4–5 ulduz faizi), **Cavablanıb**, **Orta cavab vaxtı**, **Bu ay yeni**.
+- Sıralama: **Ən yeni əvvəl** və ya **Ən aşağı əvvəl**; ulduza görə seçim (5★ … 1★).
+- Filtrlər: **Hamısı**, **Cavabsız**, **Şəkilli**, **1–3 ulduz**.
+
+## Rəyə cavab vermək
+
+<Steps>
+1. Rəyin altındakı **Cavab ver** düyməsinə toxunun.
+2. **Sizin cavabınız** sahəsinə cavabı yazın.
+3. **Cavabı dərc et** düyməsinə toxunun. Cavab rəyin altında görünür.
+</Steps>
+
+<Shot src={reply} alt="Cavab ver pəncərəsi: Sizin cavabınız sahəsi və Cavabı dərc et düyməsi" caption="Cavabı yazın və dərc edin." />
+
+Cavabı sonra düzəltmək üçün rəyin altındakı **Cavabı dəyiş** düyməsinə toxunun.
+
+## Yanlış rəy üçün hal açmaq
+
+<Aside type="caution">
+Salon rəyi redaktə edə, gizlədə və ya silə bilməz. Rəy saxtadırsa və ya təhqiramizdirsə, booqi komandasına **Hal aç** ilə yazın — komanda yoxlayacaq.
+</Aside>
+
+<Steps>
+1. Rəyin altındakı **Hal aç** düyməsinə toxunun.
+2. Səbəbi seçin: **Saxta və ya müştəri deyil**, **Təhqiramiz dil** və ya **Digər**.
+3. **Səbəb** sahəsində qısa izah yazın.
+4. **Hal aç** düyməsinə toxunun. Ekranda **Hal açıldı. Komanda yoxlayacaq.** görünür.
+</Steps>
+
+<Shot src={report} alt="Hal aç pəncərəsi: səbəb seçimi və izah sahəsi" caption="Hal aç: səbəbi seçin və qısa yazın." />
+
+<Aside type="tip" title="Mənfi rəyə necə cavab verək">
+Sakit və qısa yazın: təşəkkür edin, problemi qəbul edin və həll təklif edin ("Bizə yazın, növbəti ziyarətinizi özümüz təşkil edək"). Başqa müştərilər mübahisəyə yox, sizin cavabınıza baxır.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Pis rəyi silə bilərəm?
+Xeyr. Salon rəyi silə, gizlədə və ya dəyişə bilməz. Rəy qaydaları pozursa, **Hal aç** ilə booqi komandasına bildirin.
+
+### Rəyə cavabı dəyişmək olar?
+Bəli, **Cavabı dəyiş** düyməsi ilə.
+
+### Rəyi kim yaza bilər?
+Rəyi müştərilər booqi tətbiqindən yazır. Ulduz və rəylərin sayı salon səhifənizdə də görünür.

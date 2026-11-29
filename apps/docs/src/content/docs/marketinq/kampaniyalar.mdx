@@ -1,0 +1,72 @@
+---
+title: Kampaniyalar
+description: Müştəri qruplarına e-mail və SMS göndərmək, ad günü və geri qaytarma mesajlarını avtomatlaşdırmaq.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import home from '../../../assets/screens/marketinq/home.webp';
+import camps from '../../../assets/screens/marketinq/campaigns.webp';
+import newCamp from '../../../assets/screens/marketinq/campaign-new.webp';
+import auto from '../../../assets/screens/marketinq/auto.webp';
+import desk from '../../../assets/screens/marketinq/desktop-marketing.webp';
+
+Kampaniya ilə bir neçə toxunuşda müştərilərinizə e-mail və ya SMS yazırsınız: yeni xidmət, endirim, bayram təbriki. Məsələn, 60 gündür gəlməyən müştərilərə "Sizi darıxmışıq" mesajı göndərmək çox vaxt boş saatları doldurur.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Marketinq** → **Kampaniyalar**.
+- Kompüterdə: sol menyuda **Marketinq**, sonra açılan siyahıda **Kampaniyalar**.
+
+<div class="bq-shots">
+  <Shot src={home} alt="Marketinq ekranı: Link və QR, Kampaniyalar, Promo kodlar, Avtomatik, Üzvlüklər, Sadiqlik, Tövsiyələr" caption="Marketinq: bütün alətlər bir siyahıda." />
+  <Shot src={camps} alt="Kampaniyalar siyahısı: göndərilmiş və qaralama kampaniyalar" caption="Kampaniyalar: göndərilən və qaralamalar." />
+</div>
+
+<Shot src={desk} kind="desktop" alt="Kompüterdə Marketinq bölməsi" caption="Kompüterdə Marketinq bölməsi: solda alt menyu, sağda alətlər." />
+
+## Yeni kampaniya göndərmək
+
+<Steps>
+1. **Kampaniyalar** ekranında **Yeni kampaniya** düyməsinə toxunun.
+2. **Kim alacaq** bölməsində qrupu seçin: **Bütün müştərilər**, **60+ gündür gəlmir**, **90+ gündür gəlmir**, **Ən çox xərcləyənlər** və ya **Bu ay ad günü**. Aşağıda neçə müştəriyə çatacağı yazılır (məsələn, **10 müştəridən 8-ə çatır**).
+3. **Kanal** seçin: **E-mail** və ya **SMS**.
+4. E-mail üçün **Mövzu** yazın, sonra **Mesaj** mətnini yazın. Hazır mətn istəyirsinizsə, **Nümunəyə toxun** altındakı nümunələrdən birini seçin və düzəldin.
+5. **Nə vaxt** bölməsində **İndi göndər** və ya **Qaralama kimi saxla** seçin.
+6. Aşağıdakı düyməyə toxunun (məsələn, **8 müştəriyə göndər** və ya **Qaralamanı saxla**).
+</Steps>
+
+<Shot src={newCamp} alt="Yeni kampaniya pəncərəsi: Kim alacaq, Kanal, Mesaj və göndər düyməsi" caption="Yeni kampaniya: qrup, kanal, mesaj." marks={[{ n: 1, x: 50, y: 44 }, { n: 2, x: 22, y: 61 }, { n: 3, x: 50, y: 82 }, { n: 4, x: 50, y: 92.5 }]} />
+
+Qaralama kimi saxlanan kampaniya siyahıda qalır; hazır olanda yanındakı **Göndər** düyməsinə toxunun və **Kampaniya indi göndərilsin?** sualını təsdiq edin. Göndərilənlərdə **Göndərildi** yazılır.
+
+<Aside type="tip" title="Yaxşı mesajın sirri">
+Qısa yazın, salonun adını çəkin və bir aydın təklif verin: "Bu həftə növbəti ziyarətinizə 10% endirim". Endirim üçün əvvəlcə [promo kod](/marketinq/promo-kodlar/) yaradıb mesajda yazmaq olar.
+</Aside>
+
+## Avtomatik mesajlar
+
+Bəzi mesajları bir dəfə qurursunuz, sonra tətbiq özü göndərir.
+
+<Steps>
+1. **Marketinq** → **Avtomatik**.
+2. **Ad günü mesajı** — açarı yandırın və **Ad gününə neçə gün qalmış** göndəriləcəyini yazın.
+3. **Geri qaytarma mesajı** — gəlməyi dayandıran müştərilərə yazılır. Açarı yandırın və **Son ziyarətdən neçə gün sonra** göndəriləcəyini yazın.
+4. **Yadda saxla**.
+</Steps>
+
+<Shot src={auto} alt="Avtomatik ekranı: Ad günü mesajı və Geri qaytarma mesajı açarları" caption="Avtomatik: ad günü və geri qaytarma mesajları." />
+
+Yuxarıda son 30 gündə neçə avtomatik mesaj göndərildiyi görünür: **Son 30 gündə göndərilib**.
+
+## Tez-tez verilən suallar
+
+### Bəzi müştərilər mesaj almır. Niyə?
+Mesaj yalnız e-poçtu (e-mail üçün) və ya telefonu (SMS üçün) qeyd olunan müştərilərə çatır. Ona görə **10 müştəridən 8-ə çatır** kimi rəqəm görünür.
+
+### Göndərilmiş kampaniyanı geri almaq olar?
+Xeyr. Göndərməzdən əvvəl mətni yoxlayın və ya əvvəlcə **Qaralama kimi saxla** seçin.
+
+### Kampaniya ilə rezerv linkimi də göndərə bilərəm?
+Bəli, linki mesajın mətninə yazın. Linki [Link və QR](/salon/rezerv-linki-qr/) bölməsindən kopyalaya bilərsiniz.

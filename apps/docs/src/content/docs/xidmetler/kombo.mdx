@@ -1,0 +1,100 @@
+---
+title: Kombo və paketlər
+description: Bir neçə xidməti bir ziyarətdə birləşdirən combo yaratmaq (addımlar, fasilə, eyni vaxtda, qiymət) və seans paketləri hazırlamaq.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import combos from '../../../assets/screens/xidmetler/combos.webp';
+import comboNew from '../../../assets/screens/xidmetler/combo-new.webp';
+import comboEdit from '../../../assets/screens/xidmetler/combo-edit.webp';
+import comboEdit2 from '../../../assets/screens/xidmetler/combo-edit2.webp';
+import comboPrice from '../../../assets/screens/xidmetler/combo-price.webp';
+import packages from '../../../assets/screens/xidmetler/packages.webp';
+
+**Combo** bir neçə xidməti bir ziyarət kimi satır: məsələn, “Saç kəsimi + Saç yuma və fen + Gel-lak manikür”. Müştəri bir dəfə yazılır, booqi xidmətləri ardıcıllıqla (və ya eyni vaxtda) təqvimə yerləşdirir.
+
+**Paket** isə bir xidmətin bir neçə seansını əvvəlcədən satmaq üçündür (məs. “Saç kəsimi 10 seans”).
+
+## Harada tapılır
+
+- **Telefonda:** **Daha çox** → **Xidmətlər** → siyahının aşağısında **Combo xidmətlər** və ya **Paketlər**.
+- **Kompüterdə:** **Ayarlar** → **Xidmətlər** → aşağıda **Combo xidmətlər** / **Paketlər**.
+
+<div class="bq-shots">
+  <Shot src={combos} alt="Combo xidmətlər siyahısı: Qadın saç kəsimi + Saç yuma və fen + Gel-lak manikür, 120 dəqiqə, 90 manat" caption="Combo xidmətlər siyahısı. Hər kartda addımlar, ümumi müddət və qiymət görünür." />
+  <Shot src={comboNew} alt="Yeni combo forması: combonun adı, onlayn rezerv, xidmət əlavə et, qiymət" caption="Yeni combo forması." />
+</div>
+
+## Combo yaratmaq
+
+<Steps>
+
+1. **Combo xidmətlər** ekranında sağ yuxarıdakı **+** düyməsinə toxunun (**Yeni combo**).
+
+2. **Combonun adı** yazın (məs. “Gəlin paketi”). Müştərilər onlayn yazılsın deyə **Onlayn rezerv** açıq qalsın.
+
+3. **Xidmət əlavə et** toxunun və xidmətləri **görüləcəyi ardıcıllıqla** seçin. Hər addımda:
+   - **Usta** — konkret ustanı seçin və ya **İstənilən usta** saxlayın;
+   - yuxarı/aşağı oxlarla addımın yerini dəyişin, **×** ilə silin.
+
+4. Addımların necə gedəcəyini seçin:
+   - **Ardıcıl** — hər xidmət əvvəlki bitəndə başlayır;
+   - **Eyni vaxtda** — xidmətlər fərqli ustalarla paralel gedir.
+
+   Yalnız bir addımı paralel etmək üçün iki addım arasındakı **Eyni vaxtda** düyməsinə toxunun.
+
+5. İki addım arasında gözləmə lazımdırsa, **Fasilə əlavə et** toxunun və **−** / **+** ilə dəqiqəni dəyişin (məs. “15 dəq fasilə”).
+
+6. **Qiymət** bölməsində seçin (aşağıda ətraflı) və **Yadda saxla** toxunun.
+
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={comboEdit} alt="Combo düzəlişi: Ardıcıl və Eyni vaxtda seçimləri, addımlar, usta seçimi, 15 dəqiqə fasilə" caption="Ardıcıl (1), Eyni vaxtda (2) və addımlar arası fasilə (3)." marks={[{ n: 1, x: 10, y: 45 }, { n: 2, x: 10, y: 54.6 }, { n: 3, x: 32, y: 76 }]} />
+  <Shot src={comboEdit2} alt="Combo addımları: hər addımda usta, fasilə və Eyni vaxtda düyməsi" caption="Hər addımın ustası və addımlar arası “Eyni vaxtda” düyməsi." />
+</div>
+
+## Combo qiyməti
+
+<Shot src={comboPrice} alt="Combo qiyməti: Xidmətlərin cəmi və Öz qiyməti seçimləri, Əlavə bölməsi, Comboyu sil" caption="Qiymət seçimi və Əlavə bölməsi." />
+
+- **Xidmətlərin cəmi** — qiymət xidmətlərin qiymətlərinin cəmidir və xidmətlər dəyişəndə özü yenilənir.
+- **Öz qiyməti** — endirimli və ya paket qiyməti. **Qiymət növü** (**Sabit** və ya **Ən azı**) seçin və **Combo qiyməti** yazın. booqi qənaəti göstərir.
+
+Ekranın aşağısında **Cəmi** sətiri ümumi müddəti və qiyməti göstərir.
+
+**Əlavə** bölməsində combonun **Kateqoriya**, **Təsvir**, **Təqvim rəngi** və **Maks. nəfər** (bir rezervdə neçə nəfər) ayarları var.
+
+Combonu silmək üçün düzəliş ekranının aşağısında **Comboyu sil** toxunun.
+
+<Aside type="tip" title="Məsləhət">
+Boya + kəsim kimi xidmətlərdə boyanın gözləmə vaxtını addımlar arasında **fasilə** kimi yazın — belə olanda usta o vaxt başqa müştəri qəbul edə bilər.
+</Aside>
+
+## Paketlər (seans paketləri)
+
+<Shot src={packages} alt="Paketlər siyahısı: Gel lak 5 seans, Üz baxımı 3 seans, Saç kəsimi 10 seans" caption="Paketlər siyahısı. Açar paketi aktiv/deaktiv edir." />
+
+<Steps>
+
+1. **Paketlər** ekranında sağ yuxarıdakı **+** düyməsinə toxunun (**Yeni paket**).
+
+2. **Ad** yazın və paketin hansı xidmətə aid olduğunu seçin (və ya **Hamı**).
+
+3. **Seans sayı**, **Qiymət** və **Qüvvədə olma (gün)** yazın — məsələn, 10 seans, 360 ₼, 180 gün.
+
+4. **Yadda saxla** toxunun.
+
+</Steps>
+
+Paketi müştəriyə satmaq və istifadəni izləmək haqqında: [Hədiyyə kartları, üzvlük, paketlər](/kassa/hediyye-uzvluk-paket/).
+
+## Tez-tez verilən suallar
+
+### Combonu müştəri necə görür?
+**Onlayn rezerv** açıqdırsa, combo salonunuzun xidmətləri arasında görünür və müştəri onu bir rezerv kimi seçir.
+
+### Combo üçün bütün ustaları özüm seçməliyəm?
+Yox. **İstənilən usta** saxlasanız, boş olan usta seçilir.

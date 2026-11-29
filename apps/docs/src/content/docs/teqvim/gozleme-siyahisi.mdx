@@ -1,0 +1,55 @@
+---
+title: Gözləmə siyahısı
+description: Boş yer olmayanda müştərini gözləmə siyahısına yazmaq, sonra ona vaxt təklif etmək və ya dərhal rezerv yaratmaq.
+sidebar:
+  order: 6
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import list from '../../../assets/screens/teqvim/gozleme.webp';
+import add from '../../../assets/screens/teqvim/gozleme-elave.webp';
+import offer from '../../../assets/screens/teqvim/gozleme-teklif.webp';
+
+İstədiyi gün yer yoxdursa, müştərini itirməyin — onu gözləmə siyahısına yazın. Kimsə ləğv edəndə və ya yer açılanda siyahıya baxıb müştəriyə vaxt təklif edirsiniz.
+
+## Harada tapılır
+
+**Bildirişlər** ekranında, **Hamısı** süzgəcində aşağıda **Gözləmə siyahısı sorğuları** bölməsi var. Bildirişlərə **Bu gün** ekranının yuxarısındakı zəng işarəsi ilə keçirsiniz (kompüterdə — yuxarı paneldəki zəng işarəsi).
+
+<Shot src={list} alt="Bildirişlər ekranında Gözləmə siyahısı sorğuları bölməsi" caption="Gözləmə siyahısı: hər sorğuda müştəri, xidmət və istədiyi tarix. 1 — İndi rezerv et, 2 — Vaxt təklif et, 3 — Siyahıya əlavə." marks={[{ n: 1, x: 23, y: 78.3 }, { n: 2, x: 55, y: 78.3 }, { n: 3, x: 11, y: 85.6 }]} />
+
+## Müştərini siyahıya yazmaq
+
+<Steps>
+1. **Gözləmə siyahısı sorğuları** bölməsinin altında **Siyahıya əlavə** basın.
+2. **Müştərinin adı** və **Telefon** yazın.
+3. **Xidmət** seçin.
+4. **İstədiyi tarix (YYYY-AA-GG)** sahəsinə tarixi yazın, məsələn 2026-12-31.
+5. İstəsəniz **İstədiyi saat (SS:DD, məcburi deyil)** yazın, məsələn 15:00.
+6. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={add} alt="Siyahıya əlavə pəncərəsi" caption="Ad, telefon, xidmət və istədiyi tarix — kifayətdir." />
+
+## Yer açılanda
+
+Hər sorğunun altında iki düymə var:
+
+- **İndi rezerv et** — müştərinin adı ilə yeni rezerv forması açılır, yalnız vaxtı seçib rezervi yaradırsınız. Bax: [Yeni rezerv](/teqvim/yeni-rezerv/).
+- **Vaxt təklif et** — müştəriyə konkret vaxt göndərirsiniz. Ustanı (**Mütəxəssis**), tarixi və saatı seçin, sonra **Vaxt təklif et** basın. Göndəriləndə **Təklif göndərildi** yazılır.
+
+<Shot src={offer} alt="Vaxt təklif et pəncərəsi" caption="Vaxt təklif et: usta, tarix və saat." />
+
+Sorğu artıq lazım deyilsə, sağdakı səbət işarəsi ilə onu siyahıdan silin.
+
+<Aside type="tip" title="Məsləhət">
+Kimsə rezervini ləğv edəndə əvvəlcə gözləmə siyahısına baxın — boşalan vaxtı dərhal doldurmaq üçün ən asan yol budur.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Müştəriyə rezerv yaratdım, sorğu siyahıda qalır. Nə edim?
+Sorğunu səbət işarəsi ilə silin ki, siyahı təmiz qalsın.
+
+### Tarix sahəsi niyə səhv deyir?
+Tarixi il-ay-gün şəklində yazın: məsələn 2026-12-31.

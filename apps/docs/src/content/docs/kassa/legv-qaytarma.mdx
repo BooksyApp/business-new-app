@@ -1,0 +1,69 @@
+---
+title: Satışı ləğv etmək və geri qaytarma
+description: Səhv yazılmış satışı ləğv etmək, müştəriyə pulun hamısını və ya bir hissəsini qaytarmaq.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import detail from '../../../assets/screens/kassa/sale-detail.webp';
+import refund from '../../../assets/screens/kassa/refund.webp';
+
+Bəzən satış səhv yazılır, bəzən də müştəri xidmətdən narazı qalır və pulun bir hissəsini geri istəyir. Bunun üçün kassada iki ayrı düymə var: **Satışı ləğv et** (satış heç olmamış kimi) və **Geri qaytarma** (pulun hamısını və ya bir hissəsini qaytarmaq).
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Kassa** → lazım olan satışa toxunun.
+- Kompüterdə: sol menyuda **Satış və kassa** → siyahıdan satışı seçin.
+
+<Shot src={detail} alt="Satışın çeki, aşağıda Geri qaytarma və Satışı ləğv et düymələri" caption="Satışın çekində aşağıda iki düymə: Geri qaytarma və Satışı ləğv et." marks={[{ n: 1, x: 27, y: 93 }, { n: 2, x: 73, y: 93 }]} />
+
+## Ləğv və geri qaytarma: hansını seçim?
+
+| Vəziyyət | Nə seçmək lazımdır |
+|---|---|
+| Satış səhvən yazılıb (yanlış xidmət, yanlış məbləğ, iki dəfə yazılıb) | **Satışı ləğv et** |
+| Müştəri ödəyib, amma pulun hamısını və ya bir hissəsini geri verirsiniz | **Geri qaytarma** |
+
+## Satışı ləğv etmək
+
+<Steps>
+1. **Kassa və satışlar** siyahısında satışa toxunun.
+2. **Satışı ləğv et** düyməsinə toxunun.
+3. Sual çıxır: **Satış ləğv edilsin?** Təsdiq edin.
+4. Ekranda **Satış ləğv edildi** yazılır. Satış siyahıda **Ləğv edilib** statusu ilə qalır.
+</Steps>
+
+<Aside type="caution">
+Ləğv geri alınmır. Satış ləğv olunanda ona bağlı rezervin ödənişi də düzəldilir. Lazım olsa, satışı yenidən düzgün yazın.
+</Aside>
+
+## Pulu geri qaytarmaq
+
+<Steps>
+1. Satışa toxunun və **Geri qaytarma** düyməsini seçin.
+2. **Qaytarılan məbləğ** sahəsinə qaytardığınız məbləği yazın. Yuxarıda maksimum məbləğ göstərilir (məsələn, **25 ₼-dək**) — satışın cəmindən çox qaytarmaq olmaz.
+3. İstəsəniz **Səbəb (məcburi deyil)** yazın — sonra niyə qaytardığınızı xatırlamaq asan olar.
+4. **Geri qaytarma** düyməsinə toxunun. Ekranda **Geri qaytarma yazıldı** görünür.
+</Steps>
+
+<Shot src={refund} alt="Geri qaytarma pəncərəsi: qaytarılan məbləğ və səbəb sahələri" caption="Qismən qaytarmaq üçün məbləği azaldın." />
+
+<Aside type="note">
+Tətbiq qaytarmanı yalnız qeyd edir. Pulu müştəriyə özünüz verirsiniz — nağd və ya kart terminalı ilə.
+</Aside>
+
+## Rezervin içindən geri qaytarma
+
+Ödənilmiş rezervi açanda da **Ödənişi geri qaytar** bölməsi görünür. Burada **Tam məbləğ** və ya **Qismən** seçib, istəsəniz **Səbəb (istəyə bağlı)** yazırsınız. Qaytarılmış rezervdə **Geri qaytarılıb** yazılır.
+
+## Tez-tez verilən suallar
+
+### Ləğv etdiyim satışı bərpa etmək olar?
+Xeyr. Ləğv geri alınmır. Satışı yenidən [kassadan](/kassa/satis/) yazın.
+
+### Qaytarılan satışlar hesabatda görünür?
+Bəli. Siyahıda **Status: Qaytarılıb** filtrini seçin. Maliyyə rəqəmləri də buna uyğun dəyişir.
+
+### Pulun yarısını qaytara bilərəm?
+Bəli. **Qaytarılan məbləğ** sahəsinə istədiyiniz məbləği yazın — satışın cəmindən çox olmamalıdır.

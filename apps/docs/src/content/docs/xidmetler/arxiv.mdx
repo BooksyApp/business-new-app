@@ -1,0 +1,55 @@
+---
+title: Arxiv
+description: Lazım olmayan xidməti arxivə atmaq və arxivdən geri qaytarmaq.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import editorClient from '../../../assets/screens/xidmetler/editor-client.webp';
+import archived from '../../../assets/screens/xidmetler/archived.webp';
+
+booqi-də xidmət tamamilə silinmir — **arxivə atılır**. Arxivdəki xidmət müştərilərə görünmür və yeni rezervdə seçilmir, amma köhnə rezervlər və hesabatlar olduğu kimi qalır. Lazım olanda bir toxunuşla geri qaytarırsınız.
+
+## Xidməti arxivə atmaq
+
+<Steps>
+
+1. **Daha çox** → **Xidmətlər** açın (kompüterdə **Ayarlar** → **Xidmətlər**).
+
+2. Arxivə atmaq istədiyiniz xidmətə toxunun — **Xidmətə düzəliş** açılır.
+
+3. Ən aşağıya sürüşdürün və **Arxivə at** toxunun.
+
+4. “Bu xidmət arxivə atılsın? Mövcud rezervlər qalır.” sualını təsdiq edin.
+
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={editorClient} alt="Xidmətə düzəliş ekranının aşağısında Arxivə at düyməsi" caption="Arxivə at düyməsi xidmət formasının ən aşağısındadır." marks={[{ n: 1, x: 50, y: 83 }]} />
+  <Shot src={archived} alt="Arxivlənmiş xidmətlər ekranı" caption="Arxivlənmiş xidmətlər. Burada hər xidmətin yanında Bərpa et düyməsi olur." />
+</div>
+
+## Arxivdən qaytarmaq
+
+<Steps>
+
+1. **Xidmətlər** siyahısının ən aşağısında **Arxivlənib** sətirinə toxunun. **Arxivlənmiş xidmətlər** açılır.
+
+2. Lazım olan xidmətin yanında **Bərpa et** toxunun.
+
+3. Xidmət yenidən siyahıya qayıdır.
+
+</Steps>
+
+<Aside type="tip" title="Arxiv yoxsa söndürmək?">
+Xidməti bir müddət satmayacaqsınızsa (məs. mövsümi), arxivə atmaq əvəzinə siyahıda açarını bağlamaq kifayətdir. Arxiv isə artıq heç etmədiyiniz xidmətlər üçündür.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Arxivə atdığım xidmətin köhnə rezervləri silinir?
+Yox. Mövcud rezervlər qalır, yalnız yeni rezervdə bu xidmət seçilmir.
+
+### Xidməti tamamilə silmək olar?
+Tətbiqdə xidmət silinmir, yalnız arxivə atılır. Bu, köhnə satış və hesabatların düzgün qalması üçündür.

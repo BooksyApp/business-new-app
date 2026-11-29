@@ -1,0 +1,66 @@
+---
+title: Rollar və icazələr
+description: Komanda üzvlərinin tətbiqdə nələri görə və edə biləcəyini rollarla idarə etmək.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import roles from '../../../assets/screens/komanda/roles.webp';
+import roleEdit from '../../../assets/screens/komanda/role-edit.webp';
+
+Rol komanda üzvünün tətbiqdə nələrə icazəsi olduğunu müəyyən edir. Məsələn, menecer bütün rezervləri və kassanı idarə edir, usta isə yalnız öz təqvimini görür.
+
+## Harada tapılır
+
+- **Telefonda:** **Daha çox** → **Rollar**.
+- **Kompüterdə:** sol menyuda **Komanda** → **Rollar**.
+
+<div class="bq-shots">
+  <Shot src={roles} alt="Rollar ekranı: Sahib, Mütəxəssis (Susmaya görə), Menecer və Yeni rol düyməsi" caption="Rollar siyahısı. Hər rolda neçə nəfər və neçə icazə olduğu görünür." />
+  <Shot src={roleEdit} alt="Menecer rolunun düzəlişi: ad, təsvir, icazə qrupları, Yadda saxla, Rolu kopyala, Sil" caption="Rolun düzəlişi: icazələr qruplara bölünüb." />
+</div>
+
+## Hazır rollar
+
+- **Sahib** — salonun sahibi. Bütün icazələr ondadır, bu rol dəyişdirilmir.
+- Digər rollar (məs. **Menecer**, **Mütəxəssis**) — icazələrini özünüz tənzimləyə bilərsiniz.
+
+## Yeni rol yaratmaq
+
+<Steps>
+
+1. **Rollar** ekranında **Yeni rol** toxunun.
+
+2. **Ad** və istəsəniz **Təsvir** yazın (məs. “Administrator”).
+
+3. İcazə qruplarını açın və lazım olan icazələrin açarlarını yandırın. Qrupun yanındakı rəqəm neçə icazənin seçildiyini göstərir.
+
+4. Lazım olsa, bu iki açarı da istifadə edin:
+   - **Yeni üzvlər üçün susmaya görə** — yeni komanda üzvlərinə bu rol avtomatik verilir;
+   - **Yalnız öz təqvimi** — heç bir əlavə icazə yoxdur, üzv yalnız öz təqvimini görür.
+
+5. **Yadda saxla** toxunun.
+
+</Steps>
+
+## Rolu ustaya vermək
+
+Ustanın kartını açın (**Komanda** → usta), **Rol** bölməsində rolu seçin və **Yadda saxla** toxunun. Bax: [Usta əlavə etmək və dəvət](/komanda/usta-elave-etmek/).
+
+## Rolu kopyalamaq və silmək
+
+- **Rolu kopyala** — mövcud rolun surətini yaradır; oxşar rol qurmaq üçün rahatdır.
+- **Sil** — rolu silir (təsdiq soruşulur).
+
+<Aside type="tip" title="Məsləhət">
+Ustalara yalnız lazım olan icazəni verin. Kassa və qaytarma kimi icazələri yalnız etibar etdiyiniz şəxslərə açın.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Sahib rolunu niyə dəyişə bilmirəm?
+**Sahib** rolu sabitdir — salonun sahibinin bütün icazələri həmişə qalır.
+
+### Ustam başqalarının rezervlərini görməsin.
+Ona **Yalnız öz təqvimi** açıq olan rol verin.

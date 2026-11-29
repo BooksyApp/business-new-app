@@ -1,0 +1,62 @@
+---
+title: Hesabatlar və analitika
+description: Gəlir, rezervlər, orta çek, ən çox satılan xidmətlər, komanda, müştərilər və xüsusi hesabatlar.
+sidebar:
+  order: 6
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import reports from '../../../assets/screens/kassa/reports.webp';
+import desk from '../../../assets/screens/kassa/desktop-reports.webp';
+
+**Hesabatlar** salonun necə işlədiyini rəqəmlərlə göstərir: nə qədər pul yığıldı, neçə rezerv oldu, hansı xidmət və hansı usta daha çox gəlir gətirdi. Hər rəqəmin yanında əvvəlki dövrlə müqayisə (məsələn, **+12%**) var.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Hesabatlar**. **Bu gün** ekranındakı **Hesabat** linki də buraya aparır.
+- Kompüterdə: sol menyuda **Maliyyə** → **Hesabatlar**.
+
+<div class="bq-shots">
+  <Shot src={reports} alt="Hesabatlar ekranı: dövr seçimi, toplanan gəlir, gözlənilən gəlir, rezervlər, orta çek, yeni müştərilər" caption="Dövrü seçin, rəqəmlər dərhal yenilənir." marks={[{ n: 1, x: 50, y: 17.5 }, { n: 2, x: 50, y: 25 }]} />
+</div>
+
+<Shot src={desk} kind="desktop" alt="Kompüterdə Maliyyə bölməsi: sol tərəfdə alt menyu, sağda Hesabatlar" caption="Kompüterdə: Maliyyə qrupunun alt menyusu solda, hesabat sağda." />
+
+## Dövrü seçmək
+
+Yuxarıda dövr seçin: **Bu gün**, **7 gün**, **30 gün**, **90 gün**, **İl** və ya **Seçilmiş**. **Seçilmiş** üçün **Başlanğıc (YYYY-MM-DD)** və **Son (YYYY-MM-DD)** yazıb **Tətbiq et** düyməsinə toxunun.
+
+## Nə görürsünüz
+
+- **Toplanan gəlir** — seçilmiş dövrdə həqiqətən alınan pul.
+- **Gözlənilən gəlir** — rezerv olunub, hələ ödənilməyib.
+- **Rezervlər**, **Orta çek**, **Yeni müştərilər** — əvvəlki dövrlə müqayisə ilə.
+- **Ən çox satılan xidmətlər** — hansı xidmət nə qədər gəlir gətirib.
+- **Komanda** — hər ustanın vizit sayı və gəliri.
+- **Rezerv mənbələri** — rezervlər haradan gəlib (məsələn, onlayn link və ya əl ilə yazılan).
+- **Müştərilər** — **Yeni müştəri**, **Təkrar gələn** və **Geri qayıdış** faizi.
+
+Aşağıda daha ətraflı analitika da var: **Saata görə gəlir**, **Həftə gününə görə gəlir**, **Ödəniş üsuluna görə gəlir**, **Doluluq**, **Ən yaxşı müştərilər**, **Endirimin təsiri** və **Gəlməyənlərin təsiri** (**İtirilən gəlir**). Bu məlumatları **CSV göndər** düyməsi ilə fayl kimi göndərə bilərsiniz.
+
+<Aside type="tip" title="Məsləhət">
+Həftədə bir dəfə **7 gün** dövrünə baxın: hansı günlər boş qalırsa, o saatlara [Xidmət endirimləri](/marketinq/xidmet-endirimleri/) və ya boş saat təklifi qoyun.
+</Aside>
+
+## Xüsusi hesabatlar
+
+Lazım olan məlumatı özünüz seçmək üçün:
+
+<Steps>
+1. **Daha çox** → **Xüsusi hesabatlar** (kompüterdə **Maliyyə** → **Xüsusi hesabatlar**).
+2. **Məlumat** bölməsində nə haqqında hesabat istədiyinizi seçin.
+3. **Sütunlar (seçilməsə ilk dörd)** — göstəriləcək sütunları seçin.
+4. **Hazırla** düyməsinə toxunun. Nəticə son 30 gün üçün kartlar şəklində görünür.
+</Steps>
+
+## Tez-tez verilən suallar
+
+### "Toplanan gəlir" ilə "Gözlənilən gəlir" arasında fərq nədir?
+Toplanan — artıq ödənilmiş pul. Gözlənilən — rezervi olan, amma hələ ödəniş alınmamış xidmətlər.
+
+### Hesabatda rəqəmlər sıfırdır. Niyə?
+Seçilmiş dövrdə rezerv və satış yoxdursa, **Bu dövr üçün məlumat yoxdur** yazılır. Başqa dövr seçin. Ödənişləri [kassada](/kassa/satis/) qeyd etməyi unutmayın — qeyd olunmayan ödəniş gəlirə düşmür.

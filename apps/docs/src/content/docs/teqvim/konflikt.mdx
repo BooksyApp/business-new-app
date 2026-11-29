@@ -1,0 +1,54 @@
+---
+title: Konflikt (üst-üstə düşmə)
+description: Rezerv başqa rezervlə, ustanın istirahəti və ya iş saatları ilə toqquşanda nə baş verir və nə etməli.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import y3 from '../../../assets/screens/teqvim/yeni-3.webp';
+
+Konflikt — yeni və ya köçürülən rezervin vaxtı artıq nə iləsə tutulub deməkdir: başqa rezerv, ustanın istirahəti, bloklanmış vaxt və ya salonun iş saatlarından kənar vaxt. booqi belə halları özü yoxlayır ki, eyni saata iki müştəri yazılmasın.
+
+## Konfliktin qarşısını necə almaq olar
+
+Rezerv yaradanda proqram yalnız boş saatları təklif edir. Üstündən xətt çəkilən saatlar doludur — onları seçməyin.
+
+<Shot src={y3} alt="Boş vaxtlar siyahısı, aşağıda izah: Üstündən xətt çəkilən vaxtlar doludur" caption="Yalnız boş saatlar seçilə bilir. Yer yoxdursa, Növbəti boş gün düyməsi ən yaxın boş günə aparır." />
+
+## Proqram nə deyə bilər
+
+Vaxt uyğun gəlmirsə, səbəbi sadə dillə yazılır. Məsələn:
+
+- **Bu vaxt artıq tutulub, başqa vaxt seçin.**
+- **Bu vaxt əvvəlki rezervin təmizlik vaxtına düşür.**
+- **Bu vaxt iş saatlarından kənardır.**
+- **Salon bu gün bağlıdır.**
+- **Usta bu vaxt işləmir.**
+- **Usta bu vaxt işdə deyil (məzuniyyət/fasilə).**
+- **Bu usta həmin xidməti göstərmir.**
+- **Bu başlanğıc vaxtı salonun vaxt addımına uyğun gəlmir.**
+
+## Cədvəl toqquşması pəncərəsi
+
+Bəzi hallarda proqram rezervi dərhal rədd etmir, **Cədvəl toqquşması** pəncərəsini açır. Orada rezervin nə ilə üst-üstə düşdüyü siyahı şəklində göstərilir. Usta həmin vaxt məzuniyyətdədirsə və ya vaxt bloklanıbsa, ayrıca xəbərdarlıq da çıxır.
+
+<Steps>
+1. Siyahını oxuyun: rezerv nə ilə üst-üstə düşür?
+2. Başqa vaxt seçmək istəyirsinizsə, **Ləğv et** basın və geri qayıdın.
+3. Bilərəkdən yazmaq istəyirsinizsə (məsələn, usta iki müştəriyə eyni vaxtda baxa bilir), **Səbəb (istəyə bağlı)** sahəsinə qısa izah yazın və **Yenə də rezerv et** basın.
+</Steps>
+
+Bu pəncərə yeni rezerv yaradanda, vaxtı köçürəndə və **Rezervi dəyiş** ilə dəyişiklik edəndə çıxa bilər.
+
+<Aside type="tip" title="Məsləhət">
+**Yenə də rezerv et** düyməsindən yalnız əmin olanda istifadə edin və səbəbi yazın — sonra komandanız niyə iki rezervin üst-üstə düşdüyünü başa düşəcək.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### "Təmizlik vaxtı" nədir?
+Bəzi xidmətlərdən sonra hazırlıq üçün əlavə vaxt qoyulur. Bu vaxt ərzində ustaya yeni müştəri yazılmır. Bunu xidmətin ayarlarında təyin edirsiniz: [Xidmət əlavə etmək](/xidmetler/xidmet-elave-etmek/).
+
+### Boş vaxt görünmür, amma usta boşdur. Niyə?
+Ustanın iş qrafikini və salonun iş saatlarını yoxlayın: [İş qrafiki və növbələr](/komanda/is-qrafiki/), [İş saatları](/salon/is-saatlari/). Həmçinin minimum xəbərdarlıq müddəti çox yaxın saatları bağlaya bilər: [Rezerv qaydaları](/salon/rezerv-qaydalari/).

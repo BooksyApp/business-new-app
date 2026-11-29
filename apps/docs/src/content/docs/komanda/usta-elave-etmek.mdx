@@ -1,0 +1,103 @@
+---
+title: Usta əlavə etmək və dəvət
+description: Komandaya yeni mütəxəssis əlavə etmək, şəkil, vəzifə, xidmətlər və rol təyin etmək, e-poçtla dəvət göndərmək.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import team from '../../../assets/screens/komanda/team.webp';
+import staffNew from '../../../assets/screens/komanda/staff-new.webp';
+import staffEdit from '../../../assets/screens/komanda/staff-edit.webp';
+
+Komandaya hər ustanı (mütəxəssisi) ayrıca əlavə edin. Belə olanda müştəri onlayn yazılarkən ustanı seçə bilir, təqvimdə hər ustanın öz sütunu olur, hesabatlarda isə hər ustanın gəliri görünür.
+
+## Harada tapılır
+
+- **Telefonda:** **Daha çox** → **Komanda**.
+- **Kompüterdə:** sol menyuda **Komanda** → **Komanda**.
+
+<Shot src={team} alt="Komanda ekranı: ustaların kartları, reytinq və doluluq faizi, Əlavə et kartı" caption="Komanda ekranı. Hər kartda ustanın reytinqi və doluluğu görünür. Yeni usta üçün + və ya Əlavə et kartı." marks={[{ n: 1, x: 90, y: 4.6 }, { n: 2, x: 73, y: 79 }]} />
+
+## Yeni usta əlavə etmək
+
+<Steps>
+
+1. **Komanda** ekranında sağ yuxarıdakı **+** və ya **Əlavə et** kartına toxunun. **Yeni mütəxəssis** forması açılır.
+
+2. **Şəkli dəyiş** ilə ustanın şəklini əlavə edin (istəyə görə, amma müştərilər şəkilli profili daha çox seçir).
+
+3. **Əsas məlumat** bölməsində **Ad** və **Vəzifə** (məs. “Stilist”, “Manikür ustası”) yazın.
+
+4. **Əlaqə** bölməsində **Telefon** və **E-poçt** yazın.
+
+5. Usta öz telefonunda booqi Biznes-ə daxil olsun istəyirsinizsə, **Dəvət göndər və hesab yarat** açarını açın. Bunun üçün e-poçt mütləqdir — ustaya şifrə qurmaq və daxil olmaq linki gedəcək.
+
+6. **Rol** seçin (məs. **Menecer** və ya **Mütəxəssis**). Rollar haqqında: [Rollar və icazələr](/komanda/rollar/).
+
+7. **Xidmətlər** bölməsində ustanın etdiyi xidmətləri işarələyin.
+
+8. **Həftəlik cədvəl** bölməsində iş günlərini və saatlarını qurun — bax: [İş qrafiki və növbələr](/komanda/is-qrafiki/).
+
+9. **Yadda saxla** toxunun.
+
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={staffNew} alt="Yeni mütəxəssis forması: şəkil, ad, vəzifə, telefon, e-poçt, Dəvət göndər və hesab yarat" caption="Yeni mütəxəssis forması." />
+  <Shot src={staffEdit} alt="Mütəxəssisə düzəliş: şəkil, ad, vəzifə, telefon, Deaktiv et açarı" caption="Mövcud ustaya düzəliş. Buradan ustanı deaktiv də edə bilərsiniz." />
+</div>
+
+## Mövcud ustaya dəvət göndərmək
+
+Ustanı əvvəl dəvətsiz əlavə etmisinizsə:
+
+<Steps>
+
+1. **Komanda** ekranında ustanın kartına toxunun.
+
+2. **E-poçt** xanasının dolu olduğunu yoxlayın.
+
+3. Aşağıda **Dəvət göndər** toxunun. “Dəvət göndərildi” mesajı çıxacaq.
+
+</Steps>
+
+## Usta dəvəti necə qəbul edir
+
+<Steps>
+
+1. Usta e-poçtdakı dəvət linkini açır və ya booqi Biznes-in giriş ekranında **Salondan dəvətin var?** toxunur.
+
+2. **Dəvət linki və ya kodu** xanasına linki yapışdırıb **Yoxla** toxunur.
+
+3. Adını, soyadını və şifrəsini yazıb **Qoşul** toxunur (booqi hesabı varsa, mövcud şifrəsini yazır).
+
+4. “Komandaya qoşuldun” mesajından sonra **Daxil ol** ilə tətbiqə girir.
+
+</Steps>
+
+## Ustanı deaktiv etmək
+
+Usta işdən çıxıbsa, onu silmək əvəzinə deaktiv edin: ustanın kartını açın və **Deaktiv et** açarını dəyişin, sonra **Yadda saxla**. Kartda “Aktiv deyil” yazısı görünəcək. Geri qaytarmaq üçün eyni yerdə **Aktiv et**.
+
+## Ustanın kartında daha nələr var
+
+- **İstirahət / məzuniyyət** — bax: [İstirahət sorğuları](/komanda/istirahet/).
+- **Portfolio** — ustanın iş şəkilləri.
+- **Kreslo icarəsi** — kreslonu icarəyə götürən ustalar üçün.
+- **Təqvim linki** — ustanın təqvimini başqa təqvim tətbiqinə qoşmaq üçün link.
+
+<Aside type="tip" title="Məsləhət">
+Ustanın e-poçtunu düzgün yazın: dəvət linki yalnız ora gedir. Link vaxtı bitibsə, ustanın kartından **Dəvət göndər** ilə yenisini göndərin.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Usta dəvət e-poçtunu almadı.
+E-poçt ünvanını yoxlayın, spam qovluğuna baxmağı xahiş edin və **Dəvət göndər** ilə yenidən göndərin.
+
+### Hər ustanın öz hesabı olmalıdır?
+Yox. Ustanı dəvətsiz də əlavə edə bilərsiniz — onun rezervlərini siz idarə edirsiniz. Dəvət yalnız ustanın özü tətbiqə girməsi üçündür.
+
+### Usta müştərilərə görünmür.
+Ustanın **Xidmətlər** bölməsində ən azı bir xidmət seçilib-seçilmədiyini və **Həftəlik cədvəl**də iş günü olub-olmadığını yoxlayın.

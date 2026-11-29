@@ -1,0 +1,156 @@
+---
+title: Xidmət əlavə etmək
+description: Yeni xidmət yaratmaq və bütün sahələri doldurmaq — müddət, qiymət növü, kateqoriya, rəng, komanda, fərdi qiymət, onlayn rezerv, fasilələr, vergi və depozit.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import list from '../../../assets/screens/xidmetler/list.webp';
+import editorNew from '../../../assets/screens/xidmetler/editor-new.webp';
+import editorMain from '../../../assets/screens/xidmetler/editor-main.webp';
+import editorMore from '../../../assets/screens/xidmetler/editor-more.webp';
+import editorTeam from '../../../assets/screens/xidmetler/editor-team.webp';
+import editorOwn from '../../../assets/screens/xidmetler/editor-own.webp';
+import editorSettings from '../../../assets/screens/xidmetler/editor-settings.webp';
+import editorAdvanced from '../../../assets/screens/xidmetler/editor-advanced.webp';
+import editorAdvanced2 from '../../../assets/screens/xidmetler/editor-advanced2.webp';
+import editorClient from '../../../assets/screens/xidmetler/editor-client.webp';
+import desktopServices from '../../../assets/screens/xidmetler/desktop-services.webp';
+
+Xidmətlər müştərilərin onlayn yazıldığı və sizin təqvimdə rezerv yaratdığınız əsasdır. Başlamaq üçün yalnız **ad**, **müddət** və **qiymət** kifayətdir — qalan ayarları sonra da əlavə edə bilərsiniz.
+
+## Harada tapılır
+
+- **Telefonda:** aşağıdakı **Daha çox** → **Xidmətlər**.
+- **Kompüterdə:** sol menyuda **Ayarlar** → **Xidmətlər**.
+
+<Shot src={list} alt="Xidmətlər siyahısı: kateqoriya filtrləri, hər xidmətin müddəti, qiyməti, ulduz və açar düyməsi" caption="Xidmətlər siyahısı. Yuxarıdakı + yeni xidmət açır, ulduz kassada sürətli satış qısayolu yaradır, açar xidməti aktiv/deaktiv edir." marks={[{ n: 1, x: 91, y: 5 }, { n: 2, x: 78, y: 28 }, { n: 3, x: 89, y: 28 }]} />
+
+Siyahıda:
+
+1. **+** — yeni xidmət əlavə etmək.
+2. **Ulduz** — xidməti kassada **Sürətli satış qısayolu** kimi göstərmək.
+3. **Açar** — xidməti aktiv və ya deaktiv etmək.
+
+Yuxarıdakı düymələrlə (**Hamısı**, **Saç**, **Dırnaq** və s.) siyahını kateqoriyaya görə süzə bilərsiniz.
+
+## Addım-addım: yeni xidmət
+
+<Steps>
+
+1. **Xidmətlər** ekranında sağ yuxarıdakı **+** düyməsinə toxunun. **Yeni xidmət** forması açılır.
+
+2. **Əsas məlumat** bölməsində **Xidmətin adı** yazın (məs. “Qadın saç kəsimi”), **Müddət** sətirinə toxunub saat və dəqiqəni seçin.
+
+3. **Qiymət növü** seçin və **Qiymət** yazın (aşağıda ətraflı).
+
+4. İstəsəniz **Əlavə məlumat**, **Komanda**, **Ayarlar** və **Müştəri** bölmələrini doldurun. Yuxarıdakı **Əsas · Komanda · Ayarlar · Müştəri** düymələri sizi birbaşa həmin bölməyə aparır.
+
+5. **Yadda saxla** düyməsinə toxunun. Bir neçə xidməti ardıcıl əlavə edirsinizsə, **Saxla və yenisini yarat** seçin — forma təmizlənir və növbəti xidmətə keçirsiniz.
+
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={editorNew} alt="Yeni xidmət forması: müştəri belə görəcək önizləmə, ad, müddət, qiymət növü" caption="Yeni xidmət forması. Yuxarıda müştərinin görəcəyi kartın önizləməsi var." />
+  <Shot src={editorMain} alt="Mövcud xidmətə düzəliş: Əsas, Komanda, Ayarlar, Müştəri düymələri və qiymət növü" caption="Bölmə düymələri (1), müddət (2) və qiymət növü (3)." marks={[{ n: 1, x: 12, y: 17.6 }, { n: 2, x: 88, y: 53.6 }, { n: 3, x: 50, y: 63.6 }]} />
+</div>
+
+## Əsas məlumat
+
+| Sahə | Nə üçündür |
+|---|---|
+| **Xidmətin adı** | Müştərinin tətbiqdə gördüyü ad. |
+| **Müddət** | Xidmətin neçə vaxt çəkdiyi (12 saata qədər). Təqvimdə bu qədər yer tutur. |
+| **Qiymət növü** | **Sabit** — dəqiq qiymət. **Ən azı** — “...-dan başlayaraq” qiymət. **Aralıq** — **Minimum** və **Maksimum** qiymət. **Pulsuz** — müştəriyə pulsuz kimi görünür. |
+| **Qiymət** | Manatla (₼) məbləğ. **Aralıq** seçəndə iki xana olur; maksimum minimumdan az ola bilməz. |
+
+## Əlavə məlumat
+
+<Shot src={editorMore} alt="Əlavə məlumat: kateqoriya, təsvir, təqvim rəngi və xidmət növü" caption="Kateqoriya, təsvir, təqvim rəngi və xidmət növü." />
+
+- **Kateqoriya** — xidməti qrupa salır (Saç, Dırnaq və s.). Siyahıda axtara və ya yeni ad yazıb dərhal yarada bilərsiniz. Bax: [Kateqoriyalar](/xidmetler/kateqoriyalar/).
+- **Təsvir** — müştəri nə alacaq, bir-iki cümlə.
+- **Təqvim rəngi** — təqvimdə bu xidmətin rezervləri seçdiyiniz rənglə görünür.
+- **Xidmət növü** — **Tək görüş**, **Paket** və ya **Kurs**.
+
+## Komanda: bu xidməti kim edir
+
+<div class="bq-shots">
+  <Shot src={editorTeam} alt="Komanda bölməsi: Hamısı seçimi və ustaların siyahısı" caption="Xidməti göstərən ustaları işarələyin." />
+  <Shot src={editorOwn} alt="Ustaya görə fərdi qiymət və müddət xanaları" caption="Etiket düyməsi (1) ustaya fərdi qiymət və vaxt açır." marks={[{ n: 1, x: 86, y: 57.5 }]} />
+</div>
+
+<Steps>
+
+1. **Komanda** bölməsində xidməti edən ustaları işarələyin. **Hamısı** bir toxunuşla hamını seçir.
+
+2. Bir usta bu xidməti fərqli qiymətə və ya fərqli müddətə edirsə, onun sətirindəki etiket düyməsinə toxunun — **Fərdi qiymət və vaxt** açılır.
+
+3. **Qiymət** və/və ya **Müddət** yazın. Boş qalsa, xidmətin öz qiyməti və müddəti götürülür.
+
+</Steps>
+
+<Aside type="tip" title="Məsləhət">
+Baş usta daha bahalı, yeni usta daha ucuz işləyirsə, ayrıca xidmət yaratmayın — eyni xidmətdə ustaya görə fərdi qiymət yazın.
+</Aside>
+
+## Ayarlar
+
+<Shot src={editorSettings} alt="Ayarlar bölməsi: onlayn rezerv, rezerv addımı, qrup dərsi, səyyar və onlayn görüş" caption="Onlayn rezerv, rezerv addımı və xidmətin formatı." />
+
+- **Onlayn rezerv** — açıq olanda müştərilər bu xidməti booqi-də tapıb yazıla bilər. Bağlasanız, xidmət yalnız sizin içəridən yaratdığınız rezervlər üçün qalır.
+- **Rezerv addımı** — müştəriyə başlama saatlarının hansı aralıqla təklif olunacağı (10, 15, 20, 30, 45 dəq, 1 saat və s.). **Salonun ayarı** seçilibsə, salonun ümumi ayarı işləyir — bax: [Rezerv qaydaları](/salon/rezerv-qaydalari/).
+- **Qrup dərsi** — bir seansa bir neçə müştəri yazılır. Açanda **Maks. iştirakçı** sayını yazın.
+- **Müştərinin yanında (səyyar)** — xidməti müştərinin ünvanında edirsinizsə. Açanda **Yol haqqı** və **Xidmət zonası** xanaları çıxır.
+- **Onlayn (video) görüş** — xidmət video görüş kimi keçirilirsə.
+
+## Ətraflı ayarlar
+
+**Ətraflı ayarlar** sətirinə toxunanda fasilə, emal vaxtı, paralel müştəri, vergi və depozit sahələri açılır.
+
+<div class="bq-shots">
+  <Shot src={editorAdvanced} alt="Ətraflı ayarlar: əvvəl fasilə, sonra təmizlik, təmizlik faizi, emal vaxtları" caption="Fasilə, təmizlik və emal vaxtları." />
+  <Shot src={editorAdvanced2} alt="Eyni anda müştəri, vergi, depozit və satış dövrü" caption="Paralel müştəri, vergi, depozit və satış dövrü." />
+</div>
+
+| Sahə | Nə edir |
+|---|---|
+| **Əvvəl fasilə** | Xidmətdən əvvəl boş saxlanılan dəqiqələr (hazırlıq). |
+| **Sonra təmizlik** | Xidmətdən sonra təmizlik üçün dəqiqələr. **Təmizlik müddətin faizi kimi** düymələri (10%, 15%, 20%, 25%, 50%) bunu müddətə görə avtomatik hesablayır. |
+| **Emal (arada)** / **Emal (sonda)** | Məsələn, boyanın saçda gözləmə vaxtı. |
+| **Eyni anda müştəri** | Bir usta bu xidmətdə eyni anda neçə müştəri qəbul edə bilər: **Bir-bir**, +1, +2, +3 nəfər və ya **Limitsiz**. |
+| **Vergi** | **Salonun dərəcəsi** və ya bu xidmət üçün ayrıca faiz (0, 5, 8, 18, 23%). |
+| **Depozit** | Rezerv zamanı ödənən hissə, faizlə. 0 yazsanız depozit yoxdur. |
+| **Resurs** | Salonda resurs (otaq, kreslo, aparat) yaratmısınızsa, xidmətin hansı resursu tutduğunu seçin. |
+| **Başlama** / **Bitmə** | Xidmətin satış dövrü (İİİİ-AA-GG formatında). Məsələn, yalnız bayram ayında satılan xidmət üçün. |
+| **Pik qiymət** | Yalnız mövcud xidmətə düzəlişdə görünür: həftə günü (1 = B.e., 7 = Baz.), başlanğıc və son saat, və qiymətin neçə faiz artacağı. **Qayda əlavə et** ilə qaydanı siyahıya əlavə edin, sonra **Yadda saxla** toxunun. |
+
+<Aside type="caution" title="Depozit haqqında">
+booqi-də onlayn kartla ödəniş hələ aktiv deyil. Depozit faizini yazmaq olar, amma müştəridən pulu hələlik özünüz (nağd və ya kassada) almalısınız.
+</Aside>
+
+## Müştəri üçün
+
+<Shot src={editorClient} alt="Müştəri üçün bölməsi: rezervdən sonra mesaj, sual əlavə et, arxivə at" caption="Rezervdən sonra mesaj, müştəriyə suallar və Arxivə at düyməsi." />
+
+- **Rezervdən sonra mesaj** — rezerv edən müştəriyə göstərilən qısa qeyd (məs. “Saçınızı yuyub gəlin”).
+- **Sual əlavə et** — müştəriyə rezerv zamanı sual verin (10 suala qədər). Hər sualı **Məcburi** edə bilərsiniz.
+
+## Kompüterdə
+
+<Shot src={desktopServices} kind="desktop" alt="Kompüterdə Ayarlar → Xidmətlər səhifəsi" caption="Kompüterdə: Ayarlar → Xidmətlər. Forma eyni sahələrlə açılır, önizləmə isə sağ tərəfdə olur." />
+
+## Tez-tez verilən suallar
+
+### Xidmət müştəriyə görünmür, niyə?
+Yoxlayın: siyahıda xidmətin açarı aktivdirmi, xidmətin **Ayarlar** bölməsində **Onlayn rezerv** açıqdırmı və **Komanda** bölməsində ən azı bir usta seçilibmi.
+
+### Qiyməti dəyişsəm, köhnə rezervlər dəyişəcək?
+Dəyişikliklər booqi-də dərhal görünür və yeni rezervlərə aiddir.
+
+### Xidməti silmək olar?
+Xidmət silinmir, **arxivə atılır**. Mövcud rezervlər qalır. Bax: [Arxiv](/xidmetler/arxiv/).
+
+### Bir neçə xidməti bir ziyarətdə necə satım?
+Bunun üçün [Kombo](/xidmetler/kombo/) yaradın.

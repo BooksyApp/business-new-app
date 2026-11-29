@@ -1,0 +1,70 @@
+---
+title: Rezerv qaydaları
+description: Onlayn rezervi açmaq, avtomatik və ya əl ilə təsdiq, vaxt addımı, minimum xəbərdarlıq, neçə gün qabaq rezerv, ləğv qaydası, depozit və gec ləğv haqqı.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import r1 from '../../../assets/screens/salon/rezerv-qaydalari.webp';
+import r2 from '../../../assets/screens/salon/rezerv-qaydalari-2.webp';
+
+Burada müştərilərin sizi necə rezerv edəcəyini təyin edirsiniz: onlayn rezerv açıqdırmı, rezervi kim təsdiqləyir, nə qədər qabaq yazılmaq olar və ləğv qaydası necədir.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Salon profili** → **Rezerv qaydaları**.
+- Kompüterdə: **Ayarlar** → **Salon profili** → **Rezerv qaydaları**.
+
+<div class="bq-shots">
+  <Shot src={r1} alt="Rezerv qaydaları: onlayn rezerv, təsdiq, vaxt addımı" caption="Onlayn rezerv, təsdiq üsulu və vaxt addımı" />
+  <Shot src={r2} alt="Rezerv qaydaları: minimum xəbərdarlıq, ləğv pəncərəsi, depozit, gec ləğv haqqı" caption="Xəbərdarlıq, ləğv qaydası və haqlar" />
+</div>
+
+## Ayarlar bir-bir
+
+| Ayar | Nə edir |
+|---|---|
+| **Onlayn rezerv açıqdır** | Söndürsəniz, müştərilər sizi onlayn rezerv edə bilməz. Rezervləri yenə özünüz təqvimə yaza bilərsiniz. |
+| **Rezervin təsdiqi** | **Rezervlər avtomatik təsdiqlənsin** — onlayn rezerv dərhal təsdiqlənir. **Mən əl ilə təsdiqləyim** — hər onlayn rezerv sizin **Təsdiqlə** və ya **Rədd et** cavabınızı gözləyir. |
+| **Vaxt addımı (dəq)** | Müştəriyə hansı addımla vaxt göstərilsin: 5, 10, 15, 20, 25 və ya 30 dəqiqə. Məsələn, 15 seçsəniz: 09:00, 09:15, 09:30... |
+| **Minimum xəbərdarlıq (dəqiqə)** | Müştəri ən azı neçə dəqiqə qabaq yazılmalıdır. Məsələn, 60 — “bir saat sonraya” qədər rezerv olmaz. |
+| **Neçə gün irəli rezerv (gün)** | Müştəri ən çox neçə gün qabağa yazıla bilər. |
+| **Pulsuz ləğv pəncərəsi (saat)** | Müştəri rezervi neçə saat qabağa qədər pulsuz ləğv edə bilər. |
+| **Depozit % (0 = yox, 100 = tam ödəniş)** | Rezerv üçün depozit faizi. 0 — depozit yoxdur. |
+| **Gec ləğv haqqı** | Pulsuz ləğv pəncərəsindən sonra ləğv üçün haqq məbləği. |
+
+## Addım-addım
+
+<Steps>
+1. **Rezerv qaydaları** sətirinə toxunun.
+2. **Onlayn rezerv açıqdır** düyməsinin açıq olduğunu yoxlayın.
+3. **Rezervin təsdiqi**-ndə üsulu seçin. Bu seçim dərhal yadda saxlanır.
+4. **Vaxt addımı**-nı seçin — bu da dərhal yadda saxlanır.
+5. Aşağı sürüşdürüb **Minimum xəbərdarlıq**, **Neçə gün irəli rezerv**, **Pulsuz ləğv pəncərəsi**, **Depozit %** və **Gec ləğv haqqı** sahələrini doldurun.
+6. **Yadda saxla** basın.
+</Steps>
+
+<Aside type="caution" title="Onlayn ödəniş hələ yoxdur">
+booqi-də onlayn kartla ödəniş hələ işə düşməyib — ödəniş salonda alınır. Bu səbəbdən depozit müştəridən onlayn tutulmur. Depoziti hələlik 0 saxlamağınızı tövsiyə edirik.
+</Aside>
+
+## Əl ilə təsdiq necə işləyir
+
+**Mən əl ilə təsdiqləyim** seçəndə yeni onlayn rezerv gözləmədə qalır:
+- **Bu gün** ekranında **Təsdiq gözləyənlər** kartında görünür.
+- **Bildirişlər**-də “Yeni rezerv təsdiq gözləyir” yazılır.
+
+Hər birində **Təsdiqlə** və ya **Rədd et** basın.
+
+<Aside type="tip">
+Rezervlərə tez cavab verə bilmirsinizsə, avtomatik təsdiq daha yaxşıdır — müştəri gözləmədən dəqiq vaxt alır. Gəlməyən müştərilərlə bağlı: [Gəlmədi və gec ləğv](/teqvim/gelmedi/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Bir müddət rezerv almaq istəmirəm, nə edim?
+**Onlayn rezerv açıqdır** düyməsini söndürün və **Yadda saxla** basın. Qısa fasilə üçün bunun əvəzinə [iş saatlarında bayram günü](/salon/is-saatlari/) əlavə edə və ya [vaxtı bloklaya](/teqvim/vaxt-bloklamaq/) bilərsiniz.
+
+### Xidmətə görə fərqli vaxt addımı olur?
+Burada salon üçün ümumi addım seçilir. Xidmətə aid ayarlar üçün bax: [Xidmət əlavə etmək](/xidmetler/xidmet-elave-etmek/).

@@ -1,0 +1,77 @@
+---
+title: Müştəri kartı
+description: Müştəri siyahısı, yeni müştəri əlavə etmək və müştəri kartında vizitlər, qeydlər, paketlər və xülasə.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import list from '../../../assets/screens/musteriler/siyahi.webp';
+import card from '../../../assets/screens/musteriler/kart.webp';
+import about from '../../../assets/screens/musteriler/haqqinda.webp';
+import add from '../../../assets/screens/musteriler/yeni.webp';
+
+Hər müştərinin öz kartı var: neçə dəfə gəlib, nə qədər xərcləyib, hansı ustanı sevir, hansı qeydlər yazılıb. Rezervdən sonra müştəri siyahıya avtomatik düşür — siz onu əl ilə də əlavə edə bilərsiniz.
+
+## Harada tapılır
+
+- **Telefonda:** aşağı menyuda **Müştərilər**.
+- **Kompüterdə:** sol menyuda **Müştərilər**. Solda siyahı, sağda seçilmiş müştərinin kartı görünür.
+
+## Müştəri siyahısı
+
+Siyahıda hər müştərinin şəkli, vizit sayı, xərclədiyi məbləğ və son gəlişi görünür. Yuxarıdakı **Ad və ya telefon** sahəsində axtarın, düymələrlə qrupları süzün (**Hamısı**, **Yeni**, **Daimi**, **Qayıtmır**) və **Sırala** ilə sıranı dəyişin. Ətraflı: [Seqmentlər](/musteriler/seqmentler/).
+
+<Shot src={list} alt="Müştərilər siyahısı" caption="Müştərilər. 1 — CSV idxal, 2 — yeni müştəri, 3 — sıralama." marks={[{ n: 1, x: 78, y: 3.6 }, { n: 2, x: 91, y: 3.6 }, { n: 3, x: 6, y: 21.2 }]} />
+
+## Yeni müştəri əlavə etmək
+
+<Steps>
+1. **Müştərilər** ekranında sağ yuxarıdakı **+** düyməsinə toxunun.
+2. **Ad**, **Soyad**, **Telefon** və ya **E-poçt** yazın. Telefon və ya e-poçtdan ən azı biri lazımdır.
+3. Müştəri razıdırsa, **Reklam məktublarına razıdır** və **SMS bildirişlərinə razıdır** açarlarını yandırın.
+4. Müştəriyə booqi linki getsin istəyirsinizsə, **Müştəriyə dəvət göndər** açarını yandırın (SMS və ya e-poçtla gedir).
+5. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={add} alt="Yeni müştəri pəncərəsi" caption="Yeni müştəri: ad, telefon və ya e-poçt, razılıqlar." />
+
+## Müştəri kartı
+
+Siyahıda müştəriyə toxunun. Kartın yuxarısında:
+
+- **Vizit**, **Xərclәyib** və son gəlişdən neçə gün keçdiyi;
+- ad, nişan (**Yeni**, **Daimi**), telefon və nə vaxtdan müştəri olduğu;
+- **Sevimli** — ən çox getdiyi usta və xidmət;
+- gəlmədiyi rezervlər varsa, məsələn **2 gəlmədi**;
+- düymələr: **Rezerv et** (bu müştəri üçün yeni rezerv), **Zəng et** və WhatsApp.
+
+Altda üç tab var:
+
+- **Rezervlər** — keçmiş vizitlər: xidmət, tarix, usta və məbləğ.
+- **Qeydlər** — salonun müştəri haqqında qeydləri. Bax: [Qeydlər və etiketlər](/musteriler/qeydler-etiketler/).
+- **Haqqında** — xülasə və əlavə məlumat (aşağıda).
+
+<Shot src={card} alt="Müştəri kartının yuxarı hissəsi və Rezervlər tabı" caption="Müştəri kartı: statistika, düymələr və vizitlər." />
+
+## Haqqında tabı
+
+- **Xülasə** — **Orta çek**, **Son ziyarət**, **Növbəti gəliş** (varsa) və **Sevimli usta**.
+- **Paketlər** — müştərinin aldığı paketlər və qalan seanslar. Buradan **Seansı planla** və **Paket sat** edə bilərsiniz. Bax: [Hədiyyə kartları, üzvlük, paketlər](/kassa/hediyye-uzvluk-paket/).
+- **Sadiqlik xalları**, borc və ya **Kredit**. Müştərinin borcu varsa, **Məbləğ** yazıb **Borcu bağla** ilə bağlayırsınız.
+- Bloklama bölməsi — bax: [Müştərini bloklamaq](/musteriler/bloklamaq/).
+- **Razılıq formaları** — müştərinin imzaladığı formalar.
+
+<Shot src={about} alt="Haqqında tabı: xülasə və paketlər" caption="Haqqında: xülasə, paketlər və digər məlumatlar." />
+
+<Aside type="note" title="Müştəri məlumatlarını kim dəyişir?">
+Müştəri hesabı booqi-də müştərinin özünə məxsusdur. Salon müştərinin adını, telefonunu dəyişə və ya onu silə bilməz — yalnız qeyd yaza və bloklaya bilər.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Müştəri siyahıya necə düşür?
+Hər rezervdən sonra müştəri siyahıya avtomatik əlavə olunur. Əlavə olaraq onu əl ilə (**+**) və ya fayldan idxal edə bilərsiniz: [İdxal və ixrac](/musteriler/idxal-ixrac/).
+
+### Müştərini silmək olarmı?
+Xeyr. Lazım olsa, onu bloklaya bilərsiniz.

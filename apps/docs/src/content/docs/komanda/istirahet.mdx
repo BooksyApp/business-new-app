@@ -1,0 +1,62 @@
+---
+title: İstirahət sorğuları
+description: Ustanın istirahət və məzuniyyət günlərini qeyd etmək, gələn sorğuları təsdiqləmək və ya rədd etmək.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import staffTimeoff from '../../../assets/screens/komanda/staff-timeoff.webp';
+import timeoffSheet from '../../../assets/screens/komanda/timeoff-sheet.webp';
+
+Usta məzuniyyətə çıxanda, xəstələnəndə və ya bir neçə saatlıq işi olanda həmin vaxtı qeyd edin. Bu vaxtda müştərilər həmin ustaya onlayn yazıla bilməz.
+
+## Harada tapılır
+
+**Daha çox** → **Komanda** → ustanın kartı → aşağıda **İstirahət / məzuniyyət** bölməsi (kompüterdə **Komanda** → **Komanda** → usta).
+
+<div class="bq-shots">
+  <Shot src={staffTimeoff} alt="Ustanın kartında İstirahət / məzuniyyət bölməsi və İstirahət düyməsi" caption="İstirahət / məzuniyyət bölməsi. Planlaşdırılmış günlər burada siyahı kimi görünür." marks={[{ n: 1, x: 50, y: 53.6 }]} />
+  <Shot src={timeoffSheet} alt="İstirahət vaxtını seçmə pəncərəsi: ilk gün, son gün, bütün gün, saatlar, təkrarlanma, səbəb" caption="İstirahət pəncərəsi: günlər, saatlar və təkrarlanma." />
+</div>
+
+## İstirahət əlavə etmək
+
+<Steps>
+
+1. Ustanın kartını açın və **İstirahət / məzuniyyət** bölməsinə sürüşdürün.
+
+2. **İstirahət** düyməsinə toxunun.
+
+3. **İlk gün** və **Son gün** seçin. Bir günlükdürsə, ikisində eyni günü seçin.
+
+4. Bütün gün işləmirsə, **Bütün gün** açarını yandırın. Yalnız bir neçə saatdırsa, **Başlanğıc** və **Son** saatlarını qurun.
+
+5. Lazım olsa **Təkrarlanma** seçin: **Təkrarlanmır**, **Hər gün** və ya **Hər həftə**.
+
+6. **Səbəb (yalnız siz görürsünüz)** xanasına qeyd yazın (istəyə görə).
+
+7. **Blokla** toxunun.
+
+</Steps>
+
+## Sorğunu təsdiqləmək və ya rədd etmək
+
+Təsdiq gözləyən istirahət sorğusu ustanın kartında, **İstirahət / məzuniyyət** siyahısında görünür. Sorğunun yanında:
+
+- **Təsdiqlə** — sorğu qəbul olunur, “Məzuniyyət təsdiqləndi” mesajı çıxır;
+- səbət ikonu (**Sorğunu rədd et**) — sorğu rədd edilir və siyahıdan silinir.
+
+Artıq təsdiqlənmiş istirahəti ləğv etmək üçün də səbət ikonuna toxunun.
+
+<Aside type="tip" title="Məsləhət">
+Məzuniyyət günləri **Həftəlik növbə cədvəli**ndə “Məzuniyyət” rəngi ilə görünür — beləcə bütün komandanın kim nə vaxt yoxdur, bir baxışda görürsünüz. Bax: [İş qrafiki və növbələr](/komanda/is-qrafiki/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### İstirahət gününə artıq rezerv var idi, nə olur?
+İstirahət qeyd etməzdən əvvəl həmin günlərin təqvimini yoxlayın və rezervləri başqa ustaya və ya başqa vaxta köçürün — bax: [Rezervi dəyişmək, köçürmək, ləğv etmək](/teqvim/rezervi-deyismek/).
+
+### Bütün salon bir günlüyə bağlıdırsa?
+Bunu salonun iş saatlarında bayram/bağlı gün kimi qeyd edin: [İş saatları və bayram günləri](/salon/is-saatlari/).

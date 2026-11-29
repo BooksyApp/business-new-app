@@ -1,0 +1,105 @@
+---
+title: Təqvimə baxış
+description: Təqvimi gün, həftə və ay görünüşündə açmaq, ustaya görə süzmək və rezervləri tez tapmaq.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import gun from '../../../assets/screens/teqvim/gun.webp';
+import ustaGun from '../../../assets/screens/teqvim/usta-gun.webp';
+import ay from '../../../assets/screens/teqvim/ay.webp';
+import umumi from '../../../assets/screens/teqvim/umumi.webp';
+import menyu from '../../../assets/screens/teqvim/menyu.webp';
+import desk from '../../../assets/screens/teqvim/desktop-calendar.webp';
+
+Təqvim salonunuzun gündəlik iş planıdır: kim, nə vaxt, hansı ustaya yazılıb — hamısı bir yerdə görünür. Buradan günü, həftəni və bütöv ayı izləyə, istənilən ustanın cədvəlini ayrıca aça bilərsiniz.
+
+## Harada tapılır
+
+- **Telefonda:** aşağı menyuda **Təqvim** düyməsinə toxunun.
+- **Kompüterdə:** sol menyuda **İş masası** altında **Təqvim**.
+
+<Shot src={gun} alt="Telefonda Təqvim ekranı: yuxarıda Ümumi, axtarış, əlavə et düymələri, ustaların siyahısı və həftə günləri" caption="Təqvimin əsas ekranı. 1 — Ümumi təqvim, 2 — axtarış, 3 — yeni rezerv, 4 — əlavə menyu." marks={[{ n: 1, x: 46, y: 4.3 }, { n: 2, x: 65, y: 4.6 }, { n: 3, x: 78, y: 4.6 }, { n: 4, x: 91, y: 4.6 }]} />
+
+## Ekranın hissələri
+
+- **Gün / Ay** — yuxarıdakı keçid. **Gün** seçiləndə həftənin günləri görünür, istədiyiniz tarixə toxunun.
+- **Hamısı** və ustaların şəkilləri — **Hamısı** seçiləndə hər usta üçün bir sətir görünür: növbəti müştərisi və günün nə qədər dolu olduğu (faiz və saat). Bir ustanın şəklinə toxunsanız, onun günü saat-saat açılır.
+- Saat cədvəlində hər rezerv kart kimi görünür: müştərinin adı, vaxtı və xidmət. Hələ təsdiq gözləyən rezervdə **Gözləyir** yazılır.
+- Boş vaxta toxunsanız, **Bu vaxta yeni rezerv** yarada bilərsiniz.
+
+<div class="bq-shots">
+  <Shot src={ustaGun} alt="Bir ustanın günü saat-saat" caption="Bir ustanın günü: rezervlər saat cədvəlində." />
+  <Shot src={ay} alt="Ay görünüşü və seçilmiş günün rezervləri" caption="Ay görünüşü: nöqtəli günlərdə rezerv var. Aşağıda seçilmiş günün siyahısı." />
+</div>
+
+## Ay görünüşü
+
+<Steps>
+1. Yuxarıda **Ay** seçin.
+2. Oxlarla əvvəlki və ya növbəti aya keçin.
+3. Bir günə toxunun — aşağıda həmin günün rezervləri açılır. Hamısını görmək üçün **+6 rezerv daha** kimi yazıya toxunun.
+</Steps>
+
+## Ümumi təqvim: bütün komanda bir ekranda
+
+**Ümumi** düyməsi bütün ustaları yan-yana sütunlarda göstərir. Belə ki, kimin boş olduğunu bir baxışda görürsünüz.
+
+<Steps>
+1. Təqvimdə yuxarıdakı **Ümumi** düyməsinə toxunun.
+2. **Gün** və ya **Həftə** seçin. Oxlarla günləri (və ya həftələri) dəyişin.
+3. Rezervin üstünə toxunun — təfərrüatları açılır.
+4. Geri qayıtmaq üçün sol yuxarıdakı oxa toxunun.
+</Steps>
+
+<Shot src={umumi} alt="Ümumi təqvim: hər usta ayrıca sütunda" caption="Ümumi təqvim: hər usta öz rəngi ilə ayrıca sütunda." />
+
+## Əlavə menyu (üç nöqtə)
+
+Sağ yuxarıdakı üç nöqtəyə toxunanda bu seçimlər açılır:
+
+- **Rahat** / **Yığcam** — kartların ölçüsü. Gün çox dolu olanda **Yığcam** daha çox rezervi ekrana sığdırır.
+- **Gün · Hamısı** — bütün ustaların gününü bir cədvəldə göstərir.
+- **Həftə** — həftəlik görünüş.
+- **Vaxtı blokla** — bax: [Vaxtı bloklamaq](/teqvim/vaxt-bloklamaq/).
+- **Rezervlər** — bütün rezervlərin siyahısı.
+
+<Shot src={menyu} alt="Təqvimin üç nöqtə menyusu" caption="Üç nöqtə menyusu: görünüş ölçüsü, Gün · Hamısı, Həftə, Vaxtı blokla, Rezervlər." />
+
+## Rezerv axtarmaq
+
+<Steps>
+1. Təqvimin yuxarısında böyüdücü şüşə (axtarış) işarəsinə toxunun.
+2. Müştərinin adını, xidməti və ya telefon nömrəsini yazın.
+3. Nəticələrdən lazım olan rezervə toxunun. Heç nə tapılmasa, **Axtarışı təmizlə** ilə siyahını sıfırlayın.
+</Steps>
+
+## Kompüterdə təqvim
+
+Kompüterdə hər şey bir ekrandadır: yuxarıda **Bu gün** və oxlar, **Randevu axtar** sahəsi, **Gün / Həftə / Ay** keçidi, **Vaxtı blokla** düyməsi, altda isə **Hamısı** və hər ustanın adı ilə süzgəc. Sağ yuxarıdakı **Yeni randevu** düyməsi ilə dərhal rezerv yarada bilərsiniz.
+
+<Shot src={desk} kind="desktop" alt="Kompüterdə Təqvim: ustalar sütunlarda, yuxarıda süzgəclər" caption="Kompüterdə təqvim: hər usta ayrıca sütunda, kartlarda kiçik işarələr müştəri haqqında ipucu verir." />
+
+### Kartdakı kiçik işarələr
+
+Rezerv kartının altında kiçik işarələr ola bilər. Onlar müştəri və rezerv haqqında qısa ipucudur:
+
+- tac — VIP müştəri;
+- üstəgəl işarəli adam — yeni müştəri, işarəli adam — davamlı müştəri;
+- qlobus — onlayn rezerv (müştəri özü yazılıb);
+- bir neçə adam — qrup rezervi;
+- qeyd vərəqi — rezervdə qeyd var;
+- ödəniş işarəsi — ödənilib və ya depozit var.
+
+<Aside type="tip" title="Məsləhət">
+Səhər işə başlayanda **Ümumi** təqvimə bir dəfə baxın: kimin boş pəncərəsi var, hansı rezerv hələ **Gözləyir** — dərhal görəcəksiniz.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Ustanın cədvəli niyə boş görünür?
+Seçilmiş günü yoxlayın. Bəzən sadəcə başqa günə baxırsınız. Həmçinin həmin gün usta işləmirsə, cədvəl boş olur.
+
+### Təqvimdəki vaxt hansı saat qurşağı ilədir?
+Təqvim salonun vaxtı ilə göstərilir. Telefonunuzun saatı fərqli olsa, ekranın yuxarısında salonun şəhər vaxtı ayrıca yazılır.

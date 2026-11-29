@@ -1,0 +1,78 @@
+---
+title: Maliyyə
+description: Mənfəət, vergi, çay pulu, qaimələr, kassa çəkməcəsi, xərclər və maliyyə ayarları.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import profit from '../../../assets/screens/kassa/finance-profit.webp';
+import expenses from '../../../assets/screens/kassa/expenses.webp';
+
+**Maliyyə** ekranı salonun pul tərəfini bir yerdə göstərir: nə qədər qazandınız, nə qədər xərclədiniz, vergi, ustaların çay pulu və kəsilmiş qaimələr. Hər mövzu ayrıca tabdadır.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Maliyyə**.
+- Kompüterdə: sol menyuda **Maliyyə** → **Maliyyə**. Eyni qrupda **Hesabatlar**, **Xərclər**, **Komissiya və maaş**, **Hədiyyə kartları**, **Gəlir planı** və **Xüsusi hesabatlar** da var.
+
+<Shot src={profit} alt="Maliyyə ekranı, Mənfəət tabı: mənfəət, gəlir, xərclər, maaşlar və aylar üzrə kartlar" caption="Mənfəət tabı: gəlir − xərclər − maaşlar, aylara bölünmüş." marks={[{ n: 1, x: 50, y: 18 }]} />
+
+## Tablar
+
+| Tab | Nə göstərir |
+|---|---|
+| **Mənfəət** | Ümumi mənfəət, **Gəlir**, **Xərclər**, **Maaşlar** və hər ay üçün ayrıca kart. |
+| **Vergi** | **Xalis**, **Vergi** və **Ümumi** məbləğlər, vergi dərəcələrinə görə bölgü. |
+| **Çay pulu** | Ustalar üzrə yığılan çay pulu və **Ödənilməli** məbləğ. |
+| **Qaimələr** | Satışlardan kəsilmiş qaimələr. |
+| **Kassa çəkməcəsi** | Gündəlik nağd pul: aç, pul qoy/götür, bağla. Bax: [Kassa çəkməcəsi](/kassa/kassa-sandigi/). |
+| **Ayarlar** | Vergi, çay pulu və qaimə məlumatları. |
+
+<Aside type="note">
+**Ödənişlər** və **Depozitlər** tabları onlayn ödənişlər üçündür. booqi-də onlayn ödəniş hələ aktiv deyil, ona görə bu tablar hələlik boş qalacaq.
+</Aside>
+
+## Ustalara çay pulunu ödəmək
+
+<Steps>
+1. **Çay pulu** tabını açın. Hər usta üçün qazandığı və ödənilməli məbləğ görünür.
+2. Bir ustaya ödəmək üçün onun kartındakı ödə düyməsinə toxunun (məsələn, **12 ₼ ödə**).
+3. Hamısını birdən ödəmək üçün aşağıdakı **Çay pulunu ödə** düyməsinə toxunun və **Bütün çay pulu ödənilsin?** sualını təsdiq edin.
+</Steps>
+
+## Qaimələr
+
+Qaimə bitmiş satışdan kəsilir: **Kassa** → satışı açın → **Qaimə kəs** ([ətraflı](/kassa/satis/)). Kəsilmiş qaimələr **Qaimələr** tabında nömrə, tarix, alıcı və məbləğlə görünür. Səhv qaiməni **Ləğv et** düyməsi ilə ləğv edə bilərsiniz.
+
+## Maliyyə ayarları
+
+**Ayarlar** tabında bunları bir dəfə doldurun:
+
+- **Vergi**: **Vergi dərəcəsi (%)** və **Qiymətlərə vergi daxildir** açarı. Aşağıda nümunə göstərilir — qiymət siyahısında 100 olan xidmətdən nə qədər alınacağı.
+- **Çay pulu**: **Çay pulu aktivdir** açarı və **Çay pulu faizləri (vergüllə)** — məsələn `5, 10, 15`. Bu faizlər ödəniş zamanı düymə kimi çıxır.
+- **Qaimə məlumatları**: **Qaimədə şirkət adı**, **VÖEN**, **Şirkət ünvanı**.
+
+Dəyişiklikdən sonra **Yadda saxla** düyməsinə toxunun.
+
+## Xərclər
+
+Xərcləri yazsanız, **Mənfəət** düzgün hesablanır.
+
+<Steps>
+1. **Daha çox** → **Xərclər** (kompüterdə **Maliyyə** → **Xərclər**).
+2. **Xərc əlavə et** düyməsinə toxunun.
+3. Kateqoriya seçin (**İcarə**, **Mal**, **Maaş**, **Kommunal**, **Marketinq**, **Avadanlıq**, **Sığorta**, **Proqram**, **Səfər**, **Komissiyalar**, **Digər**).
+4. **Məbləğ**, **Təsvir** və tarixi yazın. İcarə kimi hər ay olan xərc üçün **Hər ay təkrarlanır** açarını yandırın.
+5. **Yadda saxla**.
+</Steps>
+
+<Shot src={expenses} alt="Xərclər ekranı: ay seçimi və xərclər siyahısı" caption="Xərclər aylara görə göstərilir; oxlarla ay dəyişin." />
+
+## Tez-tez verilən suallar
+
+### Mənfəət niyə gəlirdən çox azdır?
+Mənfəət = gəlir − xərclər − maaşlar. Xərcləri və maaşları yoxlayın: [Komissiya, iş vaxtı və maaş](/komanda/komissiya-maas/).
+
+### Ödənişlər tabında heç nə yoxdur. Niyə?
+Bu tab onlayn ödənişlər üçündür və booqi-də onlayn ödəniş hələ aktiv deyil. Salonda alınan bütün ödənişlər **Kassa**da görünür.

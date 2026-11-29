@@ -1,0 +1,44 @@
+---
+title: Ünvan və xəritə
+description: Salonunuzun ünvanını yazmaq və xəritədə dəqiq yerini işarələmək.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import unvan from '../../../assets/screens/salon/unvan.webp';
+
+Müştərilər salonunuzu xəritədə tapır və yol tapmaq üçün ünvanınıza baxır. Ona görə də xəritədəki nöqtə dəqiq olmalıdır.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Salon profili** → **Ünvan və xəritə**.
+- Kompüterdə: **Ayarlar** → **Salon profili** → **Ünvan və xəritə**.
+
+Nöqtə qoyulmayıbsa, sətirin altında **Xəritə nöqtəsi lazımdır** yazılır; qoyulubsa — ünvan və ya **Xəritədə işarələnib**.
+
+## Addım-addım
+
+<Steps>
+1. **Ünvan və xəritə** sətirinə toxunun.
+2. Xəritə hissəsində **Dəyiş** basın və salonun yerini seçin. Nöqtəni binanızın üstünə qoyun.
+3. **Ünvan** sahəsində küçəni yazın.
+4. **Bina** və istəsəniz **Ofis / mənzil (ixtiyari)** yazın.
+5. **Şəhər**, **Poçt indeksi** və **Ölkə** sahələrini yoxlayın.
+6. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={unvan} alt="Ünvan və xəritə pəncərəsi" caption="Xəritədə yeri seçin, sonra ünvanı yoxlayın" marks={[{ n: 1, x: 50, y: 50 }]} />
+
+<Aside type="caution">
+Xəritədə yer seçilməyibsə, saxlayanda “Əvvəlcə xəritədə salonun yerini seçin” yazılır. Əvvəlcə nöqtəni qoyun.
+</Aside>
+
+<Aside type="tip">
+Ofis mərkəzində və ya ticarət mərkəzindəsinizsə, **Ofis / mənzil** sahəsinə mərtəbə və ofis nömrəsini yazın — müştəri tez tapacaq.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Salonum köçdü, nə etməliyəm?
+Yeni yeri xəritədə seçin, ünvanı yeniləyin və **Yadda saxla** basın. Rezerv linkiniz dəyişmir.

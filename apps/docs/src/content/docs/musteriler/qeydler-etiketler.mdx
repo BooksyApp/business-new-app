@@ -1,0 +1,59 @@
+---
+title: Qeydlər və etiketlər
+description: Müştəri haqqında daxili qeydlər yazmaq, düzəltmək və silmək; siyahıdakı nişanların mənası.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import notes from '../../../assets/screens/musteriler/qeydler.webp';
+import list from '../../../assets/screens/musteriler/siyahi.webp';
+
+Qeydlər ustalarınızın yaddaşıdır: allergiya, sevdiyi rəng nömrəsi, xüsusi istək. Bu qeydləri yalnız salon görür, müştəri görmür.
+
+## Harada tapılır
+
+**Müştərilər** → müştəriyə toxunun → **Qeydlər** tabı.
+
+## Qeyd əlavə etmək
+
+<Steps>
+1. Müştərinin kartında **Qeydlər** tabına keçin.
+2. Aşağıdakı sahəyə qeydi yazın (**Müştəri haqqında qeyd yazın**).
+3. **Qeyd əlavə et** basın.
+</Steps>
+
+Hər qeydin altında kimin və nə vaxt yazdığı görünür. Qeydi dəyişmək üçün **Dəyiş**, silmək üçün **Sil** basın.
+
+<Shot src={notes} alt="Qeydlər tabı: qeydlər siyahısı, Dəyiş və Sil düymələri" caption="Qeydlər: hər qeyddə müəllif, tarix, Dəyiş və Sil." />
+
+<Aside type="tip" title="Məsləhət">
+Vacib xəbərdarlığı (məsələn, allergiyanı) qısa və aydın yazın: "Lateks yapışqana həssasdır". Usta rezervi açanda belə qeydləri dərhal görür.
+</Aside>
+
+### Rezervin qeydi ilə müştərinin qeydi fərqlidir
+
+Rezerv yaradanda yazdığınız **Qeyd** yalnız həmin rezervə aiddir və rezervin səhifəsində görünür. **Qeydlər** tabındakı qeydlər isə müştərinin özünə aiddir və bütün gələcək vizitlərdə qalır.
+
+## Nişanlar (etiketlər)
+
+Siyahıda və kartda müştərinin yanında avtomatik nişanlar görünür:
+
+- **VIP** — xüsusi müştəri;
+- **Yeni** — ilk vizit(lər)i;
+- **Daimi** — müntəzəm gələn müştəri;
+- **Qayıtmır** — 60 gündən çoxdur gəlmir.
+
+<Shot src={list} alt="Müştəri siyahısında VIP, Daimi, Yeni, Qayıtmır nişanları" caption="Nişanlar siyahıda adın altında görünür." />
+
+<Aside type="note" title="Qeyd">
+**Yeni**, **Daimi** və **Qayıtmır** nişanlarını proqram vizitlərə görə özü qoyur. Tətbiqdə nişanı əl ilə əlavə etmək və ya dəyişmək imkanı yoxdur.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Qeydi müştəri görürmü?
+Xeyr, qeydlər yalnız salon üçündür.
+
+### Qeydi bütün ustalar görürmü?
+Qeydlər müştərinin kartında saxlanır və kartı aça bilən komanda üzvləri onları görür.

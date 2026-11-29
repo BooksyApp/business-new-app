@@ -1,0 +1,50 @@
+---
+title: Əlavələr (add-on)
+description: Xidmətə əlavə satılan kiçik işlər — dizayn, parafin və s. Əlavə yaratmaq, qiymət və müddət vermək, aktiv/deaktiv etmək.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import addons from '../../../assets/screens/xidmetler/addons.webp';
+import addonNew from '../../../assets/screens/xidmetler/addon-new.webp';
+
+Əlavələr əsas xidmətin üstünə gələn kiçik işlərdir: məsələn, manikürə “Dırnaq dizaynı” və ya “Parafin”. Hər əlavənin öz qiyməti və müddəti olur.
+
+## Harada tapılır
+
+- **Telefonda:** **Daha çox** → **Xidmətlər** → siyahının aşağısında **Əlavələr**.
+- **Kompüterdə:** **Ayarlar** → **Xidmətlər** → aşağıda **Əlavələr**.
+
+<div class="bq-shots">
+  <Shot src={addons} alt="Əlavələr siyahısı: Dırnaq dizaynı 10 manat, Parafin 15 manat, açar və silmə düyməsi" caption="Əlavələr siyahısı. Açar əlavəni aktiv/deaktiv edir, səbət silir." />
+  <Shot src={addonNew} alt="Əlavə əlavə et forması: ad, təsvir, qiymət növü, qiymət, müddət, aktiv" caption="Yeni əlavə forması." />
+</div>
+
+## Yeni əlavə yaratmaq
+
+<Steps>
+
+1. **Əlavələr** ekranında sağ yuxarıdakı **+** düyməsinə toxunun. **Əlavə əlavə et** pəncərəsi açılır.
+
+2. **Ad** yazın (məs. “Parafin”). İstəsəniz **Təsvir** əlavə edin.
+
+3. Qiymət növünü seçin: **Sabit**, **Başlayaraq** və ya **Aralıq**. Sonra **Qiymət** yazın.
+
+4. **Müddət (dəq)** — əlavənin xidmətə neçə dəqiqə əlavə etdiyini yazın. Əlavə rezervə qoşulanda bu vaxt da nəzərə alınır.
+
+5. **Aktiv** açarı açıq qalsın ki, əlavə istifadə olunsun.
+
+6. **Yadda saxla** toxunun. Bir neçə əlavə yaradırsınızsa, **Saxla və növbətini əlavə et** seçin.
+
+</Steps>
+
+## Dəyişmək, söndürmək, silmək
+
+- Əlavəyə toxunun — **Əlavəni dəyiş** açılır, dəyişib **Yadda saxla** edin.
+- Müvəqqəti istifadə etmirsinizsə, açarı bağlayın — əlavə silinmir.
+- Tamamilə silmək üçün səbət ikonuna toxunub təsdiq edin.
+
+<Aside type="tip" title="Məsləhət">
+Müddəti düzgün yazın: məsələn, dizayn 15 dəqiqə çəkirsə, 15 yazın. Belə olanda təqvimdə vaxt üst-üstə düşmür.
+</Aside>

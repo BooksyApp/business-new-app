@@ -1,0 +1,62 @@
+---
+title: Kassa çəkməcəsi
+description: Günü kassa çəkməcəsini açmaqla başlamaq, pul qoyub-götürməni yazmaq və axşam kassanı bağlamaq.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import drawer from '../../../assets/screens/kassa/drawer.webp';
+
+**Kassa çəkməcəsi** salondakı nağd pulu izləmək üçündür. Səhər çəkməcəni başlanğıc məbləğlə açırsınız, gün ərzində pul qoyub-götürməni yazırsınız, axşam isə pulu sayıb kassanı bağlayırsınız. Tətbiq çəkməcədə nə qədər pul olmalı olduğunu göstərir və fərqi yazır.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Maliyyə** → **Kassa çəkməcəsi** tabı.
+- Kompüterdə: sol menyuda **Maliyyə** → **Maliyyə** → **Kassa çəkməcəsi** tabı.
+
+<Shot src={drawer} alt="Maliyyə ekranında Kassa çəkməcəsi tabı: Çəkməcə bağlıdır, Başlanğıc məbləğ və Çəkməcəni aç düyməsi" caption="Çəkməcə bağlı olanda: başlanğıc məbləği yazıb Çəkməcəni aç." />
+
+## Günü açmaq
+
+<Steps>
+1. **Kassa çəkməcəsi** tabını açın. Ekranda **Çəkməcə bağlıdır** yazılıb.
+2. **Başlanğıc məbləğ** sahəsinə səhər çəkməcədə olan nağd pulu yazın (məsələn, xırda pul üçün 50 ₼).
+3. **Çəkməcəni aç** düyməsinə toxunun.
+</Steps>
+
+Çəkməcə açıq olanda yuxarıda iki rəqəm görünür: **Başlanğıc məbləğ** və **Çəkməcədə olmalıdır** — tətbiqin hesabladığı, hazırda çəkməcədə olmalı olan nağd pul.
+
+## Gün ərzində pul qoymaq və ya götürmək
+
+Çəkməcədən xərc üçün pul götürəndə və ya ora pul qoyanda bunu yazın ki, axşam hesab düz çıxsın.
+
+<Steps>
+1. **Kassaya pul qoyuldu / götürüldü** bölməsində **Məbləğ** yazın.
+2. **Nə üçün** sahəsinə səbəbi yazın (məsələn, "təmizlik vasitələri").
+3. **Pul qoyuldu** və ya **Pul götürüldü** düyməsinə toxunun. Ekranda **Qeydə alındı** görünür.
+</Steps>
+
+Bütün yazılar **Hərəkətlər** siyahısında görünür.
+
+## Axşam kassanı bağlamaq
+
+<Steps>
+1. Çəkməcədəki nağd pulu sayın.
+2. **Sayılan nağd** sahəsinə məbləği yazın.
+3. **Kassanı bağla** düyməsinə toxunun.
+</Steps>
+
+Bağlanmış günlər aşağıda **Əvvəlki günlər** siyahısına düşür. Hər gündə **Gözlənilən** və **sayılan** məbləğ yazılır. Hər şey düzdürsə **Düzdür**, fərq varsa artıq və ya əskik məbləğ göstərilir.
+
+<Aside type="tip" title="Məsləhət">
+Pulu götürəndə səbəbi mütləq yazın. Axşam fərq çıxanda "pul hara getdi?" sualına cavab tapmaq çox asan olur.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Çəkməcəni açmasam satış etmək olar?
+Bəli, satışlar çəkməcə olmadan da yazılır. Çəkməcə sadəcə nağd pulu gündəlik saymağa kömək edir.
+
+### Kart ilə ödənişlər çəkməcəyə düşür?
+Çəkməcə nağd pulu izləmək üçündür. Kart terminalı ilə alınan ödənişlər [Kassa və satışlar](/kassa/satis/) siyahısında **Kart** kimi görünür.

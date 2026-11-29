@@ -1,0 +1,54 @@
+---
+title: Hesabı silmək
+description: booqi Business hesabını birdəfəlik bağlamaq — nə baş verir və necə edilir.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import del from '../../../assets/screens/ayarlar/hesabi-sil.webp';
+
+Hesabınızı tətbiqin özündən silə bilərsiniz. Bu addım **geri qaytarılmır**, ona görə də əvvəlcə aşağıdakıları diqqətlə oxuyun.
+
+## Nə baş verir
+
+**Salon sahibisinizsə:**
+- Hesabınız silinir və salonunuz booqi-dən çıxarılır — müştərilər onu artıq tapa və rezerv edə bilməz.
+- Gələcək bütün rezervlər ləğv olunur və müştərilərə bildiriş gedir.
+- Komandanın salona girişi bağlanır.
+- Sahibi olduğunuz digər salonlar da eyni qaydada bağlanır.
+- Keçmiş rezervlər, satışlar və hesab-fakturalar qanuni qeyd kimi adınız olmadan saxlanılır.
+
+**Komanda üzvüsünüzsə:**
+- Hesabınız silinir və salona girişiniz bağlanır.
+- Gördüyünüz işlər salonun tarixçəsində adınız olmadan qalır.
+
+<Aside type="caution">
+Ödənişli abunəliyiniz aktivdirsə, ödənişi booqi dəstəyi bağlayacaq — sizdən əlavə addım tələb olunmur.
+</Aside>
+
+## Addım-addım
+
+<Steps>
+1. **Daha çox** → yuxarı sağda dişli çarx (**Parametrlər**).
+2. **Hesab** hissəsində **Hesabımı bağla** basın.
+3. Mətni oxuyun və **Hazırkı şifrə**-ni yazın.
+4. Salon sahibisinizsə, təsdiq üçün salonun adını tam yazın.
+5. **Hesabı birdəfəlik sil** basın.
+</Steps>
+
+<Shot src={del} alt="Hesabımı bağla pəncərəsi" caption="Hesabı silmək üçün şifrə və salonun adı tələb olunur" />
+
+Sonda “Hesab silindi” yazılır. Sahibisinizsə, neçə gələcək rezervin ləğv olunduğu da göstərilir.
+
+<Aside type="tip" title="Silmək əvəzinə">
+Sadəcə ara vermək istəyirsinizsə, hesabı silməyin — [Rezerv qaydalarında](/salon/rezerv-qaydalari/) **Onlayn rezerv açıqdır** düyməsini söndürmək kifayətdir.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### “Şifrə yanlışdır” yazılır
+Hazırkı şifrənizi yoxlayın. Unutmusunuzsa, çıxış edin və giriş ekranında **Şifrəni unutdun?** ilə şifrəni yeniləyin.
+
+### Silinmiş hesabı bərpa etmək olar?
+Xeyr, bu əməliyyat geri qaytarılmır.

@@ -1,0 +1,56 @@
+---
+title: Vaxtı bloklamaq
+description: Fasilə, şəxsi iş və ya bir neçə günlük boşluq üçün ustanın vaxtını bağlamaq ki, ora rezerv yazılmasın.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import blok from '../../../assets/screens/teqvim/blok.webp';
+
+Usta nahar edəcək, təlimə gedəcək və ya bir neçə gün olmayacaq? O vaxtı bloklayın — bloklanmış vaxta nə onlayn, nə də salondan rezerv yazılmayacaq. Təqvimdə bu vaxt **Bloklanmış vaxt** kimi görünür.
+
+## Harada tapılır
+
+- **Telefonda:** **Təqvim** → sağ yuxarıdakı üç nöqtə → **Vaxtı blokla**.
+- **Kompüterdə:** **Təqvim** ekranında yuxarıdakı **Vaxtı blokla** düyməsi.
+
+## Addım-addım
+
+<Steps>
+1. **Vaxtı blokla** pəncərəsini açın.
+2. Yuxarıda hansı ustanın vaxtını bağladığınızı seçin.
+3. **İlk gün** və **Son gün** seçin. Bir günlük blok üçün ikisi eyni gün olur.
+4. Bütün günü bağlamaq üçün **Bütün gün** açarını yandırın. Yoxsa **Başlanğıc** və **Son** saatı **−** / **+** ilə təyin edin.
+5. Bir günlük blok hər dəfə təkrarlanırsa (məsələn, hər həftə eyni saatda fasilə), **Təkrarlanma** bölməsində **Hər gün**, **Hər həftə** və ya **2 həftədən bir** seçin və neçə həftə davam edəcəyini göstərin (**4 həftə**, **8 həftə**, **12 həftə**, **26 həftə**).
+6. İstəsəniz **Səbəb (yalnız siz görürsünüz)** sahəsinə qeyd yazın.
+7. **Blokla** basın.
+</Steps>
+
+<Shot src={blok} alt="Vaxtı blokla pəncərəsi: usta, günlər, saatlar, təkrarlanma" caption="Vaxtı blokla: usta, günlər, saat aralığı və təkrarlanma." marks={[{ n: 1, x: 21, y: 39.5 }, { n: 2, x: 15, y: 47.8 }, { n: 3, x: 93, y: 62 }]} />
+
+<Aside type="note" title="Qeyd">
+Bir neçə günü birdən bloklayanda **Təkrarlanma** seçimi görünmür — o, yalnız bir günlük blok üçündür.
+</Aside>
+
+## Bloku silmək
+
+<Steps>
+1. Təqvimdə bloklanmış vaxtın üstünə toxunun.
+2. Açılan pəncərədə **Bloku sil** basın.
+</Steps>
+
+<Aside type="tip" title="Məsləhət">
+Ustanın uzun məzuniyyəti üçün **İstirahət sorğuları** daha uyğundur: [İstirahət sorğuları](/komanda/istirahet/). Vaxtı bloklamaq isə qısa və tez qərarlar üçün rahatdır.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Bloklanmış vaxtı müştərilər görürmü?
+Müştəri səbəbi görmür. Onlayn rezerv edəndə həmin saatlar sadəcə boş vaxt kimi təklif olunmur.
+
+### Səhv saat seçmişəm, nə edim?
+Bloku silin və düzgün saatla yenidən yaradın.
+
+### "Son vaxt başlanğıcdan sonra olmalıdır" yazısı çıxır.
+**Son** saatı **Başlanğıc** saatından gec seçin.

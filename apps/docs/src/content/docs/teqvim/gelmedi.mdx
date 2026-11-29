@@ -1,0 +1,60 @@
+---
+title: Gəlmədi və gec ləğv
+description: Müştəri gəlməyəndə rezervi "Gəlmədi" kimi qeyd etmək və gec ləğv haqqını təyin etmək.
+sidebar:
+  order: 7
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import menu from '../../../assets/screens/teqvim/rezerv-menyu.webp';
+import late from '../../../assets/screens/teqvim/gec-legv.webp';
+
+Müştəri xəbər vermədən gəlmədisə, rezervi **Gəlmədi** kimi qeyd edin. Bu, statistikanızı düzgün saxlayır və müştərinin kartında neçə dəfə gəlmədiyi görünür.
+
+## Rezervi "Gəlmədi" kimi qeyd etmək
+
+<Steps>
+1. Təqvimdə rezervin üstünə toxunun.
+2. Sağ yuxarıdakı üç nöqtəyə toxunun.
+3. **Gəlmədi** seçin.
+</Steps>
+
+<Shot src={menu} alt="Rezervin menyusunda Gəlmədi seçimi" caption="Rezervin menyusu: Gəlmədi." marks={[{ n: 1, x: 8, y: 86.3 }]} />
+
+Bundan sonra rezervin vəziyyəti **Gəlmədi** olur. Bu seçim yalnız hələ bitməmiş və ləğv olunmamış rezervdə görünür.
+
+## Bu məlumat harada görünür
+
+- **Müştəri kartında** — müştəri neçə dəfə gəlməyibsə, adının yanında, məsələn, **2 gəlmədi** yazılır. Bax: [Müştəri kartı](/musteriler/musteri-karti/).
+- **Hesabatlarda** — **Gəlməyənlər** göstəricisi. Bax: [Hesabatlar və analitika](/kassa/hesabatlar/).
+
+## Ləğv qaydası və gec ləğv haqqı
+
+Müştərilərə nə qədər əvvəl pulsuz ləğv edə biləcəklərini salon ayarlarında yazırsınız.
+
+<Steps>
+1. **Daha çox** → **Salon profili** → **Rezerv qaydaları**.
+2. **Pulsuz ləğv pəncərəsi (saat)** — rezervdən neçə saat əvvələ qədər ləğv pulsuzdur (məsələn, 24).
+3. **Gec ləğv haqqı** — bu müddətdən gec ləğv üçün haqqın məbləği.
+4. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={late} alt="Rezerv qaydaları: Pulsuz ləğv pəncərəsi və Gec ləğv haqqı" caption="Rezerv qaydaları pəncərəsinin aşağı hissəsi." marks={[{ n: 1, x: 27, y: 74 }, { n: 2, x: 27, y: 84.5 }]} />
+
+<Aside type="caution" title="Diqqət">
+booqi-də onlayn kartla ödəniş hələ işləmir, ona görə proqram gec ləğv haqqını müştərinin kartından avtomatik tutmur. Bu qaydanı müştərilərə əvvəlcədən bildirin və lazım gəlsə haqqı salonda özünüz alın.
+</Aside>
+
+Rezerv qaydalarının qalan sahələri haqqında: [Rezerv qaydaları](/salon/rezerv-qaydalari/).
+
+<Aside type="tip" title="Məsləhət">
+Tez-tez gəlməyən müştəri üçün kartına qeyd yazın, lazım gəlsə onu bloklayın: [Qeydlər və etiketlər](/musteriler/qeydler-etiketler/), [Müştərini bloklamaq](/musteriler/bloklamaq/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Səhvən "Gəlmədi" basdım. Nə edim?
+Proqramda bu qeydi geri qaytarmaq düyməsi yoxdur. Lazım olsa, müştəri üçün yeni rezerv yaradın.
+
+### Müştəri gec gəldi, amma gəldi. "Gəlmədi" basmalıyammı?
+Xeyr. Xidməti göstərdinizsə, rezervi adi qaydada **Bitir və ödəniş al** ilə bağlayın.

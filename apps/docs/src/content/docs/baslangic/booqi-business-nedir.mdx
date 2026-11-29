@@ -1,0 +1,59 @@
+---
+title: booqi Business nədir
+description: booqi Business — salonunuzun rezervlərini, müştərilərini, komandasını və kassasını bir yerdən idarə etmək üçün tətbiq.
+sidebar:
+  order: 1
+---
+import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import today from '../../../assets/screens/baslangic/bu-gun.webp';
+import more from '../../../assets/screens/baslangic/daha-cox.webp';
+import desk from '../../../assets/screens/baslangic/desktop-today.webp';
+
+**booqi Business** salon sahibləri və ustalar üçün tətbiqdir. Müştərilər sizi **booqi** müştəri tətbiqində və ya rezerv linkinizdə tapır, özləri vaxt seçir — siz isə hər şeyi bu tətbiqdən idarə edirsiniz: təqvim, müştərilər, komanda, kassa, marketinq.
+
+## Nə edə bilərsiniz
+
+- **Rezervləri qəbul etmək** — onlayn gələn rezervlər təqviminizə düşür, istəsəniz hər birini özünüz təsdiqləyirsiniz.
+- **Təqvimi idarə etmək** — rezerv əlavə etmək, köçürmək, ləğv etmək, vaxtı bloklamaq.
+- **Müştəri bazası** — hər müştərinin rezerv tarixçəsi və qeydləri bir kartda.
+- **Komanda** — ustaları dəvət etmək, iş qrafiki, rollar və icazələr.
+- **Kassa və hesabatlar** — xidmət bitəndə ödənişi qeyd etmək, gəliri izləmək.
+- **Marketinq** — rezerv linki, QR kod, kampaniyalar, rəylər, story və postlar.
+
+## Tətbiqin əsas hissələri
+
+Telefonda aşağıda beş bölmə var:
+
+| Bölmə | Nə üçündür |
+|---|---|
+| **Bu gün** | Günün xülasəsi: növbəti müştəri, gəlir, təsdiq gözləyən rezervlər |
+| **Təqvim** | Bütün rezervlər gün, həftə və ay görünüşündə |
+| **Görünüşlər** | Salonunuzun story və postları |
+| **Müştərilər** | Müştəri siyahısı və kartları |
+| **Daha çox** | Kassa, xidmətlər, komanda, marketinq, ayarlar və qalan bütün bölmələr |
+
+<div class="bq-shots">
+  <Shot src={today} alt="Bu gün ekranı: növbəti müştəri, gəlir və təsdiq gözləyən rezervlər" caption="Bu gün — günün xülasəsi" marks={[{ n: 1, x: 90, y: 12 }, { n: 2, x: 50, y: 40 }]} />
+  <Shot src={more} alt="Daha çox ekranı: İdarə və Salon bölmələri" caption="Daha çox — bütün bölmələr buradadır" />
+</div>
+
+1. Salon hazırlığı kartı — nə qaldığını göstərir.
+2. Növbəti müştəri — bir toxunuşla **Bitir və ödəniş al**.
+
+## Kompüterdə
+
+Eyni hesabla kompüterdən də işləyə bilərsiniz. Brauzerdə tətbiq geniş ekrana uyğun açılır: solda menyu (**Bu gün**, **Təqvim**, **Müştərilər**, **Görünüşlər**, **Satış və kassa**, **Maliyyə**, **Marketinq**, **Komanda**, **Ayarlar**), ortada iş sahəsi.
+
+<Shot src={desk} kind="desktop" alt="Kompüterdə Bu gün ekranı, solda menyu" caption="Kompüter görünüşü: solda menyu, ortada günün xülasəsi" />
+
+<Aside type="tip" title="Əvvəlcə demo ilə tanış olun">
+Giriş ekranında **Demo-ya bax** düyməsini basın — nümunə salonla tətbiqi gəzə bilərsiniz. Demo rejimində heç nə yadda saxlanmır və heç bir real müştəriyə getmir.
+</Aside>
+
+## Növbəti addım
+
+<CardGrid>
+  <LinkCard title="Tətbiqi yükləmək" href="/baslangic/yuklemek/" />
+  <LinkCard title="Qeydiyyat və salonu açmaq" href="/baslangic/qeydiyyat/" />
+</CardGrid>

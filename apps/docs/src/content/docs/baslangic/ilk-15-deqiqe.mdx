@@ -1,0 +1,50 @@
+---
+title: "İlk 15 dəqiqə: yoxlama siyahısı"
+description: Salonunuzun onlayn rezerv qəbul etməsi üçün ilk görülməli işlər — addım-addım.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import today from '../../../assets/screens/baslangic/bu-gun.webp';
+import list from '../../../assets/screens/baslangic/hazirla.webp';
+
+Salonu açdınız — indi onu müştərilər üçün hazır edək. **Bu gün** ekranının yuxarısındakı **Salonu hazırla** kartı nəyin qaldığını göstərir. Əksər salonlar bunu 15 dəqiqəyə bitirir.
+
+## Harada tapılır
+
+**Bu gün** → ən yuxarıdakı kart (məsələn, **5/7**). Ona toxunun — siyahı açılacaq.
+
+<div class="bq-shots">
+  <Shot src={today} alt="Bu gün ekranında Salonu hazırla kartı" caption="Kart neçə addımın bitdiyini göstərir" marks={[{ n: 1, x: 14, y: 12 }]} />
+  <Shot src={list} alt="Salonu hazırla siyahısı" caption="Bitən addımlar yaşıl işarə ilə qeyd olunur" />
+</div>
+
+## Yoxlama siyahısı
+
+<Steps>
+1. **Kateqoriya seç** — salonunuzun növü (bu addım yalnız seçilməyibsə görünür). → [Salon profili](/salon/profil/)
+2. **Xəritədə yerinizi göstərin** — müştərilər sizi xəritədə tapsın. → [Ünvan və xəritə](/salon/unvan-xerite/)
+3. **Xidmət əlavə et** — ad, müddət və qiymət. → [Xidmət əlavə etmək](/xidmetler/xidmet-elave-etmek/)
+4. **Mütəxəssis əlavə et** — müştərinin seçə biləcəyi usta. → [Usta əlavə etmək](/komanda/usta-elave-etmek/)
+5. **İş saatlarını seç** — işlədiyiniz gün və saatlar. → [İş saatları](/salon/is-saatlari/)
+6. **Onlayn rezervi aç** — bir toxunuşla açılır, “Onlayn rezerv açıldı” yazısı görünür.
+7. **Rezerv linkini paylaş** — Instagram, WhatsApp, qapıdakı lövhə. → [Rezerv linki və QR](/salon/rezerv-linki-qr/)
+8. **Komandanı dəvət et** — hər kəs öz hesabı ilə daxil olur. → [Usta əlavə etmək və dəvət](/komanda/usta-elave-etmek/)
+</Steps>
+
+İlk addımlar bitməyincə kartda **Salonu hazırla** yazılır və müştərilər sizi rezerv edə bilmir. Əsas addımlar bitəndə yazı **Salonun rezerv qəbul edir** olur — qalan iki addım isə daha sürətli böyümək üçündür.
+
+<Aside type="tip" title="Bundan sonra yoxlayın">
+- [Rezerv qaydaları](/salon/rezerv-qaydalari/): rezervləri avtomatik və ya əl ilə təsdiqləmək.
+- [Salon profili](/salon/profil/): loqo, üz qabığı və salon şəkilləri — müştəri ilk bunları görür.
+- Telefonda bildirişlərə icazə verin ki, yeni rezervi dərhal görəsiniz. → [Mesajlar və bildirişlər](/mesajlar-bildirisler/)
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Kartı gizlətmək olar?
+Bəli, siyahının altında **Sonra** düyməsini basın.
+
+### Hər şeyi etdim, amma salon axtarışda görünmür
+Salon müştərilərə ən azı bir xidmət, bir usta və iş saatları olanda görünür. Usta həmin xidməti göstərməlidir. Hamısı hazır olandan sonra salon bir neçə dəqiqəyə axtarışda çıxır.

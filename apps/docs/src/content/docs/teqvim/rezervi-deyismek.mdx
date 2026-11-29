@@ -1,0 +1,84 @@
+---
+title: Rezervi dəyişmək, köçürmək, ləğv etmək
+description: Rezervi təsdiqləmək, vaxtını köçürmək, xidməti və qiyməti dəyişmək, təkrarlamaq və ya ləğv etmək.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import sheet from '../../../assets/screens/teqvim/rezerv-sheet.webp';
+import menu from '../../../assets/screens/teqvim/rezerv-menyu.webp';
+import move from '../../../assets/screens/teqvim/vaxti-deyis.webp';
+import edit from '../../../assets/screens/teqvim/rezervi-deyis.webp';
+import cancel from '../../../assets/screens/teqvim/legv.webp';
+
+Planlar dəyişir: müştəri başqa saata keçmək istəyir, başqa xidmət seçir və ya gələ bilmir. Bütün bunları rezervin öz səhifəsindən bir neçə toxunuşla edirsiniz.
+
+## Harada tapılır
+
+Təqvimdə (və ya **Rezervlər** siyahısında) rezervin üstünə toxunun — rezervin səhifəsi açılır. Yuxarıda müştərinin adı və vizit sayı, altında rezervin yolu (**Yaradıldı → Təsdiq → Bitdi**), xidmət, usta, vaxt, qiymət və qeyd görünür. Sağ yuxarıda zəng düyməsi və üç nöqtə (əlavə əməliyyatlar) var.
+
+<div class="bq-shots">
+  <Shot src={sheet} alt="Rezervin səhifəsi" caption="Rezervin səhifəsi. 1 — əlavə əməliyyatlar." marks={[{ n: 1, x: 90, y: 2.3 }]} />
+  <Shot src={menu} alt="Rezervin üç nöqtə menyusu" caption="Üç nöqtə menyusu: bütün əməliyyatlar bir yerdə." />
+</div>
+
+## Təsdiq gözləyən rezervlər
+
+Salonunuzda onlayn rezervləri əl ilə təsdiqləmək seçilibsə, yeni onlayn rezerv **Gözləyir** vəziyyətində gəlir. Rezervin səhifəsində, **Bu gün** ekranındakı **Təsdiq gözləyənlər** kartında və **Bildirişlər**də iki düymə görəcəksiniz: **Təsdiqlə** və **Rədd et**. Bu ayar haqqında: [Rezerv qaydaları](/salon/rezerv-qaydalari/).
+
+## Vaxtı köçürmək
+
+<Steps>
+1. Rezervin səhifəsində üç nöqtəyə toxunun və **Vaxtı dəyiş** seçin.
+2. **Yeni vaxt seçin** pəncərəsində yuxarıdan günü seçin.
+3. Boş saatlardan birinə toxunun və **Vaxtı dəyiş** düyməsinə basın.
+</Steps>
+
+<Shot src={move} alt="Yeni vaxt seçimi: günlər və boş saatlar" caption="Yeni gün və saat seçin. Bir ziyarətdə bir neçə xidmət varsa, hamısı birlikdə köçürülür." />
+
+## Xidməti, müştərini, qiyməti və ya qeydi dəyişmək
+
+<Steps>
+1. Üç nöqtə → **Rezervi dəyiş**.
+2. **Xidmət** siyahısından yeni xidməti seçin.
+3. Müştərini dəyişmək üçün **Müştəri** sətrində **Dəyiş** basın.
+4. Lazım olsa **Qiymət** və **Qeyd** sahələrini düzəldin (qeydi yalnız salon görür).
+5. **Yadda saxla** basın. **Rezerv yeniləndi** yazısı çıxacaq.
+</Steps>
+
+<Shot src={edit} alt="Rezervi dəyiş pəncərəsi" caption="Rezervi dəyiş: xidmət, müştəri, qiymət və qeyd. Vaxt və usta burada dəyişmir — bunun üçün Vaxtı dəyiş istifadə edin." />
+
+## Digər əməliyyatlar
+
+Üç nöqtə menyusunda bunlar da var:
+
+- **Təkrarla** — eyni müştəri, xidmət və usta ilə yeni rezerv formasını açır — yalnız yeni vaxtı seçirsiniz. Bitmiş rezervdə bu düymə aşağıda əsas düymə kimi görünür.
+- **Müştəri profili** — müştərinin kartını açır. Bax: [Müştəri kartı](/musteriler/musteri-karti/).
+- **WhatsApp xatırlatma** — müştəriyə hazır xatırlatma mesajını WhatsApp-da açır. Mesajı göndərəndən sonra qeyd edə bilərsiniz.
+- **Ödənişsiz bitir** — xidmət göstərilib, amma ödənişi kassadan keçirmirsiniz.
+- **Gəlmədi** — müştəri gəlməyibsə. Bax: [Gəlmədi və gec ləğv](/teqvim/gelmedi/).
+
+Xidmət bitəndə əsas düymə **Bitir və ödəniş al** olur — ödənişi elə oradan qeyd edirsiniz. Bax: [Satış (kassa)](/kassa/satis/).
+
+## Rezervi ləğv etmək
+
+<Steps>
+1. Üç nöqtə → **Rezervi ləğv et** (qırmızı).
+2. İstəsəniz **Səbəb (ixtiyari)** sahəsinə qısa izah yazın.
+3. Yenidən **Rezervi ləğv et** basın.
+</Steps>
+
+<Shot src={cancel} alt="Rezervi ləğv et pəncərəsi" caption="Ləğv edərkən səbəbi yazmaq məcburi deyil, amma sonra baxanda faydalıdır." />
+
+<Aside type="caution" title="Diqqət">
+Ləğv edilmiş rezervi geri qaytarmaq düyməsi yoxdur. Səhvən ləğv etsəniz, rezervi yenidən yaradın: [Yeni rezerv](/teqvim/yeni-rezerv/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Rezervi başqa ustaya necə keçirim?
+**Rezervi dəyiş** pəncərəsində usta dəyişmir. Rezervi ləğv edib istədiyiniz usta ilə yenidən yaradın.
+
+### Köçürəndə dolu vaxt seçsəm nə olur?
+Proqram toqquşma barədə xəbərdarlıq edir. Bax: [Konflikt](/teqvim/konflikt/).

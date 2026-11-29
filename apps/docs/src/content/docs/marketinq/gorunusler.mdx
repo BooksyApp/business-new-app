@@ -1,0 +1,67 @@
+---
+title: Görünüşlər (post və story)
+description: İşlərinizin şəkillərini story və post kimi paylaşmaq, xidmət və usta etiketləmək, statistikaya baxmaq.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import looks from '../../../assets/screens/marketinq/looks.webp';
+import pick from '../../../assets/screens/marketinq/story-pick.webp';
+import edit from '../../../assets/screens/marketinq/story-edit.webp';
+import post from '../../../assets/screens/marketinq/post.webp';
+
+**Görünüşlər** — salonunuzun vitrinidir. Gördüyünüz gözəl işlərin şəkillərini story və post kimi paylaşırsınız; müştərilər onları booqi-də **Görünüşlər** lentində və salon səhifənizdə görür və bəyəndikləri görünüş üçün birbaşa rezerv edə bilir. Paylaşmaq pulsuzdur.
+
+## Harada tapılır
+
+- Telefonda: aşağıdakı menyuda **Görünüşlər** tabı.
+- Kompüterdə: sol menyuda **Görünüşlər**.
+
+<Shot src={looks} alt="Görünüşlər tabı: salon profili, Post, Saxlayanlar, Reytinq, Profili düzəlt və Story əlavə et düymələri, postlar şəbəkəsi" caption="Görünüşlər: profiliniz, story-lər və postlar." marks={[{ n: 1, x: 64, y: 12 }, { n: 2, x: 73, y: 27 }, { n: 3, x: 50, y: 70 }]} />
+
+Yuxarıda üç rəqəm var: **Post** (neçə post), **Saxlayanlar** (salonunuzu yadda saxlayan müştərilər) və **Reytinq**. **Profili düzəlt** salon profilinə aparır.
+
+## Story paylaşmaq
+
+<Steps>
+1. **Görünüşlər** tabında **Story əlavə et** düyməsinə toxunun.
+2. Şəkli seçin: **Kamera** ilə çəkin, **Qalereya**dan seçin və ya **Son şəkillər** / **Görünüşlər** siyahısından götürün.
+3. Şəkli çərçivəyə salın: iki barmaqla yaxınlaşdırın, sürüşdürün, formanı seçin (**Doldur**, **Orijinal**, **1:1**, **4:5**, **9:16 · Story**) və **Davam** düyməsinə toxunun.
+4. Sağdakı düymələrlə əlavə edin: **Aa** — mətn, **Xidmət etiketi** — şəkildəki xidmət, **Ustanı qeyd et** — işi görən usta.
+5. **Profildə də qalsın** açarını seçin: açıq olsa story 24 saat görünür, şəkil isə profilinizdə post kimi qalır; bağlı olsa yalnız story olur və 24 saatdan sonra silinir.
+6. **Paylaş** düyməsinə toxunun. Ekranda **Paylaşıldı** görünür.
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={pick} alt="Yeni story: Kamera, Qalereya və son şəkillər" caption="1. Şəkli seçin." />
+  <Shot src={edit} alt="Story redaktoru: mətn, xidmət etiketi, usta etiketi düymələri, Profildə də qalsın açarı və Paylaş" caption="2. Etiketləyin və paylaşın." marks={[{ n: 1, x: 91, y: 10 }, { n: 2, x: 50, y: 86 }, { n: 3, x: 50, y: 94 }]} />
+</div>
+
+<Aside type="tip" title="Xidmət etiketini unutmayın">
+Şəklə xidməti etiketləsəniz, müştəri postu açanda **Bu görünüş üçün rezerv** kartını və **Rezerv et** düyməsini görür. Şəkil birbaşa rezervə çevrilir.
+</Aside>
+
+## Postlara baxmaq
+
+Şəbəkədəki posta toxunanda onu müştərinin gördüyü kimi görürsünüz: şəkil, xidmət etiketi, neçə dəfə **saxlanılıb** və aşağıda **Müştəri belə görür** kartı.
+
+<Shot src={post} alt="Post səhifəsi: şəkil, xidmət etiketi, saxlanılma sayı, Statistika və Bu görünüş üçün rezerv kartı" caption="Post: müştəri belə görür." marks={[{ n: 1, x: 90, y: 75.5 }, { n: 2, x: 92, y: 4.5 }]} />
+
+- **Statistika** — son 30 gündə **Baxış** və **Saxlanılan** sayı.
+- Yuxarıdakı **…** menyusundan postu **Sil** ilə silə bilərsiniz.
+
+<Aside type="note">
+Post üçün ödənişli reklam (**Reklam et**) hələ hazır deyil. Paylaşımlarınız isə həmişə pulsuz yayımlanır.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Story nə qədər görünür?
+24 saat. **Profildə də qalsın** açıq olsa, şəkil bundan sonra da profilinizdə post kimi qalır.
+
+### Hansı şəkillər daha yaxşı işləyir?
+Gün işığında, təmiz fonda çəkilmiş "əvvəl/sonra" şəkilləri. Hər şəklə xidmət etiketi qoyun ki, müştəri dərhal rezerv edə bilsin.
+
+### Statistikada rəqəm yoxdur.
+Rəqəmlər ilk baxışlardan sonra görünür: **Rəqəmlər ilk baxışlardan sonra görünəcək**.

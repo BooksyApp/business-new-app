@@ -1,0 +1,89 @@
+---
+title: Yeni rezerv
+description: Telefonla və ya salonda yazılan müştəri üçün rezerv yaratmaq — bir xidmət, bir neçə xidmət və təkrarlanan rezervlər.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import y1 from '../../../assets/screens/teqvim/yeni-1.webp';
+import y2 from '../../../assets/screens/teqvim/yeni-2.webp';
+import y3 from '../../../assets/screens/teqvim/yeni-3.webp';
+import y4 from '../../../assets/screens/teqvim/yeni-4.webp';
+import y5 from '../../../assets/screens/teqvim/yeni-5.webp';
+import e2 from '../../../assets/screens/teqvim/etrafli-2.webp';
+import e3 from '../../../assets/screens/teqvim/etrafli-3.webp';
+import e4 from '../../../assets/screens/teqvim/etrafli-4.webp';
+
+Müştəri zəng edəndə, WhatsApp-da yazanda və ya salona gələndə rezervi özünüz yaradırsınız. Bunun iki yolu var: dörd addımlıq **sürətli forma** (bir xidmət üçün) və **ətraflı forma** (bir neçə xidmət, paket, qrup dərsi və təkrarlanan rezervlər üçün).
+
+## Harada tapılır
+
+- **Telefonda:** **Təqvim** ekranında yuxarıdakı **+** düyməsi. Təqvimdə boş vaxta toxunaraq da (**Bu vaxta yeni rezerv**) başlaya bilərsiniz.
+- **Kompüterdə:** sağ yuxarıdakı **Yeni randevu** düyməsi.
+
+## Sürətli forma: 4 addım
+
+<Steps>
+1. **Xidmət seçin.** Yuxarıdakı kateqoriyalarla (məsələn, **Saç**, **Dırnaq**) siyahını daraldın, xidmətə toxunun və **Davam et** basın.
+2. **Usta seçin.** **Kim etsin?** sualına ya konkret ustanı, ya da **İlk boş** seçin — sistem ən tez boş olan ustanı tapacaq.
+3. **Vaxt seçin.** Həftənin gününə toxunun, sonra boş saatı seçin. Üstündən xətt çəkilən saatlar doludur. Bu həftə yer yoxdursa, oxla **Növbəti həftə**yə keçin və ya **Növbəti boş gün** düyməsindən istifadə edin.
+4. **Təsdiq.** **Müştəri seçin** pəncərəsində müştərini adına və ya telefonuna görə tapın. Siyahıda yoxdursa, **Yeni müştəri** ilə əlavə edin. Lazım olsa qiyməti dəyişin, **Qeyd** yazın və **Rezervi yarat** basın.
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={y1} alt="Addım 1: xidmət seçimi" caption="1/4 — xidmət seçin." />
+  <Shot src={y2} alt="Addım 2: usta seçimi" caption="2/4 — ustanı və ya İlk boş seçin." />
+  <Shot src={y3} alt="Addım 3: boş vaxtlar" caption="3/4 — boş saata toxunun." />
+</div>
+
+<div class="bq-shots">
+  <Shot src={y4} alt="Addım 4: müştəri seçimi" caption="4/4 — müştərini seçin və ya Yeni müştəri əlavə edin." />
+  <Shot src={y5} alt="Təsdiq ekranı: xidmət, usta, vaxt, müştəri, qiymət" caption="Son yoxlama: hər şey düzdürsə, Rezervi yarat." />
+</div>
+
+Rezerv yaradılanda **Rezerv yaradıldı** yazısı çıxır və müştəri tətbiqdə bildiriş alır. Buradan **Daha birini** yarada və ya **Təqvimə bax** ilə təqvimə qayıda bilərsiniz.
+
+### Müştəri ustanı özü istəyibsə
+
+Konkret usta seçəndə təsdiq addımında **Müştəri bu ustanı özü istəyib** açarı görünür. Onu yandırın — bu rezerv təqvimdə ulduzla görünəcək. Belə rezervi başqa ustaya keçirməzdən əvvəl müştəri ilə danışmaq yaxşıdır.
+
+## Ətraflı forma: bir neçə xidmət və təkrar
+
+Sürətli formanın birinci addımının altında **Paket, qrup dərsi və ya bir neçə xidmət: ətraflı forma** yazısı var. Ona toxunun.
+
+<Steps>
+1. **Müştəri** — siyahıdan seçin və ya **Yeni müştəri** əlavə edin, sonra **Davam**.
+2. **Xidməti seçin** — bir neçə xidmət seçə bilərsiniz, onlar ardıcıl (biri bitəndən sonra o biri) yazılır.
+3. **Vaxtı seçin** — əvvəl **Usta**, sonra günü və **Boş vaxtlar** siyahısından saatı seçin.
+4. **Yoxlayın və yazın** — xülasəyə baxın, lazım olsa **Qeyd** yazın.
+5. **Təkrar** bölməsində rezervin necə təkrarlanacağını seçin: **Bir dəfə**, **Hər gün**, **Hər həftə**, **2 həftədən bir** və ya **Hər ay**. **−** və **+** ilə neçə rezerv olacağını təyin edin (məsələn, **Cəmi 4 rezerv**).
+6. **Yaz** düyməsinə basın.
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={e2} alt="Ətraflı forma: bir neçə xidmət seçimi" caption="Bir neçə xidməti birdən seçin." />
+  <Shot src={e3} alt="Ətraflı forma: usta və boş vaxtlar" caption="Usta, gün və boş vaxt." />
+  <Shot src={e4} alt="Ətraflı forma: Təkrar seçimi və rezerv sayı" caption="Təkrar: Hər həftə, cəmi 4 rezerv." marks={[{ n: 1, x: 72, y: 72.5 }, { n: 2, x: 87, y: 80 }]} />
+</div>
+
+Təkrarlanan rezervlərdən biri dolu vaxta düşsə, proqram neçəsinin yazıldığını və neçəsinin yazılmadığını göstərir (məsələn, **3 yazıldı, 1 yazılmadı**).
+
+<Aside type="tip" title="Məsləhət">
+Daimi müştərinin hər həftə eyni saatı varsa, **Hər həftə** təkrarı ilə bir neçə həftəni birdən yazın — həm vaxtınız qalır, həm müştərinin yeri təmin olunur.
+</Aside>
+
+<Aside type="note" title="Ödəniş">
+Rezerv yaradılanda qiymət **Salonda ödəniləcək** kimi qeyd olunur. Pulu xidmət bitəndə kassada alırsınız — bax: [Satış (kassa)](/kassa/satis/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Niyə bəzi saatlar seçilmir?
+Üstündən xətt çəkilən saatlar artıq doludur. Boş vaxt yoxdursa, **Boş vaxt yoxdur** yazılır — başqa gün və ya başqa usta seçin.
+
+### Dolu vaxta rezerv yazmaq olarmı?
+Bəzi hallarda proqram toqquşma barədə xəbərdarlıq edir və **Yenə də rezerv et** imkanı verir. Ətraflı: [Konflikt](/teqvim/konflikt/).
+
+### Müştəri xəbər tutacaqmı?
+Bəli, rezerv yaradıldıqdan sonra müştəri booqi tətbiqində bildiriş alır.

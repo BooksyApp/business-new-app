@@ -1,0 +1,105 @@
+---
+title: Komissiya, iş vaxtı və maaş
+description: Ustaların komissiya qaydalarını qurmaq, gəliş-çıxışı (iş vaxtını) qeyd etmək, maaşı hesablamaq, təsdiqləmək və ödənişi qeyd etmək.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import payroll from '../../../assets/screens/komanda/payroll.webp';
+import payrollStaff from '../../../assets/screens/komanda/payroll-staff.webp';
+import payrollRules from '../../../assets/screens/komanda/payroll-rules.webp';
+import payrollTime from '../../../assets/screens/komanda/payroll-time.webp';
+
+**Komissiya və maaş** bölməsi ustaların qazancını hesablayır: maaş, komissiya və çay pulu iş vaxtı və satışlardan avtomatik toplanır. Siz qaydaları qurursunuz, booqi hesablayır, siz isə təsdiqləyib ödənişi qeyd edirsiniz.
+
+## Harada tapılır
+
+- **Telefonda:** **Daha çox** → **Komissiya və maaş**.
+- **Kompüterdə:** sol menyuda **Maliyyə** → **Komissiya və maaş**.
+
+<div class="bq-shots">
+  <Shot src={payroll} alt="Komissiya və maaş ekranı: ay seçimi, ödənilməli məbləğ, mütəxəssislər və alt bölmələr" caption="Əsas ekran: ay seçimi, Ödənilməli məbləğ, ustalar və aşağıda üç bölmə." />
+  <Shot src={payrollStaff} alt="Ustanın aylıq xülasəsi: xidmət gəliri, xidmət sayı, Komissiya ödənişi qeyd et, Aylıq hədəf" caption="Ustaya toxunanda: ayın xülasəsi, ödəniş və aylıq hədəf." />
+</div>
+
+Yuxarıda ayı seçin: **Bu ay**, **Keçən ay** və ya daha əvvəlki ay. **Ödənilməli** sətiri həmin ay üçün hesablanmış ümumi məbləğdir. **Mütəxəssislər** siyahısında hər ustanın neçə xidmət etdiyi və komissiyası görünür.
+
+Ən aşağıda üç bölmə var: **Komissiya qaydaları**, **Maaş hesablamaları** və **İş vaxtı**.
+
+## 1. Komissiya qaydası qurmaq
+
+<Shot src={payrollRules} alt="Komissiya qaydaları: Yeni qayda forması — kateqoriya, faiz və ya sabit məbləğ, usta, dəyər" caption="Yeni komissiya qaydası." />
+
+<Steps>
+
+1. **Komissiya qaydaları** açın.
+
+2. **Yeni qayda** altında nəyə görə komissiya verildiyini seçin: **Ümumi**, **Xidmətlər**, **Məhsullar**, **Hədiyyə kartları**, **Üzvlüklər** və ya **Paketlər**.
+
+3. Növünü seçin: **%** (satışın faizi) və ya **Sabit məbləğ**.
+
+4. Qayda kimə aiddir: **Hamı** və ya konkret usta.
+
+5. **Dəyər** yazın (məs. 30 — yəni 30%) və **Qayda əlavə et** toxunun.
+
+</Steps>
+
+Mövcud qaydaya toxunsanız, **Qaydanı dəyiş** açılır. Qaydanı müvəqqəti dayandırmaq üçün **Deaktiv et**, tamamilə silmək üçün **Sil**.
+
+<Aside type="tip" title="Məsləhət">
+Əvvəlcə **Hamı** üçün ümumi qayda qurun, sonra fərqli şərtlə işləyən ustalar üçün ayrıca qayda əlavə edin.
+</Aside>
+
+## 2. İş vaxtı (gəliş-çıxış)
+
+<Shot src={payrollTime} alt="İş vaxtı ekranı: hər ustanın yanında Gəlişi yaz düyməsi" caption="İş vaxtı: ustanın gəlişini və çıxışını bir toxunuşla yazın." />
+
+<Steps>
+
+1. **İş vaxtı** açın.
+
+2. Usta işə gələndə onun yanında **Gəlişi yaz** toxunun — usta “Növbədədir” olur.
+
+3. Usta gedəndə **Çıxışı yaz** toxunun.
+
+</Steps>
+
+Aşağıda **Son 14 gün** üzrə hər ustanın işlədiyi saatlar və **Qeydlər (son 14 gün)** siyahısı görünür. Səhv yazılmış qeydə toxunun və **Qeydi düzəlt** ilə **Gəliş**, **Gediş**, **Fasilə (dəqiqə)** və **Düzəlişin səbəbi** yazın.
+
+## 3. Maaşı hesablamaq və ödəmək
+
+<Steps>
+
+1. **Maaş hesablamaları** açın və **Hesabla** toxunun. booqi son 14 gün üçün maaş, komissiya və çay pulunu iş vaxtı və satışlardan hesablayır.
+
+2. Hesablama “Layihə” statusunda yaranır. Ona toxunun və hər ustanın sətirini yoxlayın: saat, maaş, komissiya, çay pulu və **Cəmi**.
+
+3. Bir ustanın məbləğini dəyişmək lazımdırsa, onun sətirinə toxunun — **Əl ilə düzəliş** açılır. Məbləği yazın (azaltmaq üçün mənfi işarəsi ilə) və mütləq **Qeyd** əlavə edin.
+
+4. Hər şey düzdürsə, **Təsdiqlə** toxunun (status: “Təsdiqlənib”).
+
+5. Pulu ödədikdən sonra **Ödənildi** toxunun (status: “Ödənilib”).
+
+6. Mühasib üçün cədvəl lazımdırsa, **CSV göndər** ilə faylı paylaşın.
+
+</Steps>
+
+## Komissiya ödənişini qeyd etmək və aylıq hədəf
+
+Əsas ekranda ustaya toxunun:
+
+- Ayın xülasəsi: **Xidmət gəliri**, **Xidmətlər**, maaş hesablanıbsa **Komissiya**, **Maaş / sabit**, **Saat**, **Çay pulu** və **Cəmi**.
+- **Komissiya ödənişi qeyd et** — ustaya ödədiyiniz komissiyanı qeyd edin: **Cəmi**, ödəniş üsulu (**Nağd**, **Bank köçürməsi**, **Digər**), **İstinad nömrəsi** və **Qeyd**.
+- **Aylıq hədəf** — ustanın bu ay üçün **Gəlir hədəfi** və **Rezerv hədəfi**ni yazıb **Yadda saxla** toxunun.
+
+## Tez-tez verilən suallar
+
+### “Bu ay üçün hələ maaş hesablanmayıb” yazılır.
+**Maaş hesablamaları** → **Hesabla** toxunun.
+
+### Təsdiqlənmiş hesablamanı dəyişə bilərəm?
+**Əl ilə düzəliş** yalnız “Layihə” statusunda olan hesablamada işləyir. Ona görə təsdiqləmədən əvvəl hər şeyi yoxlayın.
+
+### booqi ustalara pulu özü köçürür?
+Yox. booqi yalnız hesablayır və qeyd aparır — ödənişi siz edirsiniz, sonra tətbiqdə **Ödənildi** kimi qeyd edirsiniz.

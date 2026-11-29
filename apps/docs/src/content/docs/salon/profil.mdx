@@ -1,0 +1,91 @@
+---
+title: Salon profili
+description: Salonun adı, təsviri, kateqoriyası, əlaqə məlumatları, loqosu, üz qabığı və şəkillərini dəyişmək.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import profil from '../../../assets/screens/salon/profil.webp';
+import esas from '../../../assets/screens/salon/esas.webp';
+import sekiller from '../../../assets/screens/salon/sekiller.webp';
+
+Salon profili müştərinin rezerv səhifənizdə gördüyü hər şeydir: ad, təsvir, ünvan, şəkillər. Yaxşı doldurulmuş profil daha çox rezerv gətirir.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Salon profili** (və ya üstdəki salon kartında **Profil**).
+- Kompüterdə: **Ayarlar** → **Salon profili**.
+
+Profil bölmələrə ayrılıb. Hər sətirə toxunanda aşağıdan pəncərə açılır, dəyişikliyi edib **Yadda saxla** basırsınız.
+
+<Shot src={profil} alt="Salon profili: bölmələrin siyahısı" caption="Salon profili bölmələri" marks={[{ n: 1, x: 90, y: 33 }, { n: 2, x: 90, y: 47 }, { n: 3, x: 90, y: 54 }, { n: 4, x: 90, y: 75 }]} />
+
+1. **Əsas məlumat** — ad, təsvir, kateqoriya.
+2. **Ünvan və xəritə** — bax: [Ünvan və xəritə](/salon/unvan-xerite/).
+3. **Rezerv qaydaları** — bax: [Rezerv qaydaları](/salon/rezerv-qaydalari/).
+4. **Şəkillər və brend** — loqo, üz qabığı, salon şəkilləri, brend rəngi.
+
+Bundan başqa **Əlaqə** (telefon, e-poçt, vebsayt), **Ödəniş və qəbzlər** və **Komanda qaydaları** bölmələri də var — aşağıda.
+
+## Ad, təsvir və kateqoriya
+
+<Steps>
+1. **Əsas məlumat** sətirinə toxunun.
+2. **Ad** sahəsində salonun adını yazın.
+3. **Təsvir**-də salonunuz haqqında 2–3 cümlə yazın: nə ilə məşğulsunuz, nə ilə fərqlənirsiniz.
+4. **Kateqoriya**-dan salonunuzun növünü seçin.
+5. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={esas} alt="Əsas məlumat pəncərəsi: ad, təsvir, kateqoriya" caption="Əsas məlumat: ad, təsvir və kateqoriya" />
+
+## Loqo, üz qabığı və salon şəkilləri
+
+<Steps>
+1. **Şəkillər və brend** sətirinə toxunun.
+2. **Loqo** üçün **Şəkli dəyiş** basın və şəkli seçin. Silmək üçün **Loqonu sil**.
+3. Üz qabığı (geniş şəkil) üçün **Üz qabığı şəkli əlavə et** basın. Sonra onu **Üz qabığını dəyiş** ilə dəyişə və ya **Örtük şəklini sil** ilə silə bilərsiniz.
+4. **Salon şəkilləri** düyməsi ilə salonun interyer və işlərinizin şəkillərini qalereyaya əlavə edin.
+5. **Brend** hissəsində rənglərdən birini seçin və ya **Brend rəngi (#RRGGBB)** sahəsinə öz rənginizin kodunu yazın.
+6. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={sekiller} alt="Şəkillər və brend pəncərəsi" caption="Loqo, üz qabığı, salon şəkilləri və brend rəngi" />
+
+<Aside type="tip" title="Yaxşı şəkil üçün">
+- Loqo kvadrat və aydın olsun.
+- Üz qabığı üçün gün işığında çəkilmiş geniş salon şəkli seçin.
+- Qalereyaya ən yaxşı 6–10 işinizi əlavə edin — müştərilər qərarı çox vaxt şəkilə baxıb verir.
+</Aside>
+
+## Əlaqə məlumatları
+
+**Əlaqə** sətirində **Telefon**, **E-poçt** və **Website** yazılır. Bu məlumatlar müştəriyə sizinlə əlaqə saxlamağa kömək edir.
+
+## Ödəniş və qəbzlər
+
+**Ödəniş və qəbzlər** sətirində:
+- **Qəbul etdiyin ödənişlər** — **Nağd** və **Kart** (salondakı kart terminalı).
+- **Vergi dərəcəsi %**.
+- **Qəbzin alt yazısı** — qəbzin sonunda çıxan mətn (məsələn, “Bizi seçdiyiniz üçün təşəkkürlər!”).
+- **Google rəy linki** — müştəriləri Google-da rəy yazmağa yönləndirmək üçün.
+
+<Aside type="caution">
+Onlayn kartla ödəniş hələ işə düşməyib. Ödəniş salonda alınır və kassada qeyd olunur. Ətraflı: [Satış (kassa)](/kassa/satis/).
+</Aside>
+
+## Komanda qaydaları
+
+**Komanda qaydaları** sətirində:
+- **"İstənilən usta" rezervləri kimə düşür** — müştəri konkret usta seçməyəndə rezerv kimə yazılsın: **Bərabər qazanc**, **Növbə ilə** və ya **Prioritet sırası**.
+- **Paralel xidmətə icazə ver** — bir müştərinin iki xidməti eyni vaxtda fərqli ustalarla ola bilər.
+- **Sağlamlıq və təhlükəsizlik qeydi** — müştəriyə göstərilən qeyd.
+
+## Tez-tez verilən suallar
+
+### Dəyişiklik müştərilərə nə vaxt görünür?
+**Yadda saxla** basandan dərhal sonra.
+
+### Profili kim dəyişə bilər?
+Salon sahibi və rolu buna icazə verən komanda üzvləri. Rolunuz üçün bölmə bağlıdırsa, tətbiq “Rolun üçün əlçatan deyil” yazır. Ətraflı: [Rollar və icazələr](/komanda/rollar/).

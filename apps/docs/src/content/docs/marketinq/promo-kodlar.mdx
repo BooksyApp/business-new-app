@@ -1,0 +1,55 @@
+---
+title: Promo kodlar
+description: Faizli və ya sabit məbləğli endirim kodu yaratmaq, müddətini və istifadə sayını təyin etmək.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import promoNew from '../../../assets/screens/marketinq/promo-new.webp';
+
+Promo kod — müştəriyə verdiyiniz qısa söz və ya rəqəmdir (məsələn, `YAY10`). Müştəri kodu deyəndə kassada yazırsınız və endirim avtomatik tətbiq olunur. Kampaniyalarda, Instagram-da və ya salonda kağız üzərində paylaşmaq üçün əladır.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Marketinq** → **Promo kodlar**.
+- Kompüterdə: sol menyuda **Marketinq**, sonra açılan siyahıda **Promo kodlar**.
+
+## Yeni promo kod yaratmaq
+
+<Steps>
+1. **Promo kodlar** ekranında **Yeni promo kod** düyməsinə toxunun.
+2. **Kod** yazın — müştərinin asan yadda saxlayacağı söz (məsələn, `BAHAR15`).
+3. Endirim növünü seçin: **%** (faiz) və ya **Sabit məbləğ** (manatla).
+4. **Dəyər** yazın: faiz üçün 1–99 arası rəqəm, sabit məbləğ üçün manatla.
+5. İstəsəniz **Maks. istifadə** (kod neçə dəfə işləyə bilər), **Başlayır (YYYY-MM-DD)** və **Bitir (YYYY-MM-DD)** yazın. Məsələn, `2026-12-01`.
+6. **Yadda saxla**.
+</Steps>
+
+<Shot src={promoNew} alt="Yeni promo kod pəncərəsi: Kod, faiz və ya sabit məbləğ, Dəyər, Maks. istifadə, başlanğıc və bitmə tarixi" caption="Yeni promo kod: kod, növ, dəyər, limit və tarixlər." marks={[{ n: 1, x: 50, y: 63 }, { n: 2, x: 11, y: 70 }, { n: 3, x: 26, y: 77 }]} />
+
+## Kodları idarə etmək
+
+- Yuxarıdakı filtrlər: **Hamısı**, **Aktiv**, **Planlaşdırılıb** (başlama tarixi hələ gəlməyib), **Vaxtı bitib**.
+- Hər kodun altında endirim, neçə dəfə istifadə olunduğu və tarixləri yazılır.
+- **Kopyala** — eyni ayarlarla yeni kod yaratmaq üçün.
+- **Deaktiv et** — kodu dərhal dayandırmaq üçün.
+
+## Kassada promo kodu tətbiq etmək
+
+Ödəniş zamanı (**Kassa** → **Yeni satış** → **Davam et**) **Promokod** sahəsinə kodu yazın və **Tətbiq et** düyməsinə toxunun. Uğurlu olsa, endirim cəmdən çıxılır. Ətraflı: [Satış (kassa)](/kassa/satis/).
+
+<Aside type="tip" title="Məsləhət">
+Kodun tarixlərini və **Maks. istifadə** limitini mütləq yazın. Belə olanda kod sosial şəbəkədə yayılsa belə, endirim nəzarətdən çıxmır.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Tarixi hansı formatda yazım?
+İl-ay-gün formatında: `2026-12-31`. Bitmə tarixi başlanğıcdan əvvəl ola bilməz.
+
+### Kod işləmir, "keçərli deyil" yazılır. Niyə?
+Kodun vaxtı bitib, hələ başlamayıb, limiti dolub və ya kod deaktiv edilib. **Promo kodlar** siyahısında kodun statusunu yoxlayın.
+
+### Promo kod ilə xidmət endirimi arasında fərq nədir?
+Promo kod yalnız kodu deyən müştəriyə işləyir. [Xidmət endirimləri](/marketinq/xidmet-endirimleri/) isə hamı üçün qiyməti endirir və müştərilər onu salon səhifənizdə təklif kimi görür.

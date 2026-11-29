@@ -1,0 +1,112 @@
+---
+title: Hədiyyə kartları, üzvlük, paketlər
+description: Hədiyyə kartı satmaq və qəbul etmək, seans paketləri, üzvlüklər və sadiqlik (bal, möhür kartları).
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import giftcards from '../../../assets/screens/kassa/giftcards.webp';
+import sellGift from '../../../assets/screens/kassa/sell-gift.webp';
+import sellPkg from '../../../assets/screens/kassa/sell-package.webp';
+import loyalty from '../../../assets/screens/kassa/loyalty.webp';
+
+Müştərini geri qaytarmağın ən yaxşı yolu ona əvvəlcədən ödənilmiş bir şey verməkdir: hədiyyə kartı, seans paketi və ya üzvlük. Bu səhifədə hər birini necə yaratmağı, satmağı və kassada istifadə etməyi izah edirik.
+
+## Hədiyyə kartları
+
+### Harada tapılır
+
+- Telefonda: **Daha çox** → **Hədiyyə kartları**.
+- Kompüterdə: sol menyuda **Maliyyə** → **Hədiyyə kartları**.
+
+Hədiyyə kartını iki yerdən sata bilərsiniz.
+
+**1. Kassadan (tövsiyə olunur)** — ödəniş də eyni anda yazılır:
+
+<Steps>
+1. **Daha çox** → **Kassa** → **+** (**Yeni satış**).
+2. Yuxarıda **Hədiyyə kartı** növünü seçin.
+3. **Məbləğ (AZN)**, **Alıcının adı**, **Alıcının telefonu** yazın. **Alıcının e-poçtu (ixtiyari)** və **Mesaj** əlavə edə bilərsiniz.
+4. **Davam et** düyməsinə toxunun, ödəniş üsulunu seçin və satışı tamamlayın.
+</Steps>
+
+**2. Hədiyyə kartları ekranından** — **Hədiyyə kartı sat** bölməsində **Məbləğ (AZN)** və **E-poçt** yazıb **Kart ver** düyməsinə toxunun.
+
+<div class="bq-shots">
+  <Shot src={sellGift} alt="Yeni satış ekranında Hədiyyə kartı növü: məbləğ, alıcının adı, telefonu, e-poçtu və mesaj" caption="Kassadan hədiyyə kartı satışı." />
+  <Shot src={giftcards} alt="Hədiyyə kartları ekranı: Hədiyyə kartı sat və Kartı yoxla bölmələri" caption="Hədiyyə kartları: kart vermək və qalığı yoxlamaq." />
+</div>
+
+### Kartın qalığını yoxlamaq
+
+**Hədiyyə kartları** ekranında **Kartı yoxla** bölməsinə **Hədiyyə kartının kodu**nu yazın və **Qalığı yoxla** düyməsinə toxunun.
+
+### Hədiyyə kartı ilə ödəniş almaq
+
+Ödəniş zamanı (**Bitir və ödəniş al** və ya kassada) **Ödəniş üsulu** olaraq **Hədiyyə kartı** seçin və **Hədiyyə kartının kodu**nu yazın. Kod yazılmasa tətbiq xatırladır: **Hədiyyə kartının kodunu yazın.**
+
+## Paketlər (seans paketi)
+
+Paket — bir neçə seansın birlikdə, adətən endirimlə satılmasıdır. Məsələn, "Gel lak 5 seans".
+
+### Paket yaratmaq
+
+<Steps>
+1. **Daha çox** → **Xidmətlər** ekranını aşağı sürüşdürün və **Daha çox** bölməsində **Paketlər** seçin.
+2. Yuxarıdakı **+** (**Yeni paket**) düyməsinə toxunun.
+3. **Ad** yazın, paketin hansı xidmətə aid olduğunu seçin (və ya **Hamı**), **Seans sayı**, **Qiymət** və **Qüvvədə olma (gün)** yazın.
+4. **Yadda saxla** düyməsinə toxunun.
+</Steps>
+
+Siyahıdakı açar ilə paketi satışdan çıxara və ya yenidən aktiv edə bilərsiniz.
+
+### Paket satmaq
+
+<Steps>
+1. **Kassa** → **+** (**Yeni satış**) → yuxarıda **Paket**.
+2. **Müştəri** seçin — paket mütləq bir müştəriyə bağlanır.
+3. **Paket seçin** siyahısından paketi seçin, **Davam et** və ödənişi qəbul edin.
+</Steps>
+
+<Shot src={sellPkg} alt="Yeni satış ekranında Paket növü: müştəri seçimi və paketlər siyahısı" caption="Paket satışı: əvvəl müştəri, sonra paket." />
+
+Müştəri növbəti dəfə gələndə, kassada onu seçsəniz, **Müştərinin imkanları** bölməsində paketi görünür və seans paketdən silinir (**Ziyarət** sayğacı ilə). Müştərinin paketlərini onun kartında da görə bilərsiniz.
+
+## Üzvlüklər
+
+Üzvlük — müştərinin bir neçə aylıq ödədiyi plan (məsələn, ayda 4 seans).
+
+<Steps>
+1. **Daha çox** → **Marketinq** → **Üzvlüklər**.
+2. **Yeni üzvlük** düyməsinə toxunun.
+3. **Ad**, **Qiymət**, **Ay** (müddət) və **Seans sayı** yazın, sonra **Yadda saxla**.
+</Steps>
+
+<Aside type="note">
+Üzvlüyə müştəri öz tətbiqindən qoşulur; kassadan hələ qoşmaq mümkün deyil. Üzvlüyü olan müştərini kassada seçəndə üzvlük **Müştərinin imkanları** bölməsində görünür və ödənişdə istifadə olunur.
+</Aside>
+
+## Sadiqlik: bal, səviyyələr, möhür kartları
+
+### Harada tapılır
+
+- Telefonda: **Daha çox** → **Marketinq** → **Sadiqlik** (və ya birbaşa **Daha çox** → **Sadiqlik kartları**).
+- Kompüterdə: sol menyuda **Marketinq** → **Sadiqlik kartları**.
+
+<Shot src={loyalty} alt="Sadiqlik ekranı: Xal proqramı, Səviyyələr və Möhür kartları" caption="Sadiqlik: xal proqramı, səviyyələr və möhür kartları." />
+
+- **Xal proqramı** — **Pul vahidinə xal** (məsələn, hər 1 ₼ = 1 xal) və **Mükafat üçün ziyarət sayı** yazıb **Yadda saxla**. **Tez seçim** düymələri ilə rəqəmi bir toxunuşla seçə bilərsiniz.
+- **Səviyyələr** — müştəri xal yığdıqca yuxarı qalxır. **Yeni səviyyə** ilə **Səviyyənin adı** (məsələn, Gümüş), **Xaldan başlayaraq** və **Bonus xal %** yazın.
+- **Möhür kartları** — hər vizitə bir möhür, kart dolanda hədiyyə. **Yeni kart** ilə **Kartın adı**, **Hədiyyə üçün vizit sayı** və istəsəniz **Son tarix (ixtiyari)** yazın. Yeni kart bazadakı bütün müştərilərə dərhal verilir.
+
+Kassada müştərini seçəndə onun balı görünür. Balı ödənişdə xərcləmək olar: **Xərclənəcək bal (100 bal = 1 AZN)**.
+
+## Tez-tez verilən suallar
+
+### Hədiyyə kartının kodu harada görünür?
+**Kart ver** düyməsinə toxunanda kartın kodu və məbləği ekranda göstərilir — kodu müştəriyə verin. Qalığı istənilən vaxt **Kartı yoxla** bölməsində kodla yoxlaya bilərsiniz.
+
+### Müştəri paketin seanslarını bitirməyib, paketin vaxtı keçdi. Nə olur?
+Paketin müddəti **Qüvvədə olma (gün)** sahəsində yazdığınız gün sayı ilə müəyyən olunur. Müddəti uzun yazmaq üçün paketi yaradanda böyük rəqəm seçin.
+

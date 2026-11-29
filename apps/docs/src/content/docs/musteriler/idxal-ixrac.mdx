@@ -1,0 +1,65 @@
+---
+title: İdxal və ixrac
+description: Köhnə müştəri bazanızı CSV faylından booqi-yə köçürmək.
+sidebar:
+  order: 4
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import i1 from '../../../assets/screens/musteriler/idxal-1.webp';
+import i2 from '../../../assets/screens/musteriler/idxal-2.webp';
+import i3 from '../../../assets/screens/musteriler/idxal-3.webp';
+
+Əvvəllər müştəriləri Excel-də, Google Sheets-də və ya başqa proqramda saxlayırdınızsa, onları bir dəfəyə booqi-yə köçürə bilərsiniz. Bunun üçün siyahını CSV faylı kimi saxlayın.
+
+## Harada tapılır
+
+**Müştərilər** → sağ yuxarıdakı **CSV idxal** düyməsi (**+** işarəsinin solunda). Siyahı boşdursa, ortadakı **CSV idxal** düyməsi də görünür.
+
+## Faylı hazırlamaq
+
+Cədvəlinizdə birinci sətir başlıqlar olsun, sonrakı sətirlərdə hər müştəri ayrıca. Məsələn:
+
+| Ad | Telefon | E-poçt | Qeyd |
+|---|---|---|---|
+| Səbinə Əliyeva | +994500000001 | | Qısa saç |
+| Nigar Məmmədova | +994550000002 | | |
+
+Excel və ya Google Sheets-də faylı **CSV** formatında saxlayın. Vergül, nöqtəli vergül və ya tab ilə ayrılmış fayllar işləyir.
+
+## Addım-addım
+
+<Steps>
+1. **CSV idxal** pəncərəsini açın.
+2. **Fayl seç** ilə faylı seçin və ya **və ya CSV mətnini yapışdır** sahəsinə cədvəldən kopyaladığınız mətni yapışdırın.
+3. Düymədə neçə sətir tapıldığı yazılır (məsələn, **2 sətir**). Ona toxunun.
+4. **Sütunları uyğunlaşdır** — hər sahə (**Ad**, **Telefon**, **E-poçt**, **Qeyd**) üçün faylınızdakı uyğun sütunu seçin. Lazım olmayan sahə üçün **—** seçin. Proqram çox vaxt sütunları özü tapır.
+5. **Önizləmə** basın. Nəticə üç rəqəmlə göstərilir: **Yeni** (yeni müştərilər), **Birləşir** (bu adam artıq bazada var) və **Xəta** (məsələn, telefon formatı səhvdir).
+6. Hər şey qaydasındadırsa, **İdxal et** basın. Yalnız **Yeni** sətirlər əlavə olunur. Sonda **İdxal tamamlandı** yazılır.
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={i1} alt="CSV idxal: Fayl seç və ya mətni yapışdır" caption="1. Faylı seçin və ya mətni yapışdırın." />
+  <Shot src={i2} alt="Sütunları uyğunlaşdır" caption="2. Sütunları uyğunlaşdırın." />
+  <Shot src={i3} alt="Önizləmə: Yeni, Birləşir, Xəta" caption="3. Önizləmədə nəticəni yoxlayın və İdxal et." />
+</div>
+
+<Aside type="tip" title="Məsləhət">
+Telefon nömrələrini bir formatda yazın, məsələn +994500000001. Belə olanda proqram artıq bazada olan müştərini düzgün tanıyır və o, ikinci dəfə yaranmır.
+</Aside>
+
+<Aside type="note" title="İdxal yalnız əlavə edir">
+İdxal yalnız yeni müştəriləri əlavə edir. Artıq bazada olan müştərilər (**Birləşir**) olduğu kimi qalır — onların məlumatları dəyişmir və silinmir.
+</Aside>
+
+## İxrac
+
+Tətbiqdə müştəri siyahısını faylla ixrac etmək düyməsi yoxdur. Hesabat rəqəmlərini isə hesabatlar bölməsində **CSV göndər** ilə paylaşa bilərsiniz: [Hesabatlar və analitika](/kassa/hesabatlar/).
+
+## Tez-tez verilən suallar
+
+### "Fayl seçici bu cihazda yoxdur" yazılır.
+Cədvəldən sətirləri kopyalayın və **və ya CSV mətnini yapışdır** sahəsinə yapışdırın.
+
+### Xəta olan sətirlər nə olur?
+**Xəta** sayılan sətirlər idxal olunmur. Faylda onları düzəldib yenidən idxal edin — artıq əlavə olunmuş müştərilər ikinci dəfə yaranmayacaq.

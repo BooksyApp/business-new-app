@@ -1,0 +1,72 @@
+---
+title: Tətbiqi yükləmək
+description: booqi Business tətbiqini iPhone, Android telefona yükləmək və ya brauzerdə açmaq.
+sidebar:
+  order: 2
+---
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import login from '../../../assets/screens/baslangic/login.webp';
+import demo from '../../../assets/screens/baslangic/demo.webp';
+
+booqi Business telefonda (iPhone və Android) və kompüterdə brauzer vasitəsilə işləyir. Hamısında eyni hesabla daxil olursunuz, məlumatlar avtomatik eyniləşir.
+
+## Yükləmə
+
+<Tabs>
+  <TabItem label="iPhone">
+    <Steps>
+    1. **App Store**-u açın.
+    2. Axtarışa **booqi Business** yazın.
+    3. **Yüklə** düyməsini basın və tətbiqi açın.
+    </Steps>
+  </TabItem>
+  <TabItem label="Android">
+    <Steps>
+    1. **Google Play**-i açın.
+    2. Axtarışa **booqi Business** yazın.
+    3. **Quraşdır** düyməsini basın və tətbiqi açın.
+    </Steps>
+  </TabItem>
+  <TabItem label="Kompüter (veb)">
+    <Steps>
+    1. Brauzerdə (Chrome, Safari, Edge) bu ünvanı açın: [new-business.getbooqi.tech](https://new-business.getbooqi.tech)
+    2. E-poçt (və ya telefon) və şifrənizlə daxil olun.
+    3. Rahatlıq üçün səhifəni brauzerin əlfəcinlərinə əlavə edin.
+    </Steps>
+  </TabItem>
+</Tabs>
+
+<Aside type="caution">
+Müştərilərin istifadə etdiyi **booqi** tətbiqi ilə qarışdırmayın. Salon üçün tətbiqin adı **booqi Business**-dir — giriş ekranında **BİZNES ÜÇÜN** yazısını görəcəksiniz.
+</Aside>
+
+## Giriş ekranı
+
+<Shot src={login} alt="booqi Business giriş ekranı" caption="Giriş ekranı: daxil olmaq, demo, qeydiyyat və dəvət" marks={[{ n: 1, x: 50, y: 53 }, { n: 2, x: 50, y: 60 }, { n: 3, x: 63, y: 72 }, { n: 4, x: 50, y: 77 }]} />
+
+1. **Daxil ol** — hesabınız varsa, e-poçt (və ya telefon) və şifrə ilə.
+2. **Demo-ya bax** — nümunə salonla tətbiqi sınamaq.
+3. **Qeydiyyat** — yeni salon açmaq. Ətraflı: [Qeydiyyat və salonu açmaq](/baslangic/qeydiyyat/).
+4. **Salondan dəvətin var?** — salon sahibi sizi komandaya dəvət edibsə.
+
+Ekranın aşağısında dili seçə bilərsiniz: **AZ**, **EN**, **RU**.
+
+## Demo rejimi
+
+**Demo-ya bax** basanda nümunə salon açılır: ustalar, rezervlər, story-lər, rəylər, kassa. Hər şeyə toxuna bilərsiniz, amma heç nə yadda saxlanmır.
+
+<Shot src={demo} alt="Demo rejimi pəncərəsi" caption="Demo: tətbiqi nümunə salonla gəzin" />
+
+Demodan çıxmaq üçün: **Daha çox** → **Demodan çıx**.
+
+## Tez-tez verilən suallar
+
+### Telefonda və kompüterdə eyni vaxtda işləmək olar?
+Bəli. Eyni hesabla bir neçə cihazdan daxil ola bilərsiniz, rezervlər hamısında görünür.
+
+### Şifrəmi unutmuşam, nə edim?
+Giriş ekranında **Şifrəni unutdun?** basın, e-poçtunuzu yazın və **Kod göndər** basın. E-poçtunuza gələn kodu və yeni şifrəni yazıb **Şifrəni dəyiş** basın. Kod gəlməyibsə, spam qovluğuna baxın və ya **Yeni kod göndər** basın.
+
+### Daxil olanda “Bu hesab salon sahibi və ya komanda hesabı deyil” yazılır
+Bu, müştəri hesabıdır. Salon üçün ayrıca hesab lazımdır — [qeydiyyatdan keçin](/baslangic/qeydiyyat/) və ya salon sahibindən sizi komandaya dəvət etməsini istəyin.

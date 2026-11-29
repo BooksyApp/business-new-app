@@ -1,0 +1,51 @@
+---
+title: Seqmentlər
+description: Müştəriləri qruplara bölmək (Yeni, Daimi, Qayıtmır və s.), axtarmaq və sıralamaq.
+sidebar:
+  order: 5
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import list from '../../../assets/screens/musteriler/siyahi.webp';
+
+Seqment — müştərilərin hazır qrupudur. Proqram onları vizitlərə görə özü bölür. Belə ki, məsələn, çoxdan gəlməyən müştəriləri bir toxunuşla tapıb onlara zəng edə bilərsiniz.
+
+## Harada tapılır
+
+**Müştərilər** ekranında axtarış sahəsinin altındakı düymələr. Hər düymənin yanında həmin qrupda neçə müştəri olduğu yazılır.
+
+<Shot src={list} alt="Müştərilər ekranında seqment düymələri və sıralama" caption="Seqment düymələri: Hamısı, Yeni, Daimi, Qayıtmır. Altında Sırala." marks={[{ n: 1, x: 50, y: 16.4 }, { n: 2, x: 6, y: 21.2 }]} />
+
+## Qruplar
+
+| Düymə | Kim düşür |
+|---|---|
+| **Hamısı** | bütün müştərilər |
+| **Yeni** | hələ 1 vizitdən çox olmayanlar |
+| **Daimi** | 3 və daha çox vizit edənlər |
+| **Qayıtmır** | son vizitindən 60 gün və daha çox keçənlər |
+| **Əvvəl ləğv edənlər** | əvvəllər rezervi ləğv etmiş müştərilər |
+| **Dəvət olunanlar** | dəvət göndərdiyiniz, amma hələ qeydiyyatdan keçməyənlər |
+
+**Əvvəl ləğv edənlər** və **Dəvət olunanlar** düymələri yalnız bu qrupda kimsə olanda görünür.
+
+## Axtarış və sıralama
+
+<Steps>
+1. Yuxarıdakı **Ad və ya telefon** sahəsinə ad, telefon və ya e-poçtun bir hissəsini yazın.
+2. Lazım olan seqmentə toxunun — axtarış həmin qrupun içində işləyir.
+3. **Sırala** yazısına toxunub sıranı seçin: **Ad**, **Son ziyarət**, **Ziyarət** (vizit sayı) və ya **Xərc**.
+4. Heç nə tapılmasa, **Axtarışı və filtrləri təmizlə** basın.
+</Steps>
+
+<Aside type="tip" title="Məsləhət">
+Ayda bir dəfə **Qayıtmır** qrupuna baxın və bu müştərilərə zəng edin və ya yazın — köhnə müştərini qaytarmaq yenisini tapmaqdan asandır. Kampaniyalar haqqında: [Kampaniyalar](/marketinq/kampaniyalar/).
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Müştərini qrupa əl ilə əlavə edə bilərəmmi?
+Xeyr, qruplar vizitlərə görə avtomatik yaranır və yenilənir.
+
+### VIP müştərilər harada görünür?
+VIP müştərilərin adının yanında **VIP** nişanı görünür. Bax: [Qeydlər və etiketlər](/musteriler/qeydler-etiketler/).

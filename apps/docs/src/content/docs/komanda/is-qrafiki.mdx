@@ -1,0 +1,79 @@
+---
+title: İş qrafiki və növbələr
+description: Ustanın həftəlik iş cədvəlini qurmaq və Həftəlik növbə cədvəlində konkret günlərin növbələrini dəyişmək.
+sidebar:
+  order: 3
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import staffSchedule from '../../../assets/screens/komanda/staff-schedule.webp';
+import rota from '../../../assets/screens/komanda/rota.webp';
+import rotaShift from '../../../assets/screens/komanda/rota-shift.webp';
+
+Müştəri yalnız ustanın işlədiyi saatlara yazıla bilər. Ona görə hər ustanın iş qrafikini düzgün qurmaq vacibdir. booqi-də bunun iki yolu var:
+
+- **Həftəlik cədvəl** — ustanın adi həftəsi (hər həftə təkrarlanır);
+- **Həftəlik növbə cədvəli** — konkret həftənin növbələrini bütün komanda üçün bir ekranda görmək və dəyişmək.
+
+## Ustanın həftəlik cədvəli
+
+**Harada:** **Daha çox** → **Komanda** → ustanın kartı → **Həftəlik cədvəl** (kompüterdə **Komanda** → **Komanda** → usta).
+
+<Shot src={staffSchedule} alt="Ustanın kartında Rol, Xidmətlər və Həftəlik cədvəl bölmələri, kopyalama düymələri" caption="Həftəlik cədvəl: hər gün üçün açar, yuxarıda isə kopyalama düymələri." />
+
+<Steps>
+
+1. Ustanın kartını açın və **Həftəlik cədvəl** bölməsinə sürüşdürün.
+
+2. İşlədiyi günün açarını yandırın. Bağlı gün “İstirahət günü” kimi görünür.
+
+3. Açıq günün **Açılır** və **Bağlanır** saatlarını yazın (məs. 10:00 və 19:00).
+
+4. Bütün günləri bir-bir yazmamaq üçün bazar ertəsini qurun və kopyalayın:
+   - **Bazar ertəsini bütün günlərə**
+   - **Bazar ertəsini iş günlərinə**
+   - **Bazar ertəsini həftə sonuna**
+
+5. **Yadda saxla** toxunun.
+
+</Steps>
+
+## Həftəlik növbə cədvəli
+
+**Harada:** **Daha çox** → **Həftəlik növbə cədvəli** (kompüterdə **Komanda** → **Həftəlik növbə cədvəli**).
+
+Burada bütün ustaların həftəsi bir cədvəldə görünür: hər xanada həmin günün iş saatları, ustanın adının altında isə həftəlik cəmi saat. Rənglər: **İşləyir**, **İstirahət**, **Məzuniyyət**.
+
+<div class="bq-shots">
+  <Shot src={rota} alt="Həftəlik növbə cədvəli: həftə seçimi, ustalar və hər günün saatları, Həftəni kopyala düyməsi" caption="Həftəlik növbə cədvəli. Oxlarla həftəni dəyişin, Həftəni kopyala (1) keçən həftəni bu həftəyə köçürür." marks={[{ n: 1, x: 80, y: 22 }]} />
+  <Shot src={rotaShift} alt="Bir günün növbəsini dəyişmə pəncərəsi: açılış, bağlanış, təkrarlama, İstirahət günü və Yadda saxla" caption="Bir xanaya toxunanda həmin günün növbəsi açılır." />
+</div>
+
+<Steps>
+
+1. Oxlarla lazım olan həftəyə keçin. Bu həftəyə qayıtmaq üçün **Bu həftə** toxunun.
+
+2. Ustanın lazım olan günündəki xanaya toxunun.
+
+3. **Açıq** və **Bağlı** saatlarını yazın.
+
+4. Eyni növbə sonrakı həftələrdə də olsun istəyirsinizsə, **Növbəti həftələrdə də təkrarla** altında **2 həftə**, **4 həftə** və ya **8 həftə** seçin (yoxsa **Təkrarlanmır**).
+
+5. **Yadda saxla** toxunun. Həmin gün usta işləmirsə, **İstirahət günü** toxunun.
+
+</Steps>
+
+<Aside type="tip" title="Məsləhət">
+Növbələr hər həftə eynidirsə, yeni həftəyə keçib **Həftəni kopyala** toxunun — keçən həftənin bütün növbələri bir anda köçürülür.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Salonun iş saatı ilə ustanın qrafiki fərqlidir?
+Bəli. Salonun ümumi iş saatları ayrıca qurulur ([İş saatları və bayram günləri](/salon/is-saatlari/)), ustanın qrafiki isə onun özünün işlədiyi saatlardır.
+
+### Usta bir günlüyə gec gələcək, nə edim?
+**Həftəlik növbə cədvəli**ndə həmin günün xanasını açın və saatı yalnız o gün üçün dəyişin (**Təkrarlanmır**).
+
+### Usta məzuniyyətə çıxır.
+Bunu [İstirahət sorğuları](/komanda/istirahet/) səhifəsindəki kimi ustanın kartından **İstirahət** ilə qeyd edin.

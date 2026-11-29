@@ -1,0 +1,108 @@
+---
+title: Satış (kassa)
+description: Rezervi bitirib ödəniş almaq, kassadan yeni satış etmək, endirim, çay pulu, nağd qalıq və qəbz.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import list from '../../../assets/screens/kassa/sales-list.webp';
+import cart from '../../../assets/screens/kassa/cart.webp';
+import pay1 from '../../../assets/screens/kassa/checkout-1.webp';
+import pay2 from '../../../assets/screens/kassa/checkout-2.webp';
+import bookingPay from '../../../assets/screens/kassa/booking-checkout.webp';
+import detail from '../../../assets/screens/kassa/sale-detail.webp';
+
+Kassa salonda alınan bütün ödənişləri bir yerdə saxlayır. Ödənişi iki yolla qeyd edə bilərsiniz: rezervi bitirəndə (**Bitir və ödəniş al**) və ya kassadan birbaşa **Yeni satış** edərək — məsələn, yazılmadan gələn müştəri və ya məhsul satışı üçün.
+
+<Aside type="note">
+booqi-də ödəniş salonda alınır: **Nağd**, **Kart** (salonun öz kart terminalı), **Bölünmüş** və ya **Hədiyyə kartı**. Tətbiq sadəcə ödənişi qeyd edir — müştərinin kartından onlayn pul çəkilmir.
+</Aside>
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → **Kassa**. Burada **Kassa və satışlar** siyahısı açılır.
+- Kompüterdə: sol menyuda **Satış və kassa**.
+
+## Rezervi bitirib ödəniş almaq
+
+Müştəri xidməti aldıqdan sonra ödənişi elə rezervin içindən qeyd etmək ən rahat yoldur.
+
+<Steps>
+1. Rezervi açın (**Bu gün** ekranında **Növbəti müştəri** kartından və ya **Təqvim**dən).
+2. **Bitir və ödəniş al** düyməsinə toxunun.
+3. Lazım olsa, **Əlavələr** bölməsindən əlavə məhsul və ya xidmət seçin, ya da **Ad** və **Qiymət** yazaraq özünüz əlavə edin.
+4. Varsa **Endirim** yazın və **Çay pulu** seçin (**Yox**, **5%**, **10%**, **15%** və ya **Başqa məbləğ**).
+5. **Ödəniş üsulu** seçin: **Nağd**, **Kart**, **Bölünmüş** və ya **Hədiyyə kartı**.
+6. **Təsdiqlə** düyməsinə toxunun. Rezerv bitmiş sayılır, ödəniş kassaya düşür.
+</Steps>
+
+<Shot src={bookingPay} alt="Rezervin içində Bitir və ödəniş al pəncərəsi: əlavələr, endirim, çay pulu və Təsdiqlə düyməsi" caption="Rezervdən ödəniş: əlavələr, endirim, çay pulu və ödəniş üsulu bir pəncərədə." marks={[{ n: 1, x: 50, y: 47 }, { n: 2, x: 50, y: 76 }, { n: 3, x: 50, y: 93 }]} />
+
+## Kassadan yeni satış etmək
+
+<Steps>
+1. **Kassa və satışlar** ekranında yuxarı sağdakı **+** (**Yeni satış**) düyməsinə toxunun.
+2. Yuxarıda satış növünü seçin: **Xidmət / məhsul**, **Paket**, **Üzvlük** və ya **Hədiyyə kartı**. Adi satış üçün **Xidmət / məhsul** qalır.
+3. **Xidmətlər** və ya **Məhsullar** siyahısından lazım olanın yanındakı **+** düyməsinə toxunun. Sayı **−** / **+** ilə dəyişə bilərsiniz. **Son satılanlar** tez seçim üçündür.
+4. Aşağıdakı **Davam et** düyməsinə toxunun — orada neçə mövqe seçdiyiniz və cəmi görünür.
+5. Kassa ekranında yuxarıdakı kartdan müştərini seçin (məcburi deyil — seçməsəniz satış **Gələn müştəri** adı ilə yazılır) və **Mütəxəssis**i seçin.
+6. Lazım olsa **Çay pulu**, **Endirim** (**Məbləğ** və ya **Faiz**) və **Promokod** əlavə edin.
+7. **Ödəniş üsulu** seçin və **Ödənişi qəbul et** düyməsinə toxunun. Ekranda **Satış yazıldı** görünür.
+</Steps>
+
+<div class="bq-shots">
+  <Shot src={cart} alt="Yeni satış: xidmətlər siyahısı, seçilmiş iki xidmət və Davam et düyməsi" caption="1. Xidmətləri + ilə seçin, sonra Davam et." marks={[{ n: 1, x: 50, y: 17 }, { n: 2, x: 84, y: 49 }, { n: 3, x: 50, y: 94 }]} />
+  <Shot src={pay1} alt="Kassa ekranı: müştəri, mövqelər, çay pulu, endirim və promokod" caption="2. Müştəri, çay pulu, endirim və promokod." marks={[{ n: 1, x: 50, y: 19 }, { n: 2, x: 50, y: 57 }, { n: 3, x: 50, y: 82 }]} />
+  <Shot src={pay2} alt="Ödəniş üsulu: Nağd, Kart, Bölünmüş, Hədiyyə kartı və alınan nağd pul sahəsi" caption="3. Ödəniş üsulu və alınan nağd pul." marks={[{ n: 1, x: 50, y: 37 }, { n: 2, x: 50, y: 62 }]} />
+</div>
+
+<Aside type="tip" title="Müştərini seçin">
+Satışda müştəri seçsəniz, ekranda onun imkanları görünür: yığdığı **Bal**, aktiv **Üzvlük**, **Paket** seansları və hədiyyə kartları. Bunlarla ödənişin bir hissəsini örtmək olar. Müştəri seçilməyibsə, belə yazılır: **Bal, üzvlük və ya paketdən istifadə üçün müştəri seçin.**
+</Aside>
+
+## Endirim və promokod
+
+- **Endirim** bölməsində **Məbləğ** (məsələn 5 ₼) və ya **Faiz** (məsələn 10%) seçib rəqəm yazın.
+- Müştərinin promo kodu varsa, **Promokod** sahəsinə yazıb **Tətbiq et** düyməsinə toxunun. Kod keçərlidirsə, endirim cəmdən çıxılır; keçərli deyilsə, **Bu promokod bu hesab üçün keçərli deyil** yazılır. Kodları necə yaratmaq olar — [Promo kodlar](/marketinq/promo-kodlar/).
+
+## Nağd ödəniş və qaytarılan pul
+
+**Nağd** seçəndə aşağıda hazır məbləğ düymələri (məsələn 65 ₼, 70 ₼, 100 ₼) və **Alınan nağd pul** sahəsi çıxır. Müştərinin verdiyi pulu yazın — tətbiq **Qaytarılacaq pul** məbləğini özü hesablayır. Verilən pul azdırsa, **Alınan nağd pul ödəniləcək məbləğdən azdır** xəbərdarlığı görünür.
+
+## Bölünmüş ödəniş
+
+Müştəri hissə-hissə ödəyirsə (məsələn, bir hissəsi nağd, qalanı kartla):
+
+- **Bölünmüş** düyməsi nağd + kart üçündür: karta düşən məbləği yazın, qalanı nağd sayılır.
+- **Bölünmüş ödəniş** açarını yandırsanız, bir neçə ödəniş sətri əlavə edə bilərsiniz (**Ödəniş əlavə et**). Ekranda **Qalıq** göstərilir; ödənişlərin cəmi yekuna bərabər olmalıdır.
+
+## Satışlar siyahısı və qəbz
+
+<Shot src={list} alt="Kassa və satışlar ekranı: dövr seçimi, axtarış, filtrlər və günün satışları" caption="Kassa və satışlar: gün, 7 gün və ya 30 gün; ödəniş, usta və status üzrə filtrlər." marks={[{ n: 1, x: 22, y: 18 }, { n: 2, x: 50, y: 30 }, { n: 3, x: 92, y: 5 }]} />
+
+- Yuxarıda dövr seçin: **Gün**, **7 gün**, **30 gün**. **Gün** rejimində oxlarla əvvəlki və növbəti günə keçə bilərsiniz.
+- Axtarış: **Müştəri, usta və ya satış №**.
+- Filtrlər: **Ödəniş** (Nağd, Kart və s.), **Usta** və **Status** (**Ödənilib**, **Ləğv edilib**, **Qaytarılıb**).
+
+Satışa toxunanda çek açılır: mövqelər, **Çay pulu**, **Cəmi**, **Ödəniş** və **Status**.
+
+<Shot src={detail} alt="Satışın çeki: Qəbzi paylaş, Qaimə kəs, Geri qaytarma və Satışı ləğv et düymələri" caption="Satışın çeki və əməliyyatlar." marks={[{ n: 1, x: 50, y: 79 }, { n: 2, x: 50, y: 86 }]} />
+
+- **Qəbzi paylaş** — qəbzi mətn kimi WhatsApp, e-poçt və ya başqa tətbiqlə müştəriyə göndərin.
+- **Qaimə kəs** — şirkət müştəriləri üçün. **Alıcının adı**, **Alıcının VÖEN-i**, **Alıcının e-poçtu** və **Alıcının ünvanı** yazıb **Kəs** düyməsinə toxunun. Kəsilmiş qaimələr [Maliyyə](/kassa/maliyye/) → **Qaimələr** tabında görünür.
+- **Geri qaytarma** və **Satışı ləğv et** — bax: [Satışı ləğv etmək və geri qaytarma](/kassa/legv-qaytarma/).
+
+## Tez-tez verilən suallar
+
+### Müştərisiz satış etmək olar?
+Bəli. Müştəri seçmək məcburi deyil; belə satış siyahıda **Yazılmadan gələn** kimi görünür. Amma bal, üzvlük və paketdən istifadə üçün müştəri seçilməlidir.
+
+### "Kart" seçəndə müştərinin kartından pul çəkilir?
+Xeyr. **Kart** sadəcə müştərinin salonun öz kart terminalında ödədiyini qeyd edir. booqi-də onlayn kart ödənişi hələ aktiv deyil.
+
+### Çay pulu harada görünür?
+Çay pulu satışın çekində ayrıca sətir kimi yazılır, cəmi isə [Maliyyə](/kassa/maliyye/) → **Çay pulu** tabında ustalara görə toplanır.
+
+### Səhv satış etdim, nə edim?
+Satışı açıb **Satışı ləğv et** seçin. Ətraflı: [Satışı ləğv etmək və geri qaytarma](/kassa/legv-qaytarma/).

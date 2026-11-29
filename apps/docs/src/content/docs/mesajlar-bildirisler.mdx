@@ -1,0 +1,95 @@
+---
+title: Mesajlar və bildirişlər
+description: Müştəri mesajlarına cavab vermək, bildirişlər siyahısı, push bildirişləri və müştərilərə gedən e-poçt / xatırlatmaları ayarlamaq.
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../components/Shot.astro';
+import today from '../../assets/screens/baslangic/bu-gun.webp';
+import msgs from '../../assets/screens/mesajlar/mesajlar.webp';
+import notif from '../../assets/screens/mesajlar/bildirisler.webp';
+import set1 from '../../assets/screens/ayarlar/bildiris-ayarlari.webp';
+import set2 from '../../assets/screens/ayarlar/bildiris-ayarlari-2.webp';
+
+Yeni rezerv, ləğv, rəy və müştəri mesajları barədə tətbiq sizə dərhal xəbər verir. Bu səhifədə həm sizə gələn bildirişləri, həm də müştərilərə gedən e-poçt və xatırlatmaları necə ayarlamağı öyrənəcəksiniz.
+
+## Harada tapılır
+
+**Bu gün** ekranının yuxarısında iki ikon var: zəng — **Bildirişlər**, söhbət — **Mesajlar**. Oxunmamışların sayı ikonun üstündə görünür. Kompüterdə də eyni ikonlar yuxarı sağdadır.
+
+<Shot src={today} alt="Bu gün ekranında Bildirişlər və Mesajlar ikonları" caption="Yuxarıda: Bildirişlər və Mesajlar" marks={[{ n: 1, x: 65, y: 4 }, { n: 2, x: 78, y: 4 }]} />
+
+## Mesajlar
+
+Müştərilər **booqi** tətbiqində salonunuza yaza bilər. Bu söhbətlər **Mesajlar** bölməsində görünür.
+
+<Steps>
+1. **Mesajlar** ikonuna toxunun.
+2. Söhbəti seçin — oxunmamış mesajlar sayla qeyd olunur.
+3. Aşağıda **Cavab yazın** sahəsinə mətni yazın və **Göndər** basın.
+</Steps>
+
+<Shot src={msgs} alt="Mesajlar: müştəri söhbətlərinin siyahısı" caption="Müştərilərlə söhbətlər" />
+
+<Aside type="note">
+Söhbəti müştəri başladır. Mesaj yoxdursa, “Hələ mesaj yoxdur” yazılır.
+</Aside>
+
+## Bildirişlər siyahısı
+
+**Bildirişlər** ekranında son hadisələr toplanır: yeni rezervlər, ləğvlər, rəylər, anbar xəbərdarlıqları. Yuxarıdakı filtrlər: **Hamısı**, **Rezervlər**, **Rəylər**, **Anbar**.
+
+Bildirişdən birbaşa iş görə bilərsiniz:
+- Təsdiq gözləyən rezerv — **Təsdiqlə** və ya **Rədd et**.
+- Yeni rəy — **Cavab yaz**.
+- Anbarda az qalan məhsul — **Sifariş qeyd et**.
+
+Gözləmə siyahısına yazılan müştərilər də burada görünür — bax: [Gözləmə siyahısı](/teqvim/gozleme-siyahisi/). Hamısını oxunmuş etmək üçün yuxarıdakı **Hamısı oxundu** işarəsinə toxunun.
+
+<Shot src={notif} alt="Bildirişlər ekranı: təsdiq gözləyən rezervlər, anbar, rəylər" caption="Bildirişlər: filtrlər və tez cavab düymələri" />
+
+## Bildiriş ayarları
+
+Nəyin və harada sizə çatacağını, müştərilərə hansı mesajların gedəcəyini burada seçirsiniz.
+
+**Harada tapılır:** **Daha çox** → yuxarı sağda dişli çarx (**Parametrlər**) → **Bildirişlər**.
+
+<div class="bq-shots">
+  <Shot src={set1} alt="Bildiriş ayarları: push, mənə gələn xəbərdarlıqlar" caption="Mənə gələn xəbərdarlıqlar" />
+  <Shot src={set2} alt="Bildiriş ayarları: müştərilərə gedən e-poçtlar" caption="Müştərilərə gedən mesajlar" />
+</div>
+
+### Sizə gələn xəbərdarlıqlar
+
+<Steps>
+1. **Bu telefonda push bildirişlər** düyməsini açın. Telefon icazə istəyəcək — **İcazə ver** basın.
+2. **Mənə gələn xəbərdarlıqlar** hissəsində yuxarıdan kanalı seçin: **Push**, **Tətbiqdə** və ya **E-poçt**.
+3. Hər kanal üçün lazım olan hadisələri açın: **Rezervlər** (yeni rezerv, ləğv, köçürmə, müştəri gecikir, gəlmədi), **Müştərilər və rəylər**, **Ödəniş və anbar**.
+4. Gecə narahat edilmək istəmirsinizsə, **Sakit saatlar (push yoxdur)** üçün **Başlanğıc (SS:DD)** və **Son (SS:DD)** yazın.
+5. Yalnız bəzi ustaların rezervləri sizi maraqlandırırsa, **Yalnız bu mütəxəssislərin rezervləri** hissəsində onları seçin.
+6. **Anbar xəbərdarlığı** üçün say yazın — məhsul bu saya düşəndə xəbər alacaqsınız.
+7. **Yadda saxla** basın.
+</Steps>
+
+### Müştərilərə gedən mesajlar
+
+**Müştərilərə gedən mesajlar** hissəsində:
+- **E-poçt bildirişləri**: **Rezerv təsdiqi e-poçtu**, **Xatırlatma e-poçtu**, **Ləğv e-poçtu**, **Vaxt dəyişikliyi e-poçtu**, **Gözləmə siyahısı e-poçtu**, **Rəy xahişi e-poçtu** — hər birini aça və ya bağlaya bilərsiniz.
+- **Xatırlatma neçə saat əvvəl** göndərilsin.
+- **Göndərən adı** və **Cavab e-poçtu** — müştəri e-poçta cavab yazanda sizə çatsın.
+- **Kanallar**: **SMS xatırlatmaları**, **Push bildirişlər**, **WhatsApp xatırlatmaları**. Planınızda olmayan kanal üçün “Bu planda mövcud deyil” yazılır.
+
+Sonda **Yadda saxla** basın.
+
+<Aside type="tip" title="E-poçta öz mətninizi əlavə edin">
+**Parametrlər** → **Mesaj mətnləri** bölməsində müştəriyə gedən hər e-poçta bir əlavə abzas yaza bilərsiniz (məsələn, park yeri haqqında). Rezerv məlumatları e-poçtda özü görünür, onları yazmağa ehtiyac yoxdur.
+</Aside>
+
+## Tez-tez verilən suallar
+
+### Telefonuma bildiriş gəlmir
+1. **Parametrlər** → **Bildirişlər**-də **Bu telefonda push bildirişlər** açıq olsun. “Telefon parametrlərində söndürülüb” yazılırsa, **Ayarları aç** basıb telefonun ayarlarında booqi Business üçün bildirişlərə icazə verin.
+2. **Sakit saatlar**-ın indiki vaxta düşmədiyini yoxlayın.
+3. E-poçt bildirişləri gəlmirsə, spam qovluğuna baxın.
+
+### Müştəriyə xatırlatma gedir?
+Bəli, **Xatırlatma e-poçtu** açıqdırsa. Neçə saat əvvəl gedəcəyini **Xatırlatma neçə saat əvvəl** sahəsində seçirsiniz.

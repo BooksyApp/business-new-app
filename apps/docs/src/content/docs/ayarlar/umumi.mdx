@@ -1,0 +1,89 @@
+---
+title: Dil, görünüş və hesab
+description: Tətbiqin dilini və görünüşünü (açıq / tünd) dəyişmək, şifrəni yeniləmək, salonlar arasında keçid və hesabdan çıxış.
+sidebar:
+  order: 1
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import more from '../../../assets/screens/baslangic/daha-cox.webp';
+import params from '../../../assets/screens/ayarlar/parametrler.webp';
+import theme from '../../../assets/screens/ayarlar/gorunus.webp';
+import lang from '../../../assets/screens/ayarlar/dil.webp';
+import pw from '../../../assets/screens/ayarlar/sifre.webp';
+
+Tətbiqin ümumi ayarları bir yerdədir: **Parametrlər**. Burada dili, görünüşü, bildirişləri, şifrəni və hesabınızı idarə edirsiniz.
+
+## Harada tapılır
+
+- Telefonda: **Daha çox** → yuxarı sağda dişli çarx ikonu (**Parametrlər**).
+- Kompüterdə: sol menyuda **Ayarlar** → **Parametrlər**.
+
+<div class="bq-shots">
+  <Shot src={more} alt="Daha çox ekranında Parametrlər ikonu" caption="Dişli çarx — Parametrlər" marks={[{ n: 1, x: 90, y: 4 }]} />
+  <Shot src={params} alt="Parametrlər ekranı: Salon, Tətbiq, Hesab" caption="Parametrlər: Salon, Tətbiq və Hesab" />
+</div>
+
+**Parametrlər** üç hissədən ibarətdir:
+
+| Hissə | Nə var |
+|---|---|
+| **Salon** | **Salon məlumatları** ([Salon profili](/salon/profil/)), **İş saatları** ([bax](/salon/is-saatlari/)), **Mesaj mətnləri**, **Abunəlik** |
+| **Tətbiq** | **Bildirişlər** ([bax](/mesajlar-bildirisler/)), **Dil**, **Görünüş**, **Kömək** |
+| **Hesab** | **Şifrəni dəyiş**, **Hesabımı bağla**, **Çıxış** |
+
+## Dili dəyişmək
+
+Tətbiq üç dildə işləyir: **Azərbaycanca**, **English**, **Русский**.
+
+<Steps>
+1. **Daha çox** ekranında **Dil** sətirinə toxunun (və ya **Parametrlər** → **Dil**).
+2. Dili seçin. Tətbiq dərhal yeni dildə açılır.
+</Steps>
+
+<Shot src={lang} alt="Dil seçimi pəncərəsi" caption="Dil seçimi" />
+
+Daxil olmamışdan əvvəl də dili giriş ekranının aşağısında (**AZ**, **EN**, **RU**) seçə bilərsiniz.
+
+## Görünüş: açıq və ya tünd
+
+<Steps>
+1. **Parametrlər** → **Görünüş**.
+2. Seçin: **Sistem** (telefonunuzun ayarına uyğun), **Açıq** və ya **Tünd**.
+</Steps>
+
+<Shot src={theme} alt="Görünüş seçimi: Sistem, Açıq, Tünd" caption="Görünüş seçimi" />
+
+## Şifrəni dəyişmək
+
+<Steps>
+1. **Parametrlər** → **Şifrəni dəyiş**.
+2. **Hazırkı şifrə**-ni yazın.
+3. **Yeni şifrə**-ni yazın (ən azı 8 simvol).
+4. **Yadda saxla** basın.
+</Steps>
+
+<Shot src={pw} alt="Şifrəni dəyiş pəncərəsi" caption="Şifrəni dəyişmək" />
+
+<Aside type="note">
+Şifrə dəyişəndən sonra digər cihazlardan avtomatik çıxış edilir. Onlarda yeni şifrə ilə yenidən daxil olun.
+</Aside>
+
+## Abunəlik
+
+**Parametrlər** → **Abunəlik** bölməsində planınızı, statusunu və yenilənmə (və ya sınaq müddətinin bitmə) tarixini görürsünüz.
+
+## Salonlar arasında keçid
+
+Bir neçə salonunuz varsa: **Daha çox** → **Salonu dəyiş** və lazım olan salonu seçin. Buradan **Yeni salon** da əlavə edə bilərsiniz.
+
+## Hesabdan çıxmaq
+
+**Parametrlər** → **Çıxış** (və ya **Daha çox** ekranının aşağısında **Çıxış**). Təsdiq üçün “booqi biznesdən çıxılsın?” soruşulur.
+
+Hesabı birdəfəlik silmək istəyirsinizsə, bax: [Hesabı silmək](/ayarlar/hesabi-silmek/).
+
+## Tez-tez verilən suallar
+
+### Tətbiqin hansı versiyasından istifadə edirəm?
+**Parametrlər** ekranının ən aşağısında və **Daha çox** ekranının sonunda **Versiya** yazılır. Dəstəyə yazanda bunu qeyd etmək faydalıdır.

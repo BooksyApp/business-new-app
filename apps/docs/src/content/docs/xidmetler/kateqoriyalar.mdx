@@ -1,0 +1,57 @@
+---
+title: Kateqoriyalar
+description: Xidmətləri qruplara bölmək — kateqoriya yaratmaq, adını dəyişmək, gizlətmək və silmək.
+sidebar:
+  order: 2
+---
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import listMore from '../../../assets/screens/xidmetler/list-more.webp';
+import categories from '../../../assets/screens/xidmetler/categories.webp';
+
+Kateqoriyalar xidmətləri qruplara bölür (Saç, Dırnaq, Kirpik və s.). Müştəri sizin salonu açanda xidmətləri bu qruplarla görür, siz isə siyahını kateqoriyaya görə tez süzürsünüz.
+
+## Harada tapılır
+
+- **Telefonda:** **Daha çox** → **Xidmətlər** → siyahının ən aşağısında **Daha çox** altında **Kateqoriyalar**.
+- **Kompüterdə:** **Ayarlar** → **Xidmətlər** → siyahının aşağısında **Kateqoriyalar**.
+
+<div class="bq-shots">
+  <Shot src={listMore} alt="Xidmətlər siyahısının aşağısında Daha çox bölməsi: Combo xidmətlər, Kateqoriyalar, Paketlər, Əlavələr, Arxivlənib" caption="Xidmətlər siyahısının aşağısı: Kateqoriyalar, Paketlər, Əlavələr və Arxiv buradadır." marks={[{ n: 1, x: 6, y: 75.8 }]} />
+  <Shot src={categories} alt="Kateqoriyalar ekranı: yeni kateqoriya forması və kateqoriyaların siyahısı" caption="Kateqoriyalar ekranı. Göz ikonu gizlədir/göstərir, səbət boş kateqoriyanı silir." />
+</div>
+
+## Yeni kateqoriya yaratmaq
+
+<Steps>
+
+1. **Kateqoriyalar** ekranını açın.
+
+2. **Yeni kateqoriya** xanasına ad yazın. İstəsəniz **Təsvir (istəyə görə)** xanasını da doldurun.
+
+3. **Yadda saxla** toxunun. Kateqoriya siyahıya əlavə olunur.
+
+</Steps>
+
+<Aside type="tip" title="Daha tez yol">
+Kateqoriyanı xidmət formasından da yarada bilərsiniz: xidmətdə **Kateqoriya** sətirinə toxunun, yeni ad yazın və **“...” yarat** seçin. Bax: [Xidmət əlavə etmək](/xidmetler/xidmet-elave-etmek/).
+</Aside>
+
+## Adını dəyişmək, gizlətmək, silmək
+
+- **Adını dəyişmək:** kateqoriyanın adına toxunun, ad və təsviri dəyişib təsdiq edin.
+- **Gizlətmək / göstərmək:** göz ikonuna toxunun (**Gizlət** / **Göstər**).
+- **Silmək:** səbət ikonuna toxunun. Yalnız **boş** kateqoriya silinir — içində xidmət varsa, əvvəlcə həmin xidmətləri başqa kateqoriyaya keçirin.
+
+Hər kateqoriyanın altındakı rəqəm onda neçə xidmət olduğunu göstərir.
+
+## Tez-tez verilən suallar
+
+### Qeydiyyatda seçdiyim sahələr niyə kateqoriya kimi göründü?
+Qeydiyyatın **Fəaliyyət sahəsi** addımında seçdiyiniz sahələr üçün kateqoriyalar avtomatik yaranır. Lazım olmayanı boşdursa silə, ya da adını dəyişə bilərsiniz.
+
+### Kateqoriyanı silə bilmirəm.
+İçində xidmət var. Həmin xidmətləri açın, **Kateqoriya** sahəsini dəyişin və ya **Kateqoriyasız** seçin, sonra yenidən silin.
+
+### Kateqoriyasız xidmət olar?
+Bəli. Xidmətdə **Kateqoriyasız** seçə bilərsiniz.
