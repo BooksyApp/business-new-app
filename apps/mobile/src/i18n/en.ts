@@ -10,6 +10,7 @@ import { v7MoneyEn } from './v7money';
 import { v7TeamEn } from './v7team';
 import { v8FormsEn } from './v8forms';
 import { v7ShareEn } from './v7share';
+import { forms2En } from './forms2';
 import { deskEn } from './desk';
 import { obEn } from './ob';
 import { parEn } from './par';
@@ -243,6 +244,7 @@ export const en = {
   ...v7TeamEn,
   ...v8FormsEn,
   ...v7ShareEn,
+  ...forms2En,
   ...deskEn,
   ...obEn,
   ...parEn,
