@@ -213,8 +213,8 @@ export function Payroll({ onBack }: { onBack: () => void }) {
               })}
               {(sheet.data?.byStaff ?? []).length ? <SecHead title={tr('pr.hours14')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
               {(sheet.data?.byStaff ?? []).map((r, i) => <Row key={String(r.staff_id)} first={i === 0} label={r.staff_name ?? '-'} value={`${Number(r.hours).toFixed(1)} h · ${money(Number(r.pay), cur)}`} />)}
-              {(sheet.data?.entries ?? []).filter((e) => e.clock_out).length ? <SecHead title={tr('tv.tsEntries')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
-              {(sheet.data?.entries ?? []).filter((e) => e.clock_out).map((e, i) => (
+              {(Array.isArray(sheet.data?.entries) ? sheet.data.entries : []).filter((e) => e.clock_out).length ? <SecHead title={tr('tv.tsEntries')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
+              {(Array.isArray(sheet.data?.entries) ? sheet.data.entries : []).filter((e) => e.clock_out).map((e, i) => (
                 <ListItem key={String(e.id)} first={i === 0} title={`${e.staff_name ?? '-'} · ${String(e.work_date).slice(0, 10)}`} sub={`${ts16(e.clock_in).slice(11)} - ${ts16(e.clock_out).slice(11)}${e.break_minutes ? ` · ${e.break_minutes} ${tr('common.min')}` : ''}${e.note ? ` · ${e.note}` : ''}`} onPress={() => openEntry(e)} right={chev} />
               ))}
             </>
