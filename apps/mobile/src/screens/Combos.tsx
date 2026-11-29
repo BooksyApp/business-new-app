@@ -4,6 +4,7 @@ import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { ToggleRow, num } from '@/components/form';
+import { FormSplit } from '@/components/FormCols';
 import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, ServiceThumb, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
@@ -66,7 +67,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
         <Header title={d.id ? tr('ux.comboEdit') : tr('ux.comboNew')} subtitle={salon?.name} onBack={() => setD(null)} />
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 12 }}>
           <HeroCard dark icon="gift" title={d.name || tr('ux.comboNew')} sub={`${minutes(d.steps)} ${tr('common.min')} · ${tr('ux.people', { n: d.party })}`} stat={money(d.manualPrice.trim() !== '' ? num(d.manualPrice) : total(d.steps), salon?.currency)} statLabel={tr('ux.comboTotal')} />
-          <Section title={tr('ux.secBasics')}>
+          <FormSplit left={<Section title={tr('ux.secBasics')}>
             <Field label={tr('ux.comboName')} value={d.name} onChangeText={(v) => setD({ ...d, name: v })} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 24, padding: 14, paddingLeft: 18 }}>
               <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{tr('ux.party')}</Text>
@@ -91,7 +92,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
               ))}
             </View>
             <ToggleRow label={tr('tv.comboOnline')} value={d.online} onChange={(v) => setD({ ...d, online: v })} />
-          </Section>
+          </Section>} right={<>
           <Section title={tr('sl.price')} hint={tr('tv.comboPriceHint')}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip soft label={tr('tv.ptFixed')} active={d.priceType === 'FIXED'} onPress={() => setD({ ...d, priceType: 'FIXED' })} />
@@ -110,7 +111,8 @@ export function Combos({ onBack }: { onBack: () => void }) {
                     <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.violet, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 14, color: '#fff' }}>{i + 1}</Text></View>
                     <ServiceThumb name={sv?.name ?? ''} cat={sv?.categoryName} size={44} />
                     <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 16.5, color: t.ink }}>{sv?.name}</Text><Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{sv?.durationMinutes} {tr('common.min')} · {money(sv?.price, salon?.currency)}</Text></View>
-                    <Pressable onPress={() => i > 0 && move(i - 1)} accessibilityRole="button" accessibilityLabel="up" hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: i ? 1 : 0.3 }}><Icon name="chevu" size={20} color={t.ink} /></Pressable>
+                    <Pressable onPress={() => i > 0 && move(i - 1)} disabled={i === 0} accessibilityRole="button" accessibilityLabel={tr('v8f.moveUp')} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: i ? 1 : 0.3 }}><Icon name="chevu" size={20} color={t.ink} /></Pressable>
+                    <Pressable onPress={() => i < d.steps.length - 1 && move(i + 1)} disabled={i === d.steps.length - 1} accessibilityRole="button" accessibilityLabel={tr('v8f.moveDown')} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: i < d.steps.length - 1 ? 1 : 0.3 }}><Icon name="chevd" size={20} color={t.ink} /></Pressable>
                     <Pressable onPress={() => setD({ ...d, steps: d.steps.filter((_, j) => j !== i) })} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" size={20} color={t.gink} /></Pressable>
                   </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -123,7 +125,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
             })}
             <Text style={{ fontFamily: font.b, fontSize: 14.5, color: t.muted }}>{tr('ux.addStep')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map((s) => <Chip key={String(s.id)} icon="plus" label={`${s.name} · ${money(s.price, salon?.currency)}`} onPress={() => setD({ ...d, steps: [...d.steps, { serviceId: String(s.id), staffId: '', parallel: false }] })} />)}</View>
-          </Section>
+          </Section></>} />
           {d.id ? <Btn label={tr('ux.removeCombo')} variant="danger" loading={busy} onPress={() => void revert()} /> : null}
         </ScrollView>
         <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} secondary={{ label: tr('common.cancel'), onPress: () => setD(null) }} />
