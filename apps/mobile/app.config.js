@@ -2,6 +2,7 @@
 const base = require('./app.json');
 module.exports = () => {
   const cfg = base.expo;
-  if (process.env.EXPO_PUBLIC_MOCK !== '1') return cfg;
-  return { ...cfg, plugins: (cfg.plugins || []).filter((p) => (Array.isArray(p) ? p[0] : p) !== 'expo-notifications' && (Array.isArray(p) ? p[0] : p) !== '@maplibre/maplibre-react-native'), web: { bundler: 'metro', output: 'single' } };
+  const web = { bundler: 'metro', output: 'single' }; // web target is always on (static SPA export: `npm run web:export`)
+  if (process.env.EXPO_PUBLIC_MOCK !== '1') return { ...cfg, web: { ...(cfg.web || {}), ...web } };
+  return { ...cfg, plugins: (cfg.plugins || []).filter((p) => (Array.isArray(p) ? p[0] : p) !== 'expo-notifications' && (Array.isArray(p) ? p[0] : p) !== '@maplibre/maplibre-react-native'), web };
 };

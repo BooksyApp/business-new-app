@@ -20,7 +20,7 @@ export const apiO = {
     request<AuthResponse>('/auth/register/business', {
       method: 'POST', auth: false,
       body: { firstName: b.firstName, lastName: b.lastName, email: b.email, password: b.password, phone: b.phone || undefined, businessName: b.businessName, referralCode: b.referralCode || undefined,
-        consent: { acceptTerms: true, termsVersion: TERMS_VERSION, marketingOptIn: b.marketingOptIn, source: Platform.OS === 'ios' ? 'ios_business_register' : 'android_business_register' } },
+        consent: { acceptTerms: true, termsVersion: TERMS_VERSION, marketingOptIn: b.marketingOptIn, source: Platform.OS === 'ios' ? 'ios_business_register' : Platform.OS === 'web' ? 'web_business_register' : 'android_business_register' } },
     }),
   /** POST /api/public/auth/login (used right after sign-up is not needed: register already returns tokens). */
   login: (emailOrPhone: string, password: string) => request<AuthResponse>('/public/auth/login', { method: 'POST', auth: false, body: { emailOrPhone, password, app: businessAudience(Platform.OS) } }),

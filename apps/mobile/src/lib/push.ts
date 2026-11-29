@@ -8,6 +8,7 @@ import { api, request, ApiError } from '@/lib/api';
 
 /** Lazy: a broken/missing native push module must never crash app start (import time). */
 export function loadNotifications(): typeof import('expo-notifications') | null {
+  if (Platform.OS === 'web') return null; // no device-token / permission flow in the browser
   try { return require('expo-notifications'); } catch { return null; }
 }
 
@@ -65,6 +66,7 @@ async function registerOnce(attempt: number): Promise<void> {
 
 /** Explicit opt-in (button on the Notifications tab): the OS prompt follows a choice the user just made. */
 export async function enablePush(userId?: string | null): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
   if (Constants.appOwnership === 'expo') return false;
   try {
     const Notifications = loadNotifications();
@@ -101,6 +103,7 @@ export async function unregisterPush(): Promise<void> {
 
 /** After sign-in: registers when permission is already granted; the first time, explains in Azerbaijani why and then asks the OS once. */
 export async function registerIfGranted(userId: string | number): Promise<void> {
+  if (Platform.OS === 'web') return;
   if (Constants.appOwnership === 'expo') return;
   const uid = String(userId);
   if (activeUser !== uid) { activeUser = uid; halted = false; stopRetries(); }
