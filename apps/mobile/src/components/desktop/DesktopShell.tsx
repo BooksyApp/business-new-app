@@ -189,7 +189,7 @@ export function DesktopAuthFrame({ children }: { children: React.ReactNode }) {
           <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.2, color: '#f5f2fa' }}>{tr('login.title')}</Text>
           <Text style={{ fontFamily: font.r, fontSize: 16, lineHeight: 24, color: 'rgba(245,242,250,.78)', marginTop: 12, maxWidth: 380 }}>{tr('login.subtitle')}</Text>
         </View>
-        <Text style={{ fontFamily: font.r, fontSize: 12.5, color: 'rgba(245,242,250,.5)' }}>booqi.az</Text>
+        <Text style={{ fontFamily: font.r, fontSize: 12.5, color: 'rgba(245,242,250,.5)' }}>getbooqi.tech</Text>
       </LinearGradient>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
         <View style={{ width: 460, height: '100%', maxHeight: 860, borderRadius: 28, overflow: 'hidden', backgroundColor: t.canvas, boxShadow: '0 1px 2px rgba(29,23,48,.06), 0 24px 60px -24px rgba(29,23,48,.35)' } as ViewStyle}>
