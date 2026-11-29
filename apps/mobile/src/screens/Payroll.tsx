@@ -14,6 +14,8 @@ import { api, toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
 import { addDays, money } from '@/lib/format';
+import { toCsv } from '@/lib/csv';
+import { shareAfterSheet } from '@/lib/share';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -224,6 +226,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
             <T k="h2" lines={1} style={{ marginBottom: 6 }}>{detail.data.period_start} - {detail.data.period_end}</T>
             {(detail.data.lines ?? []).map((l, i) => <Row key={String(l.id)} first={i === 0} label={l.staff_name ?? '-'} value={money(l.total, cur)} />)}
             <Row bold label={tr('sl.total')} value={money(detail.data.total_amount, cur)} />
+            <Button block kind="ol" icon="share" label={tr('mn.pyCsv')} style={{ marginTop: 10 }} onPress={() => { const r = detail.data!; setOpen(null); shareAfterSheet(toCsv([['staff', 'hours', 'base_pay', 'commission', 'tips', 'total'], ...(r.lines ?? []).map((l) => [l.staff_name, l.hours, l.base_pay, l.commission, l.tips, l.total])])); }} />
             {err ? <T k="t2" color={t.gink} style={{ marginTop: 8 }}>{err}</T> : null}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, paddingBottom: 16 }}>
               {detail.data.status === 'DRAFT' ? <Button block label={tr('pr.approve')} style={{ flex: 1 }} loading={busy} onPress={() => void run(() => apiB.approvePayroll(sid, detail.data!.id), () => { void detail.reload(); reloadMonth(); }, setErr)} /> : null}
