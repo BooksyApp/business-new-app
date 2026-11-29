@@ -7,7 +7,7 @@ import { Choice, MultiChoice, SectionTitle, ToggleRow } from '@/components/form'
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { Avatar, Btn, Card, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
+import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
 import { BackBar, Card as KCard, EmptyState, IconBtn, LoadRing, Pill as KPill, Skeleton as KSkel, T, Title, Avatar as KAvatar } from '@/components/kit';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
@@ -94,6 +94,8 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
       toast((e as Error).message, 'error');
     } finally { setBusy(false); }
   }
+  /** Copy Monday's hours (or its closed state) onto the given days, like salon-hub's staff schedule shortcuts. */
+  const copyMonday = (days: readonly string[]) => { schedTouched.current = true; setSched((m) => Object.fromEntries(DAYS.map((d) => [d, days.includes(d) && d !== 'MONDAY' ? { ...m.MONDAY } : m[d]]))); };
   const setDay = (d: string, p: Partial<{ on: boolean; from: string; to: string }>) => { schedTouched.current = true; setSched((m) => ({ ...m, [d]: { ...m[d], ...p } })); };
   return (
     <Screen>
@@ -115,6 +117,11 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
         <SectionTitle>{tr('tm.services')}</SectionTitle>
         <MultiChoice value={ids} onChange={setIds} options={(svc.data ?? []).filter((s) => s.isActive).map((s) => ({ value: String(s.id), label: s.name }))} />
         <SectionTitle>{tr('tm.schedule')}</SectionTitle>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 10 }}>
+          <Chip soft icon="repeat" label={tr('tv.copyAll')} onPress={() => copyMonday(DAYS)} />
+          <Chip soft icon="repeat" label={tr('tv.copyWeekdays')} onPress={() => copyMonday(DAYS.slice(0, 5))} />
+          <Chip soft icon="repeat" label={tr('tv.copyWeekend')} onPress={() => copyMonday(DAYS.slice(5))} />
+        </ScrollView>
         {DAYS.map((d) => (
           <Card key={d} style={{ gap: 8, padding: 14, marginBottom: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
