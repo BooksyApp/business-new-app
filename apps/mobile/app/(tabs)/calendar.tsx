@@ -83,7 +83,7 @@ export default function Calendar() {
   // Search looks a month back and two months ahead, not only at what the grid has loaded.
   const found = useLoad(() => (searching && sq.trim().length >= 2 ? api.appointments(sid, addDays(date, -30), addDays(date, 60)) : Promise.resolve([] as Appointment[])),
     [sid, searching, sq.trim().length >= 2, date.toDateString(), version]);
-  const hits = useMemo(() => (found.data ?? []).filter((a) => a.status !== 'CANCELLED' && apptMatches(a, sq)).sort((a, b) => `${a.appointmentDate}${a.startTime}`.localeCompare(`${b.appointmentDate}${b.startTime}`)).slice(0, 80), [found.data, sq]);
+  const hits = useMemo(() => (found.data ?? []).filter((a) => a.status !== 'CANCELLED' && apptMatches(a, sq)).sort((a, b) => `${b.appointmentDate}${b.startTime}`.localeCompare(`${a.appointmentDate}${a.startTime}`)).slice(0, 80), [found.data, sq]);
   const open = (a: Appointment) => router.push(`/booking/${a.id}`);
   const err = (staff.error || q.error) as Error | null;
   const loading = (staff.loading && !staff.data) || (q.loading && !q.data);

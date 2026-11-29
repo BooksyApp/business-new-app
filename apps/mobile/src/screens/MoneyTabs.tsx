@@ -38,7 +38,7 @@ export function PayoutsTab({ sid, cur }: { sid: string; cur?: string }) {
     <>
       <Card style={{ gap: 2 }}>
         <Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{tr('mn.pending')}</Text>
-        <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('mn.period', { a: d(o.pending?.periodStart), b: d(o.pending?.periodEnd) })} · {tr('mn.expectedOn', { d: d(o.pending?.expectedOn) })}</Text>
+        <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{[o.pending?.periodStart && o.pending?.periodEnd ? tr('mn.period', { a: d(o.pending.periodStart), b: d(o.pending.periodEnd) }) : '', o.pending?.expectedOn ? tr('mn.expectedOn', { d: d(o.pending.expectedOn) }) : ''].filter(Boolean).join(' · ')}</Text>
         <Line label={tr('mn.gross')} value={m(o.pending?.gross)} />
         <Line label={tr('mn.refunds')} value={`-${m(o.pending?.refunds)}`} />
         <Line label={tr('mn.fee', { p: N(o.feePercent) })} value={`-${m(o.pending?.fee)}`} />

@@ -107,7 +107,7 @@ export function Addons({ onBack }: { onBack: () => void }) {
           )} />
       )}
       <BottomSheet open={open} onClose={() => setOpen(false)}>
-        <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('ad.addAddon')}</Text>
+        <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{editId ? tr('ad.editAddon') : tr('ad.addAddon')}</Text>
         <Field label={tr('sx.name')} value={name} onChangeText={setName} />
         <Field label={tr('tv.addonDesc')} value={desc} onChangeText={setDesc} multiline />
         <Choice value={ptype} onChange={setPtype} options={[{ value: 'FIXED', label: tr('tv.ptFixed') }, { value: 'FROM', label: tr('tv.ptFrom') }, { value: 'RANGE', label: tr('tv.ptRange') }]} />

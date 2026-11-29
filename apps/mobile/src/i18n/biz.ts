@@ -14,7 +14,7 @@ export const bizEn = {
   cr: { title: 'Custom reports', dataset: 'Data', columns: 'Columns (none = first four)', run: 'Generate', pick: 'Pick what to report on' },
   pf: { title: 'Salon profile', logo: 'Change logo', online: 'Online booking on', notice: 'Minimum notice (minutes)', ahead: 'Book up to (days ahead)', cancelH: 'Free cancellation window (hours)', reviewUrl: 'Google review link' },
   ad: {
-    addons: 'Add-ons', addAddon: 'Add add-on', peak: 'Peak pricing', peakHint: 'Weekday 1-7 (Mon-Sun), from, to, +%', addRule: 'Add rule', weekday: 'Weekday (1-7)', percent: '+ %', packages: 'Packages', newPackage: 'New package', sessionsTotal: 'Sessions', validDays: 'Valid days',
+    addons: 'Add-ons', addAddon: 'Add add-on', editAddon: 'Edit add-on', peak: 'Peak pricing', peakHint: 'Weekday 1-7 (Mon-Sun), from, to, +%', addRule: 'Add rule', weekday: 'Weekday (1-7)', percent: '+ %', packages: 'Packages', newPackage: 'New package', sessionsTotal: 'Sessions', validDays: 'Valid days',
     block: 'Block client', unblock: 'Unblock', blocked: 'Blocked', blockReason: 'Reason', vip: 'VIP', balance: 'Balance', owes: 'Owes', credit: 'Credit', settle: 'Settle debt', points: 'Loyalty points', offer: 'Offer a time', offerBody: 'Send this client a concrete time (YYYY-MM-DD HH:MM).', offerSent: 'Offer sent', master: 'Specialist',
     upload: 'Add photo', story: 'Add story', uploaded: 'Photo added', permission: 'Allow photo access in Settings.', avatar: 'Change photo',
   },
@@ -35,7 +35,7 @@ export const bizAz: typeof bizEn = {
   cr: { title: 'Xüsusi hesabatlar', dataset: 'Məlumat', columns: 'Sütunlar (seçilməsə ilk dörd)', run: 'Hazırla', pick: 'Nə haqqında hesabat istəyirsiniz seçin' },
   pf: { title: 'Salon profili', logo: 'Loqonu dəyiş', online: 'Onlayn rezerv açıqdır', notice: 'Minimum xəbərdarlıq (dəqiqə)', ahead: 'Neçə gün irəli rezerv (gün)', cancelH: 'Pulsuz ləğv pəncərəsi (saat)', reviewUrl: 'Google rəy linki' },
   ad: {
-    addons: 'Əlavələr', addAddon: 'Əlavə əlavə et', peak: 'Pik qiymət', peakHint: 'Həftə günü 1-7 (B.e.-Baz.), başlanğıc, son, +%', addRule: 'Qayda əlavə et', weekday: 'Həftə günü (1-7)', percent: '+ %', packages: 'Paketlər', newPackage: 'Yeni paket', sessionsTotal: 'Seans sayı', validDays: 'Qüvvədə olma (gün)',
+    addons: 'Əlavələr', addAddon: 'Əlavə əlavə et', editAddon: 'Əlavəni dəyiş', peak: 'Pik qiymət', peakHint: 'Həftə günü 1-7 (B.e.-Baz.), başlanğıc, son, +%', addRule: 'Qayda əlavə et', weekday: 'Həftə günü (1-7)', percent: '+ %', packages: 'Paketlər', newPackage: 'Yeni paket', sessionsTotal: 'Seans sayı', validDays: 'Qüvvədə olma (gün)',
     block: 'Blokla', unblock: 'Blokdan çıxar', blocked: 'Bloklanıb', blockReason: 'Səbəb', vip: 'VIP', balance: 'Balans', owes: 'Borcu var', credit: 'Kredit', settle: 'Borcu bağla', points: 'Sadiqlik xalları', offer: 'Vaxt təklif et', offerBody: 'Müştəriyə konkret vaxt göndərin (YYYY-AA-GG SS:DD).', offerSent: 'Təklif göndərildi', master: 'Mütəxəssis',
     upload: 'Şəkil əlavə et', story: 'Hekayə əlavə et', uploaded: 'Şəkil əlavə olundu', permission: 'Ayarlarda şəkillərə icazə verin.', avatar: 'Şəkli dəyiş',
   },
@@ -56,7 +56,7 @@ export const bizRu: typeof bizEn = {
   cr: { title: 'Свои отчёты', dataset: 'Данные', columns: 'Столбцы (без выбора - первые четыре)', run: 'Сформировать', pick: 'Выберите, о чём отчёт' },
   pf: { title: 'Профиль салона', logo: 'Сменить логотип', online: 'Онлайн-запись включена', notice: 'Минимум заранее (минут)', ahead: 'Запись максимум на (дней вперёд)', cancelH: 'Окно бесплатной отмены (часов)', reviewUrl: 'Ссылка на отзыв Google' },
   ad: {
-    addons: 'Дополнения', addAddon: 'Добавить дополнение', peak: 'Пиковые цены', peakHint: 'День недели 1-7 (Пн-Вс), с, до, +%', addRule: 'Новое правило', weekday: 'День недели (1-7)', percent: '+ %', packages: 'Пакеты', newPackage: 'Новый пакет', sessionsTotal: 'Сеансов', validDays: 'Срок действия (дней)',
+    addons: 'Дополнения', addAddon: 'Добавить дополнение', editAddon: 'Изменить дополнение', peak: 'Пиковые цены', peakHint: 'День недели 1-7 (Пн-Вс), с, до, +%', addRule: 'Новое правило', weekday: 'День недели (1-7)', percent: '+ %', packages: 'Пакеты', newPackage: 'Новый пакет', sessionsTotal: 'Сеансов', validDays: 'Срок действия (дней)',
     block: 'Заблокировать', unblock: 'Разблокировать', blocked: 'Заблокирован', blockReason: 'Причина', vip: 'VIP', balance: 'Баланс', owes: 'Долг', credit: 'Кредит', settle: 'Погасить долг', points: 'Баллы лояльности', offer: 'Предложить', offerBody: 'Отправьте клиенту конкретное время (ГГГГ-ММ-ДД ЧЧ:ММ).', offerSent: 'Предложение отправлено', master: 'Мастер',
     upload: 'Добавить фото', story: 'Добавить историю', uploaded: 'Фото добавлено', permission: 'Разрешите доступ к фото в настройках.', avatar: 'Сменить фото',
   },
