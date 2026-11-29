@@ -37,7 +37,7 @@ export default function Today() {
   const { t } = useTheme();
   const router = useRouter();
   const { width: W } = useWindowDimensions();
-  const { salon, salons, version, bump, badges } = useApp();
+  const { salon, salons, version, bump, badges, chatUnread } = useApp();
   const inset = useDockInset(24);
   const ins = useSafeAreaInsets();
   const sid = salon?.id ?? '';
@@ -96,6 +96,7 @@ export default function Today() {
         <TopBar title={shortName} onTitle={salons.length > 1 ? () => router.push('/salons') : undefined}
           right={<>
             <IconBtn icon="bell" label={tr('v2.notifications')} dot={badges.inbox > 0 || badges.waitlist > 0} onPress={() => router.push('/notifications')} />
+            <IconBtn icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.push('/section/messages')} />
             <IconBtn icon="plus" label={tr('v2.create')} onPress={() => setQuick(true)} />
           </>} />
 

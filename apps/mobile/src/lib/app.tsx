@@ -5,7 +5,7 @@ import { loadLocale } from '@/i18n';
 import { setSalonZone } from '@/lib/salonClock';
 import { apiB } from '@/lib/api-biz';
 import { useOnline } from '@/lib/net';
-import { registerIfGranted, unregisterPush } from '@/lib/push';
+import { loadNotifications, registerIfGranted, unregisterPush } from '@/lib/push';
 import { enterDemo as startDemo, exitDemo as stopDemo, isDemo } from '@/demo';
 
 type Status = 'boot' | 'offline' | 'out' | 'in';
@@ -18,6 +18,8 @@ type AppState = {
   version: number;
   /** Tab badges: bookings waiting for confirmation (next 30 days) and open waitlist requests. */
   badges: { pending: number; waitlist: number; inbox: number };
+  /** Unread client chat messages across the salon's conversations (0 on any error). */
+  chatUnread: number;
   bump: () => void;
   retryBoot: () => void;
   signedIn: (u: AuthResponse, salons: Business[]) => Promise<void>;
@@ -44,6 +46,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [badges, setBadges] = useState({ pending: 0, waitlist: 0, inbox: 0 });
   const [demo, setDemo] = useState(false);
+  const [chatUnread, setChatUnread] = useState(0);
 
   const out = useCallback(() => { if (isDemo()) { stopDemo(); setDemo(false); } setUser(null); setSalons([]); setSalon(null); setStatus('out'); }, []);
   const demoIn = useCallback(() => {
@@ -102,6 +105,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => { alive = false; };
   }, [status, salon?.id, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Chat button badge: sum of per-conversation unread, every 60s while active, on foreground and on a NEW_MESSAGE push. Errors show no badge.
+  useEffect(() => {
+    if (status !== 'in' || !salon) { setChatUnread(0); return; }
+    let alive = true;
+    const pull = () => {
+      void api.conversations(salon.id).then((l) => { if (alive) setChatUnread(l.reduce((n, c) => n + (Number(c.unread) || 0), 0)); }).catch(() => { if (alive) setChatUnread(0); });
+    };
+    pull();
+    let timer: ReturnType<typeof setInterval> | null = setInterval(pull, 60000);
+    const sub = RNAppState.addEventListener('change', (s) => {
+      if (s === 'active') { pull(); if (!timer) timer = setInterval(pull, 60000); }
+      else if (timer) { clearInterval(timer); timer = null; }
+    });
+    let pushSub: { remove: () => void } | null = null;
+    try {
+      pushSub = loadNotifications()?.addNotificationReceivedListener((n) => {
+        const d = n?.request?.content?.data as { type?: unknown } | undefined;
+        if (d?.type === 'NEW_MESSAGE') pull();
+      }) ?? null;
+    } catch { pushSub = null; }
+    return () => { alive = false; if (timer) clearInterval(timer); sub.remove(); try { pushSub?.remove(); } catch { /* ignore */ } };
+  }, [status, salon?.id, version]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Fresh data when the app returns to the foreground (after >30s away) and when the connection comes back.
   const online = useOnline();
   const wasOnline = useRef(true);
@@ -122,7 +148,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (status === 'in' && user?.userId && !isDemo()) void registerIfGranted(user.userId); }, [status, user?.userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<AppState>(() => ({
-    status, user, salon, salons, version, badges,
+    status, user, salon, salons, version, badges, chatUnread,
     bump: () => setVersion((v) => v + 1),
     retryBoot: () => { setStatus('boot'); setAttempt((n) => n + 1); },
     signedIn: async (u, list) => {
@@ -132,6 +158,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     chooseSalon: (b) => { setSalon(b); if (!isDemo()) void saveSalon(b.id); setVersion((v) => v + 1); },
     signOut: () => { if (isDemo()) { out(); return; } void unregisterPush().finally(() => { void api.logout().catch(() => undefined); void clearSession(); }); out(); },
     demo, enterDemo: demoIn, exitDemo: out,
-  }), [status, user, salon, salons, version, badges, out, demo, demoIn]);
+  }), [status, user, salon, salons, version, badges, chatUnread, out, demo, demoIn]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
