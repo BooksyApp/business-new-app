@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, Share, View } from 'react-native';
 import type { ClientWithStats } from '@/lib/api';
 import * as Haptics from 'expo-haptics';
 import { Choice, ToggleRow, num } from '@/components/form';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { Field, Screen, ServiceThumb } from '@/components/ui';
+import { Btn, Field, Screen, ServiceThumb } from '@/components/ui';
 import { Avatar as KAvatar, BackBar, Button as KButton, Card as KCard, Chip as KChip, ChipRow, CtaBar, Pill as KPill, T, Title } from '@/components/kit';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
-import { apiX, type SaleBody } from '@/lib/api-ext';
+import { apiX, type Coverage, type SaleBody } from '@/lib/api-ext';
+import { billTotal, buildPayments, cashChange, cashShort, creditsFor, discountFor, pointsValue, receiptText, round2, tipFromPercent, type DiscountMode } from '@/lib/till';
+import { methodLabel, receiptLabels } from '@/lib/receipt';
 import { apiB } from '@/lib/api-biz';
 import { apiM } from '@/lib/api-more';
 import { ItemPicker, ClientSelect, ClientSheet, PlanRow, planSub, memberSub, type PickItem } from '@/screens/SalePick';
@@ -69,10 +71,20 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const [appt, setAppt] = useState<{ id: string; clientId?: string } | null>(null);
   const [when, setWhen] = useState<string>(() => [apptDate ? dateLabel(apptDate) : '', apptTime ?? ''].filter(Boolean).join(' · '));
   const [loadErr, setLoadErr] = useState('');
+  // already paid before the till (booking): deposit, online prepaid credit, points spent at booking, and the promo code it was booked with
+  const [paidBefore, setPaidBefore] = useState({ deposit: 0, prepaid: 0, points: 0, promo: '' });
+  const [discMode, setDiscMode] = useState<DiscountMode>('amount');
+  const [received, setReceived] = useState('');
+  const [pointsIn, setPointsIn] = useState('');
+  const [promoIn, setPromoIn] = useState('');
+  const [promo, setPromo] = useState<{ code: string; discount: number; booked: boolean } | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [coverage, setCoverage] = useState<Record<number, Coverage | undefined>>({});
   useEffect(() => {
     if (!apptId) return;
     void api.appointment(apptId).then((a) => {
       setAppt({ id: String(a.id), clientId: a.clientId != null ? String(a.clientId) : undefined });
+      setPaidBefore({ deposit: a.depositPaid ? Number(a.depositAmount ?? 0) : 0, prepaid: Number(a.prepaidAmount ?? 0), points: Number(a.pointsDiscount ?? 0), promo: a.promoCode ?? '' });
       if (a.appointmentDate) setWhen([dateLabel(fromIso(a.appointmentDate)), a.startTime ? `${hhmm(a.startTime)}${a.endTime ? `–${hhmm(a.endTime)}` : ''}` : ''].filter(Boolean).join(' · '));
       setLines([{ key: 1, serviceId: a.serviceId, name: a.serviceName ?? '', price: a.price ?? 0, qty: 1 }]);
       if (a.staffId != null) setMaster(String(a.staffId));
@@ -80,9 +92,28 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
     }).catch((e) => { const m = (e as Error).message || tr('common.error'); setLoadErr(m); toast(m, 'error'); });
   }, [apptId]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
-  const disc = Math.min(sub, Math.max(0, num(discount) || 0));
+  const benClient = pickClient ? String(pickClient.id) : appt?.clientId;
+  const benefits = useLoad(() => (benClient ? apiX.benefits(sid, benClient) : Promise.resolve(null)), [sid, benClient]);
+  const ben = benefits.data;
+  // the booking's promo code: priced once, the server applies the same code at payment
+  useEffect(() => {
+    const code = paidBefore.promo;
+    if (!code || !sid || sub <= 0) return;
+    let alive = true;
+    void apiX.validatePromo(sid, code, sub).then((r) => { if (alive) setPromo({ code: r.code ?? code, discount: Number(r.discount) || 0, booked: true }); }).catch(() => { if (alive) setPromo((p) => (p?.booked ? null : p)); });
+    return () => { alive = false; };
+  }, [sid, paidBefore.promo, sub]);
+  const manual = discountFor(sub, discMode, num(discount) || 0);
+  // a promo code replaces the typed discount (the server takes the code's discount instead of discountAmount)
+  const disc = promo ? Math.min(sub, promo.discount) : manual.amount;
+  const discPct = promo ? (sub > 0 ? round2((disc / sub) * 100) : 0) : manual.percent;
   const tipN = Math.max(0, num(tip) || 0);
-  const total = useMemo(() => Math.max(0, sub - disc) + tipN, [sub, disc, tipN]);
+  const cr = creditsFor(sub, paidBefore.deposit, paidBefore.prepaid, paidBefore.points);
+  const total = useMemo(() => billTotal(sub, disc, tipN, cr.total), [sub, disc, tipN, cr.total]);
+  const coveredSum = lines.reduce((n, l) => (coverage[l.key] ? n + l.price * l.qty : n), 0);
+  const pts = pointsValue(num(pointsIn) || 0, ben?.points ?? 0, Math.max(0, total - coveredSum));
+  const due = Math.max(0, round2(total - coveredSum - pts.value));
+  const receivedN = num(received) || 0;
   const add = (l: Omit<Line, 'key'>) => setLines((x) => [...x, { ...l, key: Date.now() + x.length }]);
   const qty = (k: number, d: number) => setLines((x) => x.flatMap((l) => (l.key !== k ? [l] : l.qty + d <= 0 ? [] : [{ ...l, qty: l.qty + d }])));
 
@@ -136,34 +167,65 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
     if (method === 'GIFT_CARD' && !gift.trim()) { toast(tr('sl.needGift'), 'error'); return; }
     const paid = tenders.reduce((n, x) => n + (num(x.amount) || 0), 0);
     if (multi) {
-      if (Math.abs(paid - total) > 0.009) { toast(tr('hx.tenderOver'), 'error'); return; }
+      if (Math.abs(paid - due) > 0.009) { toast(tr('hx.tenderOver'), 'error'); return; }
       if (tenders.some((x) => x.method === 'GIFT_CARD' && !x.code.trim() && (num(x.amount) || 0) > 0)) { toast(tr('sl.needGift'), 'error'); return; }
     }
-    const card = Math.min(total, Math.max(0, num(splitCard) || 0));
-    if (method === 'SPLIT' && (card <= 0 || card >= total)) { toast(tr('ob.needSplit'), 'error'); return; }
+    const card = Math.min(due, Math.max(0, num(splitCard) || 0));
+    if (method === 'SPLIT' && (card <= 0 || card >= due)) { toast(tr('ob.needSplit'), 'error'); return; }
+    const cashMode = !multi && method === 'CASH';
+    if (cashMode && receivedN > 0 && receivedN + 0.0001 < due) { toast(tr('tl.receivedLow'), 'error'); return; }
     const cover = method === 'MEMBERSHIP' || method === 'PACKAGE' ? method : undefined;
+    const changeDue = cashMode ? cashChange(receivedN, due) : 0;
+    const tenderList = multi ? tenders.filter((x) => (num(x.amount) || 0) > 0).map((x) => ({ method: x.method, amount: num(x.amount) || 0, ...(x.method === 'GIFT_CARD' ? { giftCardCode: x.code.trim().toUpperCase() } : {}) })) : undefined;
     const body: SaleBody = {
       businessId: sid, staffId: master || undefined, clientId: pickClient ? String(pickClient.id) : appt?.clientId, clientName: pickClient ? clientLabel(pickClient) : clientName.trim() || undefined,
-      items: lines.map((l, i) => ({ serviceId: l.serviceId != null ? String(l.serviceId) : undefined, productId: l.productId != null ? String(l.productId) : undefined, serviceName: l.name, serviceType: l.productId != null ? 'PRODUCT' : l.serviceId != null ? 'SERVICE' : 'OTHER', quantity: l.qty, unitPrice: l.price, coveredBy: cover, appointmentId: i === 0 ? appt?.id : undefined })),
-      discountAmount: disc || undefined, tipAmount: tipN || undefined, paymentMethod: method, paymentAmount: total,
+      items: lines.map((l, i) => ({ serviceId: l.serviceId != null ? String(l.serviceId) : undefined, productId: l.productId != null ? String(l.productId) : undefined, serviceName: l.name, serviceType: l.productId != null ? 'PRODUCT' : l.serviceId != null ? 'SERVICE' : 'OTHER', quantity: l.qty, unitPrice: l.price, coveredBy: cover ?? coverage[l.key], appointmentId: i === 0 ? appt?.id : undefined })),
+      discountAmount: disc || undefined, discountPercent: !promo && discPct ? discPct : undefined, tipAmount: tipN || undefined, tipPercent: tipN && pct ? pct : undefined, promoCode: promo?.code,
+      paymentMethod: method, paymentAmount: cashMode && receivedN > due ? receivedN : method === 'MEMBERSHIP' || method === 'PACKAGE' ? total : due, changeAmount: changeDue || undefined,
       giftCardCode: method === 'GIFT_CARD' ? gift.trim().toUpperCase() : undefined,
-      splitCashAmount: method === 'SPLIT' ? Math.round((total - card) * 100) / 100 : undefined, splitCardAmount: method === 'SPLIT' ? card : undefined,
-      payments: multi ? tenders.filter((x) => (num(x.amount) || 0) > 0).map((x) => ({ method: x.method, amount: num(x.amount) || 0, ...(x.method === 'GIFT_CARD' ? { giftCardCode: x.code.trim().toUpperCase() } : {}) })) : undefined,
+      splitCashAmount: method === 'SPLIT' ? round2(due - card) : undefined, splitCardAmount: method === 'SPLIT' ? card : undefined,
+      payments: buildPayments({ method, due, prepaid: cr.prepaid, pointsValue: pts.value, points: pts.points, multi: tenderList, splitCash: round2(due - card), splitCard: card, giftCode: gift.trim().toUpperCase() }),
       appointmentId: appt?.id, idempotencyKey: `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     };
     setBusy(true); setSubmitErr('');
     try {
       await apiX.confirmPayment(body);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      bump(); Alert.alert(tr('sl.done'), money(total, cur)); onDone();
+      const msg = receiptText({
+        salon: salon?.name, date: when || undefined, client: shownName || undefined, staff: (staff.data ?? []).find((x) => String(x.id) === master)?.name,
+        lines: lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price })), subtotal: sub, discount: disc, tip: tipN, credit: cr.total, total: due,
+        method: methodLabel(method), received: cashMode && receivedN > 0 ? receivedN : undefined, change: changeDue || undefined,
+      }, receiptLabels(), (n) => money(n, cur));
+      bump();
+      Alert.alert(tr('sl.done'), `${money(due, cur)}${changeDue > 0 ? `\n${tr('tl.changeDue', { n: money(changeDue, cur) })}` : ''}`, [{ text: tr('tl.shareReceipt'), onPress: () => { Share.share({ message: msg }).catch(() => {}); } }, { text: 'OK', style: 'cancel' }]);
+      onDone();
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       const m = (e as Error).message || tr('common.error'); setSubmitErr(m); toast(m, 'error');
     } finally { setBusy(false); }
   }
+  const hasM = (ben?.memberships ?? []).length > 0; const hasP = (ben?.packages ?? []).length > 0;
+  const methods = METHODS.filter((m) => (m === 'MEMBERSHIP' ? !!benClient && (benefits.error ? true : hasM) : m === 'PACKAGE' ? !!benClient && (benefits.error ? true : hasP) : true));
+  useEffect(() => { if (!(methods as readonly string[]).includes(method)) setMethod('CASH'); }, [methods.join(','), method]);
+  const covOptions = (l: Line): { v: Coverage | undefined; label: string }[] => {
+    const out: { v: Coverage | undefined; label: string }[] = [];
+    if (!ben || l.serviceId == null) return out;
+    const sid2 = String(l.serviceId);
+    if (ben.memberships.some((m) => (m.serviceIds.length === 0 || m.serviceIds.map(String).includes(sid2)) && (m.sessions_remaining > 0 || m.discount_percent > 0))) out.push({ v: 'MEMBERSHIP', label: tr('tl.covMembership') });
+    if (ben.packages.some((p) => p.service_id == null || String(p.service_id) === sid2)) out.push({ v: 'PACKAGE', label: tr('tl.covPackage') });
+    if (ben.rewardsAvailable > 0) out.push({ v: 'VISIT_REWARD', label: tr('tl.covFree') });
+    return out.length ? [{ v: undefined, label: tr('tl.covPay') }, ...out] : out;
+  };
+  async function applyPromo() {
+    const code = promoIn.trim().toUpperCase(); if (!code || sub <= 0) return;
+    setPromoBusy(true);
+    try { const r = await apiX.validatePromo(sid, code, sub); setPromo({ code: r.code ?? code, discount: Number(r.discount) || 0, booked: false }); setPromoIn(''); }
+    catch { setPromo(null); toast(tr('tl.promoBad'), 'error'); } finally { setPromoBusy(false); }
+  }
+  const presets = Array.from(new Set([due, ...[5, 10, 20, 50, 100].map((st) => Math.ceil(due / st) * st)].filter((v) => v >= due && v > 0))).slice(0, 4);
   const [more, setMore] = useState(false);
   const [pct, setPct] = useState(0);
-  const setTipPct = (p: number) => { setPct(p); setTip(p ? String(Math.round(sub * p) / 100) : ''); };
+  const setTipPct = (p: number) => { setPct(p); setTip(p ? String(tipFromPercent(sub, p)) : ''); };
   const ICON: Record<string, string> = { CASH: 'cash', CARD_TERMINAL: 'card', SPLIT: 'wallet', GIFT_CARD: 'gift', MEMBERSHIP: 'crown', PACKAGE: 'box' };
   const kinds: { k: Kind; label: string }[] = [{ k: 'items', label: tr('sp.kItems') }, { k: 'package', label: tr('sp.kPackage') }, { k: 'membership', label: tr('sp.kMembership') }, { k: 'gift', label: tr('sp.kGift') }];
   const pickHead = (<>
@@ -268,7 +330,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
                 <T k="h3" lines={1}>{l.name}</T>
                 <T k="xs" color={t.muted}>{l.qty} × {money(l.price, cur)}</T>
               </View>
-              <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{money(l.price * l.qty, cur)}</Text>
+              <Text style={{ fontFamily: font.b, fontSize: 15, color: coverage[l.key] ? t.muted : t.ink, textDecorationLine: coverage[l.key] ? 'line-through' : 'none' }}>{money(l.price * l.qty, cur)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.fill, borderRadius: 18, padding: 2 }}>
                 <Pressable onPress={() => qty(l.key, -1)} accessibilityRole="button" accessibilityLabel={`${l.name} -1`} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><Icon name="minus" size={16} color={t.ink} /></Pressable>
                 <Pressable onPress={() => qty(l.key, 1)} accessibilityRole="button" accessibilityLabel={`${l.name} +1`} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={16} color={t.ink} /></Pressable>
@@ -276,6 +338,31 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
             </View>
           ))}
         </KCard>
+        {benClient ? (
+          <KCard style={{ padding: 14, marginTop: 12, gap: 8 }}>
+            <T k="h3">{tr('tl.benefits')}</T>
+            {benefits.loading && !ben ? <T k="sm" color={t.muted}>{tr('tl.benefitsLoading')}</T> : ben ? (<>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <KPill text={tr('tl.points', { n: ben.points })} />
+                {ben.visitsForReward > 0 ? <KPill text={tr('tl.visits', { a: ben.visits, b: ben.visitsForReward })} /> : null}
+                {ben.rewardsAvailable > 0 ? <KPill tone="ok" text={tr('tl.freeReady', { n: ben.rewardsAvailable })} /> : null}
+                {ben.memberships.map((m) => <KPill key={`m${m.id}`} tone="v" text={`${m.name}${m.sessions_remaining > 0 ? ` · ${m.sessions_remaining}` : ''}`} />)}
+                {ben.packages.map((p) => <KPill key={`p${p.id}`} tone="v" text={`${p.name} · ${p.sessions_remaining}`} />)}
+              </View>
+              {ben.giftCards.length ? <T k="xs" color={t.muted}>{tr('tl.gifts', { list: ben.giftCards.map((g) => `${g.code}: ${money(g.balance, cur)}`).join(' · ') })}</T> : null}
+            </>) : null}
+          </KCard>
+        ) : <T k="xs" color={t.muted} style={{ marginTop: 10 }}>{tr('tl.pickClientBenefits')}</T>}
+        {lines.some((l) => covOptions(l).length) ? (
+          <View style={{ marginTop: 10, gap: 8 }}>
+            {lines.filter((l) => covOptions(l).length).map((l) => (
+              <View key={l.key}>
+                <T k="xs" color={t.muted} lines={1} style={{ marginBottom: 4 }}>{l.name}</T>
+                <ChipRow style={{ marginHorizontal: -20 }}>{covOptions(l).map((o) => <KChip key={o.label} label={o.label} on={coverage[l.key] === o.v} onPress={() => setCoverage((c) => ({ ...c, [l.key]: o.v }))} />)}</ChipRow>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <KButton kind="fl" size="sm" icon="plus" label={tr('sp.addMore')} onPress={() => setStage('pick')} style={{ alignSelf: 'flex-start', marginTop: 12 }} />
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 }}>
           <T k="h2">{tr('sl.tip')}</T>
@@ -283,8 +370,26 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[0, 5, 10, 15].map((p) => <KChip key={p} label={p ? `${p}%` : tr('v3.none')} on={pct === p && (p === 0 ? !tip : true)} onPress={() => setTipPct(p)} style={{ flex: 1, justifyContent: 'center' }} />)}
         </View>
+        <T k="h2" style={{ marginTop: 22, marginBottom: 10 }}>{tr('sl.discount')}</T>
+        {promo ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}><KPill tone="ok" text={tr('tl.promoOk', { code: promo.code, n: money(disc, cur) })} /></View>
+            {!promo.booked ? <KButton kind="ghost" size="sm" label={tr('tl.promoRemove')} onPress={() => setPromo(null)} /> : null}
+          </View>
+        ) : (<>
+          <Choice value={discMode} onChange={setDiscMode} options={[{ value: 'amount' as const, label: tr('tl.dAmount') }, { value: 'percent' as const, label: tr('tl.dPercent') }]} />
+          <View style={{ marginTop: 8 }}><Field label={discMode === 'percent' ? tr('tl.discPct') : `${tr('sl.discount')} (${cur ?? 'AZN'})`} value={discount} onChangeText={setDiscount} keyboardType="decimal-pad" /></View>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+            <View style={{ flex: 1 }}><Field label={tr('tl.promo')} value={promoIn} onChangeText={setPromoIn} autoCapitalize="characters" autoCorrect={false} /></View>
+            <Btn label={tr('tl.promoApply')} small variant="secondary" loading={promoBusy} disabled={!promoIn.trim() || sub <= 0} onPress={() => void applyPromo()} style={{ marginBottom: 12 }} />
+          </View>
+        </>)}
+        {(ben?.points ?? 0) > 0 ? (<>
+          <Field label={tr('tl.pointsSpend', { cur: cur ?? 'AZN' })} value={pointsIn} onChangeText={setPointsIn} keyboardType="number-pad" />
+          <T k="xs" color={t.muted} style={{ marginTop: -4 }}>{[tr('tl.pointsMax', { n: ben?.points ?? 0 }), pts.value > 0 ? tr('tl.pointsValue', { n: money(pts.value, cur) }) : ''].filter(Boolean).join(' · ')}</T>
+        </>) : null}
         <T k="h2" style={{ marginTop: 22, marginBottom: 10 }}>{tr('sl.method')}</T>
-        <ToggleRow label={tr('hx.tenders')} value={multi} onChange={(v) => { setMulti(v); if (v) setTenders([{ key: 1, method: 'CASH', amount: String(total || ''), code: '' }]); }} />
+        <ToggleRow label={tr('hx.tenders')} value={multi} onChange={(v) => { setMulti(v); if (v) setTenders([{ key: 1, method: 'CASH', amount: String(due || ''), code: '' }]); }} />
         {multi ? (<View style={{ gap: 6, marginBottom: 6 }}>
           {tenders.map((x) => (
             <KCard key={x.key} style={{ padding: 12, gap: 6 }}>
@@ -294,11 +399,11 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
               {tenders.length > 1 ? <KButton kind="ghost" size="sm" icon="trash" label={tr('lk.delete')} onPress={() => setTenders((a) => a.filter((y) => y.key !== x.key))} /> : null}
             </KCard>
           ))}
-          <T k="xs" color={t.muted}>{tr('hx.tenderLeft', { n: money(Math.max(0, total - tenders.reduce((n, x) => n + (num(x.amount) || 0), 0)), cur) })}</T>
+          <T k="xs" color={t.muted}>{tr('hx.tenderLeft', { n: money(Math.max(0, due - tenders.reduce((n, x) => n + (num(x.amount) || 0), 0)), cur) })}</T>
           <KButton kind="fl" size="sm" icon="plus" label={tr('hx.tenderAdd')} onPress={() => setTenders((a) => [...a, { key: Date.now(), method: 'CARD_TERMINAL', amount: '', code: '' }])} />
         </View>) : null}
         {!multi ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {METHODS.map((m) => (
+          {methods.map((m) => (
             <Pressable key={m} onPress={() => setMethod(m)} accessibilityRole="button" accessibilityState={{ selected: method === m }} noScale
               style={{ width: '31.5%', flexGrow: 1, height: 78, borderRadius: 18, backgroundColor: t.surface, borderWidth: method === m ? 2 : 1, borderColor: method === m ? t.ink : t.hair, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Icon name={ICON[m] ?? 'wallet'} size={22} color={t.ink} />
@@ -306,8 +411,15 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
             </Pressable>
           ))}
         </View> : null}
-        {!multi && method === 'SPLIT' ? <View style={{ marginTop: 12 }}><Field label={`${tr('sales.m.CARD_TERMINAL')} (${cur ?? 'AZN'})`} value={splitCard} onChangeText={setSplitCard} keyboardType="decimal-pad" /><T k="xs" color={t.muted}>{`${tr('sales.m.CASH')}: ${money(Math.max(0, total - (num(splitCard) || 0)), cur)}`}</T></View> : null}
+        {!multi && method === 'SPLIT' ? <View style={{ marginTop: 12 }}><Field label={`${tr('sales.m.CARD_TERMINAL')} (${cur ?? 'AZN'})`} value={splitCard} onChangeText={setSplitCard} keyboardType="decimal-pad" /><T k="xs" color={t.muted}>{`${tr('sales.m.CASH')}: ${money(Math.max(0, due - (num(splitCard) || 0)), cur)}`}</T></View> : null}
         {!multi && method === 'GIFT_CARD' ? <View style={{ marginTop: 12 }}><Field label={tr('sl.giftCode')} value={gift} onChangeText={setGift} autoCapitalize="characters" autoCorrect={false} /></View> : null}
+        {!multi && method === 'CASH' && due > 0 ? (
+          <View style={{ marginTop: 12 }}>
+            <ChipRow style={{ marginHorizontal: -20, marginBottom: 6 }}>{presets.map((v) => <KChip key={v} label={money(v, cur)} on={receivedN === v} onPress={() => setReceived(String(v))} />)}</ChipRow>
+            <Field label={`${tr('tl.received')} (${cur ?? 'AZN'})`} value={received} onChangeText={setReceived} keyboardType="decimal-pad" />
+            {receivedN > 0 ? <T k="sm" color={receivedN >= due ? t.ok : t.gink} style={{ marginTop: -4 }}>{receivedN >= due ? tr('tl.changeDue', { n: money(cashChange(receivedN, due), cur) }) : tr('tl.short', { n: money(cashShort(receivedN, due), cur) })}</T> : null}
+          </View>
+        ) : null}
         <KButton kind="ghost" size="sm" icon={more ? 'chevu' : 'chevd'} label={tr('v3.more')} onPress={() => setMore((v) => !v)} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
         {more ? (
           <View style={{ marginTop: 4 }}>
@@ -316,17 +428,16 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
             <KButton kind="fl" icon="plus" label={tr('sl.custom')} disabled={!cName.trim() || !(num(cPrice) >= 0)} onPress={() => { add({ name: cName.trim(), price: num(cPrice), qty: 1 }); setCName(''); setCPrice(''); }} />
             <T k="h2" style={{ marginTop: 18, marginBottom: 8 }}>{tr('sl.master')}</T>
             <Choice value={master} onChange={setMaster} options={[{ value: '', label: '-' }, ...(staff.data ?? []).filter((s) => s.isActive !== false).map((s) => ({ value: String(s.id), label: s.name }))]} />
-            <View style={{ marginTop: 10 }}><Field label={tr('sl.discount')} value={discount} onChangeText={setDiscount} keyboardType="decimal-pad" /></View>
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 20, paddingHorizontal: 4 }}>
-          <T k="t1" color={t.muted}>{tr('sl.total')}</T>
-          <Text style={{ fontFamily: font.x, fontSize: 38, letterSpacing: -1.3, color: t.ink }}>{money(total, cur)}</Text>
+          <T k="t1" color={t.muted}>{cr.total > 0 || coveredSum > 0 || pts.value > 0 ? tr('tl.due') : tr('sl.total')}</T>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: font.x, fontSize: 38, letterSpacing: -1.3, color: t.ink, flexShrink: 1 }}>{money(due, cur)}</Text>
         </View>
-        {disc > 0 || tipN > 0 ? <T k="xs" color={t.muted} style={{ textAlign: 'right' }}>{[disc > 0 ? `${tr('sl.discount')} -${money(disc, cur)}` : '', tipN > 0 ? `${tr('sl.tip')} +${money(tipN, cur)}` : ''].filter(Boolean).join(' · ')}</T> : null}
+        {disc > 0 || tipN > 0 || cr.total > 0 || coveredSum > 0 || pts.value > 0 ? <T k="xs" color={t.muted} style={{ textAlign: 'right' }}>{[disc > 0 ? `${tr('sl.discount')} -${money(disc, cur)}` : '', tipN > 0 ? `${tr('sl.tip')} +${money(tipN, cur)}` : '', cr.deposit > 0 ? `${tr('tl.deposit')} -${money(cr.deposit, cur)}` : '', cr.prepaid > 0 ? `${tr('tl.prepaid')} -${money(cr.prepaid, cur)}` : '', cr.points > 0 ? `${tr('tl.pointsAtBooking')} -${money(cr.points, cur)}` : '', coveredSum > 0 ? `${tr('tl.covMembership')}/${tr('tl.covPackage')} -${money(coveredSum, cur)}` : '', pts.value > 0 ? `${tr('tl.points', { n: pts.points })} -${money(pts.value, cur)}` : ''].filter(Boolean).join(' · ')}</T> : null}
       </ScrollView>
       <ClientSheet open={clientOpen} onClose={() => setClientOpen(false)} sid={sid} clients={clients.data ?? []} value={pickClient} onChange={setPickClient} onCreated={() => void clients.reload()} />
-      <CtaBar><View style={{ flex: 1 }}>{submitErr ? <T k="sm" color={t.gink} style={{ paddingBottom: 6 }}>{submitErr}</T> : null}<KButton kind="dk" size="lg" block label={busy ? '…' : `${tr('sl.charge')} · ${money(total, cur)}`} disabled={!lines.length} loading={busy} onPress={() => void submit()} /></View></CtaBar>
+      <CtaBar><View style={{ flex: 1 }}>{submitErr ? <T k="sm" color={t.gink} style={{ paddingBottom: 6 }}>{submitErr}</T> : null}<KButton kind="dk" size="lg" block label={busy ? '…' : `${tr('sl.charge')} · ${money(due, cur)}`} disabled={!lines.length} loading={busy} onPress={() => void submit()} /></View></CtaBar>
     </Screen>
   );
 }

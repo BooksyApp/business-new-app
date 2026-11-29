@@ -41,7 +41,7 @@ export interface ClientBenefits {
 export interface SaleItemBody { serviceId?: Id; productId?: Id; serviceName: string; serviceType: string; quantity: number; unitPrice: number }
 export interface SaleBody {
   businessId: Id; staffId?: Id; clientId?: Id; clientName?: string; items: (SaleItemBody & { coveredBy?: Coverage; appointmentId?: string })[]; discountAmount?: number; discountPercent?: number; tipAmount?: number; tipPercent?: number;
-  paymentMethod: 'CASH' | 'CARD_TERMINAL' | 'SPLIT' | 'GIFT_CARD' | 'MEMBERSHIP' | 'PACKAGE'; paymentAmount: number; giftCardCode?: string; notes?: string;
+  paymentMethod: 'CASH' | 'CARD_TERMINAL' | 'SPLIT' | 'GIFT_CARD' | 'MEMBERSHIP' | 'PACKAGE'; paymentAmount: number; changeAmount?: number; giftCardCode?: string; notes?: string;
   splitCashAmount?: number; splitCardAmount?: number; payments?: SaleTender[]; appointmentId?: string; promoCode?: string; idempotencyKey?: string;
 }
 export interface SaleRefund { saleId: Id; refundable?: number; remaining?: number; refunds?: unknown[] }
