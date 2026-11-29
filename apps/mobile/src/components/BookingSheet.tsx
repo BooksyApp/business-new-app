@@ -1,16 +1,20 @@
 import React, { useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { Alert, Linking, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CheckoutBody } from '@/components/CheckoutSheet';
+import { useConflictConfirm } from '@/components/ConflictSheet';
+import { EditBooking } from '@/components/EditBooking';
+import { RefundBlock } from '@/components/RefundBlock';
 import { Icon } from '@/components/Icon';
 import { Avatar, Btn, Chip, Field, Pill, Skeleton } from '@/components/ui';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { t as tr } from '@/i18n';
 import { apiM } from '@/lib/api-more';
-import { api, ApiError, toDay, type Appointment } from '@/lib/api';
+import { bookingErrorText } from '@/lib/booking-errors';
+import { api, toDay, type Appointment } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { recallClient } from '@/lib/client-cache';
 import { addDays, dateLabel, digits, fromIso, fromMin, hhmm, money, toMin } from '@/lib/format';
@@ -18,7 +22,7 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { cardShadow, font, mesh } from '@/theme/tokens';
 
-type Step = 'view' | 'cancel' | 'reschedule' | 'wa' | 'checkout';
+type Step = 'view' | 'cancel' | 'reschedule' | 'wa' | 'checkout' | 'edit';
 const TONE = { PENDING: 'violet', CONFIRMED: 'violet', COMPLETED: 'ok', CANCELLED: 'muted', NO_SHOW: 'guava' } as const;
 
 /** Booking sheet opened from a calendar tile: details, contact, late notice and the status actions (confirm, reschedule, no-show, cancel). */
@@ -124,6 +128,7 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
             </View>
           ) : null}
           {live.loading && !live.data ? <Skeleton rows={1} height={20} /> : null}
+          <RefundBlock a={a} onChanged={() => void live.reload()} />
           {a.status === 'PENDING' ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Btn label={tr('v2.reject')} variant="secondary" style={{ flex: 1 }} onPress={() => setStep('cancel')} />
@@ -141,6 +146,7 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
               phone ? ['phone', tr('n4.aCall'), () => void Linking.openURL(`tel:${phone}`), false] : null,
               phone ? ['chat', tr('n4.aMsg'), () => setStep('wa'), false] : null,
               open ? ['clock', tr('n4.aMove'), () => setStep('reschedule'), false] : null,
+              open ? ['edit', tr('p6.editBooking'), () => setStep('edit'), false] : null,
               open && a.status === 'CONFIRMED' ? ['user', tr('n4.aNoShow'), () => void run(() => api.noShow(a.id)), false] : null,
               open && a.status === 'CONFIRMED' ? ['x', tr('n4.aCancel'), () => setStep('cancel'), true] : null,
             ].filter(Boolean) as [string, string, () => void, boolean][]).map(([ic, label, on, danger]) => (
@@ -171,6 +177,8 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
         </>
       ) : null}
 
+      {step === 'edit' ? <EditBooking a={a} onBack={() => setStep('view')} onDone={() => onClose()} /> : null}
+
       {step === 'wa' ? <WaReminder a={a} onBack={() => setStep('view')} /> : null}
 
       {step === 'reschedule' ? <Reschedule a={a} onBack={() => setStep('view')} onDone={() => { bump(); onClose(); }} /> : null}
@@ -199,7 +207,8 @@ export function Reschedule({ a, onBack, onDone }: { a: Appointment; onBack: () =
   }, [date.toDateString(), probing, visit]);
   const list = slots.data ?? [];
 
-  async function save(override = false) {
+  const conflict = useConflictConfirm();
+  async function save() {
     if (!time || !salon) return;
     setBusy(true);
     try {
@@ -208,21 +217,13 @@ export function Reschedule({ a, onBack, onDone }: { a: Appointment; onBack: () =
         onDone();
         return;
       }
-      await api.updateAppointment(a.id, {
+      const saved = await conflict.run((o) => api.updateAppointment(a.id, {
         businessId: salon.id, staffId: a.staffId, clientId: a.clientId, clientName: a.clientName, clientPhone: a.clientPhone,
         serviceId: a.serviceId, appointmentDate: toDay(date), startTime: time, endTime: fromMin(toMin(time) + length), price: a.price, notes: a.notes,
-      }, override);
-      onDone();
+      }, o ?? undefined));
+      if (saved) onDone();
     } catch (e) {
-      const data = (e as ApiError).data as { code?: string; canOverride?: boolean } | null;
-      if (data?.code === 'BOOKING_CONFLICTS' && data.canOverride && !override) {
-        Alert.alert(tr('appt.conflict'), undefined, [
-          { text: tr('common.cancel'), style: 'cancel' },
-          { text: tr('common.confirm'), onPress: () => void save(true) },
-        ]);
-      } else {
-        toast((e as Error).message, 'error');
-      }
+      toast(bookingErrorText(e), 'error');
     } finally {
       setBusy(false);
     }
@@ -251,6 +252,7 @@ export function Reschedule({ a, onBack, onDone }: { a: Appointment; onBack: () =
         <Btn label={tr('common.back')} variant="secondary" style={{ flex: 1 }} onPress={onBack} />
         <Btn label={tr('appt.reschedule')} style={{ flex: 1 }} disabled={!time} loading={busy} onPress={() => void save()} />
       </View>
+      {conflict.sheet}
     </>
   );
 }

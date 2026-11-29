@@ -6,6 +6,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Reschedule, WaReminder } from '@/components/BookingSheet';
+import { EditBooking } from '@/components/EditBooking';
+import { RefundBlock } from '@/components/RefundBlock';
 import { Icon } from '@/components/Icon';
 import { Button, Card, CtaBar, IconBtn, KV, Photo, Pill, Skeleton, T } from '@/components/kit';
 import { Pressable } from '@/components/Pressable';
@@ -25,7 +27,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { salonNow } from '@/lib/salonClock';
 
-type Panel = null | 'more' | 'cancel' | 'move' | 'wa';
+type Panel = null | 'more' | 'cancel' | 'move' | 'wa' | 'edit';
 
 /**
  * Rezerv detalı (artifact "Rezerv detalı"): full-bleed client photo, 4-step status bar, four detail rows, the note,
@@ -119,6 +121,7 @@ export default function BookingDetail() {
               <KV lines={1} icon="wallet" label={tr('v2.price')} value={paid ? `${money(a.price, salon?.currency)} · ${tr('n4.paid')}` : `${money(a.price, salon?.currency)} · ${tr('v2.payAtSalon')}`} />
             </Card>
             {a.clientAddress ? <Card style={{ marginTop: 12, paddingVertical: 4, paddingHorizontal: 16 }}><KV first icon="pin" label={tr('pa.visitAddress')} value={a.clientAddress} />{a.travelFee ? <KV icon="car" label={tr('pa.travelFee')} value={money(a.travelFee, salon?.currency)} /> : null}</Card> : null}
+            <View style={{ marginTop: 12, gap: 10 }}><RefundBlock a={a as Appointment} onChanged={() => void q.reload()} /></View>
             {a.promoCode || (a.status === 'CANCELLED' && a.cancellationReason) ? <Card style={{ marginTop: 12, paddingVertical: 4, paddingHorizontal: 16 }}>{a.promoCode ? <KV first icon="tag" label={tr('pa.promoCode')} value={a.promoCode} /> : null}{a.status === 'CANCELLED' && a.cancellationReason ? <KV first={!a.promoCode} icon="info" label={tr('pa.cancelReason')} value={a.cancellationReason} /> : null}</Card> : null}
             {a.notes || c?.notes ? (
               <Card style={{ marginTop: 12, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', gap: 12 }}>
@@ -156,6 +159,7 @@ export default function BookingDetail() {
         <View style={{ paddingBottom: Math.max(ins.bottom, 12) }}>
           {([
             open && ['clock', tr('v2.changeTime'), () => setPanel('move')],
+            open && ['edit', tr('p6.editBooking'), () => setPanel('edit')],
             ['repeat', tr('v2.repeat'), () => { setPanel(null); repeat(); }],
             a.clientId != null && ['users', tr('v2.clientProfile'), () => { setPanel(null); router.push(`/client/${a.clientId}`); }],
             a.clientPhone && ['chat', tr('v2.whatsapp'), () => setPanel('wa')],
@@ -185,9 +189,10 @@ export default function BookingDetail() {
         </View>
       </BottomSheet>
 
-      <BottomSheet open={panel === 'move' || panel === 'wa'} onClose={() => setPanel(null)}>
+      <BottomSheet open={panel === 'move' || panel === 'wa' || panel === 'edit'} onClose={() => setPanel(null)}>
         <ScrollView style={{ maxHeight: 560 }} contentContainerStyle={{ gap: 12, paddingBottom: Math.max(ins.bottom, 12) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {panel === 'move' ? <Reschedule a={a as Appointment} onBack={() => setPanel(null)} onDone={() => { bump(); setPanel(null); void q.reload(); }} /> : null}
+          {panel === 'edit' ? <EditBooking a={a as Appointment} onBack={() => setPanel(null)} onDone={() => { setPanel(null); void q.reload(); }} /> : null}
           {panel === 'wa' ? <WaReminder a={a as Appointment} onBack={() => setPanel(null)} /> : null}
         </ScrollView>
       </BottomSheet>
