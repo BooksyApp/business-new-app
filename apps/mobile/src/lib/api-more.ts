@@ -37,8 +37,8 @@ export const apiM = {
   saveCombo: (serviceId: Id, businessId: Id, maxPartySize: number, steps: { serviceId: Id; staffId?: Id | null; parallel?: boolean }[]) =>
     request<Combo | { serviceId: Id; steps: [] }>(`/services/${serviceId}/package`, { method: 'PUT', body: { businessId, maxPartySize, steps } }),
   comboSlots: (b: Id, serviceId: Id, date: string, partySize: number) => request<PackageSlots>(`/bookings/package/slots?businessId=${encodeURIComponent(String(b))}&serviceId=${encodeURIComponent(String(serviceId))}&date=${date}&partySize=${partySize}`),
-  bookCombo: (body: { businessId: Id; serviceId: Id; partySize: number; guestNames?: string[]; clientId?: Id; clientName?: string; clientPhone?: string; appointmentDate: string; startTime: string; notes?: string }, override?: boolean) =>
-    request<{ visitId: string; partySize: number; price: number; startTime: string; endTime: string }>('/bookings/package', { method: 'POST', body: override ? { ...body, override: { confirm: true } } : body }),
+  bookCombo: (body: { businessId: Id; serviceId: Id; partySize: number; guestNames?: string[]; clientId?: Id; clientName?: string; clientPhone?: string; appointmentDate: string; startTime: string; notes?: string }, override?: boolean | { reason?: string }) =>
+    request<{ visitId: string; partySize: number; price: number; startTime: string; endTime: string }>('/bookings/package', { method: 'POST', body: override ? { ...body, override: { confirm: true, ...(typeof override === 'object' && override.reason ? { reason: override.reason.slice(0, 500) } : null) } } : body }),
   // marketplace promotion
   promoQuote: (b: Id) => request<PromoQuote>(`${B(b)}/promotion`),
   promoHistory: (b: Id) => requestList<PromoRow>(`${B(b)}/promotion/history`),

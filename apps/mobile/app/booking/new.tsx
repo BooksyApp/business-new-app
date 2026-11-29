@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { Avatar, BackBar, Button, Card, Chip, ChipRow, CtaBar, KV, Photo, Pill, Skeleton, T } from '@/components/kit';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { ErrorState } from '@/components/ui';
+import { ErrorState, Field } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, ApiError, toDay, validId, type ClientWithStats, type Service, type Staff } from '@/lib/api';
 import { useApp } from '@/lib/app';
@@ -18,6 +18,7 @@ import { addDays, dayMonth, fromIso, fromMin, money, servicePrice, sameDay, star
 import { useSafeAreaInsets } from '@/lib/insets';
 import { toast } from '@/lib/toast';
 import { ToastHost } from '@/components/ToastHost';
+import { useConflictConfirm } from '@/components/ConflictSheet';
 import { useLoad } from '@/lib/useLoad';
 import { bookingErrorText } from '@/lib/booking-errors';
 import { useTheme } from '@/theme/ThemeContext';
@@ -26,9 +27,6 @@ import { salonNow } from '@/lib/salonClock';
 
 type Who = { id: string; name: string; avatarUrl?: string | null; phone?: string | null; email?: string | null } | null;
 const ANY = '__any';
-const askOverride = (msg: string) => new Promise<boolean>((res) => Alert.alert(tr('appt.conflict'), msg, [
-  { text: tr('common.cancel'), style: 'cancel', onPress: () => res(false) }, { text: tr('common.confirm'), onPress: () => res(true) },
-], { cancelable: false }));
 
 /**
  * Yeni rezerv (artifact "Yeni rezerv" 1-4 + "Hazırdır"): Xidmət (photo cards + category chips), Usta (big avatars,
@@ -52,6 +50,9 @@ export default function NewBooking() {
   const [client, setClient] = useState<Who>(p.clientId ? { id: String(p.clientId), name: p.clientName ?? '' } : null);
   const [picker, setPicker] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [priceTxt, setPriceTxt] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const conflict = useConflictConfirm();
   const [done, setDone] = useState<null | { client: string; service: string; when: string; who: string }>(null);
 
   const services = useLoad(() => api.services(sid), [sid]);
@@ -94,15 +95,11 @@ export default function NewBooking() {
     if (!svc || !slot || !assigned) return;
     if (!client) { setPicker(true); return; }
     const len = svc.durationMinutes ?? 30;
-    const body = { businessId: sid, staffId: assigned.id, clientId: client.id, clientName: client.name, clientPhone: client.phone ?? undefined, clientEmail: client.email ?? undefined, serviceId: svc.id, appointmentDate: toDay(date), startTime: slot, endTime: fromMin(toMin(slot) + len), price: svc.price };
+    const body = { businessId: sid, staffId: assigned.id, clientId: client.id, clientName: client.name, clientPhone: client.phone ?? undefined, clientEmail: client.email ?? undefined, serviceId: svc.id, appointmentDate: toDay(date), startTime: slot, endTime: fromMin(toMin(slot) + len), price: priceOf(priceTxt, svc.price ?? 0), notes: note.trim() || undefined };
     setBusy(true); setSubmitErr('');
     try {
-      try { await api.createAppointment(body); }
-      catch (e) {
-        const data = e instanceof ApiError ? (e.data as { code?: string; canOverride?: boolean } | null) : null;
-        if (data?.code === 'BOOKING_CONFLICTS' && data.canOverride && (await askOverride(`${dayMonth(date)} · ${slot}\n${(e as Error).message}`))) await api.createAppointment(body, true);
-        else throw e;
-      }
+      const saved = await conflict.run((o) => api.createAppointment(body, o ?? undefined));
+      if (!saved) return;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bump();
       setDone({ client: client.name, service: svc.name, when: `${sameDay(date, salonNow()) ? tr('v2.today') : `${weekdayLong(date)}, ${dayMonth(date)}`}, ${slot}`, who: firstName(assigned.name) });
@@ -254,13 +251,18 @@ export default function NewBooking() {
             </Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18 }}>
               <T k="body" color={t.muted}>{tr('v2.payLater')}</T>
-              <Text style={{ fontFamily: font.x, fontSize: 32, letterSpacing: -0.96, color: t.ink, fontVariant: ['tabular-nums'] }}>{money(svc.price, salon?.currency)}</Text>
+              <Text style={{ fontFamily: font.x, fontSize: 32, letterSpacing: -0.96, color: t.ink, fontVariant: ['tabular-nums'] }}>{money(priceOf(priceTxt, svc.price ?? 0), salon?.currency)}</Text>
+            </View>
+            <View style={{ marginTop: 14, gap: 10 }}>
+              <Field label={tr('p6.priceOverride')} value={priceTxt ?? String(svc.price ?? '')} onChangeText={setPriceTxt} keyboardType="decimal-pad" />
+              <Field label={tr('p6.editNotes')} value={note} onChangeText={setNote} multiline />
             </View>
           </View>
         ) : null}
       </ScrollView>
       {submitErr && step === 4 ? <T k="sm" color={t.gink} style={{ position: 'absolute', left: 20, right: 20, bottom: 96 + ins.bottom, textAlign: 'center' }}>{submitErr}</T> : null}
       <ToastHost modal />
+      {conflict.sheet}
       <CtaBar>
         {step < 4 ? <Button label={tr('v2.next')} style={{ flex: 1 }} disabled={!can} onPress={next} />
           : <Button kind="dk" icon="check" label={tr('v2.createBooking')} style={{ flex: 1 }} loading={busy} onPress={() => void create()} />}
@@ -269,6 +271,9 @@ export default function NewBooking() {
     </View>
   );
 }
+
+/** Price typed on the confirm step ("45,5"); falls back to the service price when empty or invalid. */
+const priceOf = (txt: string | null, fallback: number) => { const n = Number((txt ?? '').replace(',', '.')); return txt != null && txt.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : fallback; };
 
 function SvcCard({ s, cur }: { s: Service; cur?: string }) {
   const { t } = useTheme();

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from '@/lib/insets';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
+import { useConflictConfirm } from '@/components/ConflictSheet';
 import { Avatar, ServiceThumb, Btn, Chip, ErrorState, Field, Skeleton, StateView } from '@/components/ui';
 import { DayStrip } from '@/components/calendar';
 import { BackBar, Button, IconBtn, T } from '@/components/kit';
@@ -34,10 +35,6 @@ const nextDate = (d: Date, r: Repeat, i: number) => {
   x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
   return x;
 };
-/** Resolves true when the user accepts a conflict the server reported as overridable. */
-const askOverride = (msg: string) => new Promise<boolean>((res) => Alert.alert(tr('appt.conflict'), msg, [
-  { text: tr('common.cancel'), style: 'cancel', onPress: () => res(false) }, { text: tr('common.confirm'), onPress: () => res(true) },
-], { cancelable: false }));
 const STEPS = ['create.stepClient', 'create.stepService', 'create.stepTime', 'create.stepConfirm'] as const;
 
 /** Full booking form (combos with party, group classes, several services, repeats). Reached from the v2 flow's 'Ətraflı forma'. Was BF04 "yeni rezerv"): back/close circles, 4-bar stepper, step breadcrumb, 30/800 title, dark `.bsk` summary bar with "Davam". */
@@ -61,6 +58,9 @@ export default function NewBooking() {
   const [date, setDate] = useState(() => (params.date ? fromIso(params.date) : new Date()));
   const [time, setTime] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const conflict = useConflictConfirm();
+  const [priceTxt, setPriceTxt] = useState('');
+  const [note, setNote] = useState('');
   const combosQ = useLoad(() => apiM.combos(sid).catch(() => [] as Combo[]), [sid]);
   const combo = picked.length === 1 ? (combosQ.data ?? []).find((c) => String(c.serviceId) === String(picked[0].id)) ?? null : null;
   const [party, setParty] = useState(1);
@@ -75,12 +75,8 @@ export default function NewBooking() {
     setBusy(true); setSubmitErr('');
     const body = { businessId: sid, serviceId: combo.serviceId, partySize: party, guestNames: guests.slice(0, Math.max(0, party - 1)).map((g) => g.trim()), ...(validId(client.id) ? { clientId: client.id } : null), clientName: client.name, ...(client.phone ? { clientPhone: client.phone } : null), appointmentDate: toDay(date), startTime: time };
     try {
-      try { await apiM.bookCombo(body); }
-      catch (e) {
-        const data = e instanceof ApiError ? (e.data as { code?: string; canOverride?: boolean } | null) : null;
-        if (data?.code === 'BOOKING_CONFLICTS' && data.canOverride && (await askOverride(`${dateLabel(date)} · ${time}\n${(e as Error).message}`))) await apiM.bookCombo(body, true);
-        else throw e;
-      }
+      const saved = await conflict.run((o) => apiM.bookCombo(body, o ?? undefined));
+      if (!saved) return;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bump(); router.back();
     } catch (e) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {}); setSubmitErr(bookingErrorText(e)); toast(bookingErrorText(e), 'error'); } finally { setBusy(false); }
@@ -104,17 +100,12 @@ export default function NewBooking() {
           const len = sv.durationMinutes ?? 30;
           const body = {
             businessId: sid, staffId: master.id, clientId: client.id, clientName: client.name, clientPhone: client.phone ?? undefined, clientEmail: client.email ?? undefined, serviceId: sv.id,
-            appointmentDate: toDay(day), startTime: fromMin(at), endTime: fromMin(at + len), price: sv.price,
+            appointmentDate: toDay(day), startTime: fromMin(at), endTime: fromMin(at + len), price: picked.length === 1 && Number.isFinite(Number(priceTxt.replace(',', '.'))) && priceTxt.trim() !== '' ? Number(priceTxt.replace(',', '.')) : sv.price,
+            notes: note.trim() || undefined,
           };
           try {
-            try {
-              await api.createAppointment(body);
-            } catch (e) {
-              const data = e instanceof ApiError ? (e.data as { code?: string; canOverride?: boolean } | null) : null;
-              if (data?.code === 'BOOKING_CONFLICTS' && data.canOverride && (await askOverride(`${dateLabel(day)} · ${fromMin(at)}\n${(e as Error).message}`))) await api.createAppointment(body, true);
-              else throw e;
-            }
-            created++;
+            const saved = await conflict.run((o) => api.createAppointment(body, o ?? undefined));
+            if (saved) created++; else failed.push(`${dateLabel(day)} ${fromMin(at)}: ${tr('p6.conflictTitle')}`);
           } catch (e) {
             failed.push(`${dateLabel(day)} ${fromMin(at)}: ${bookingErrorText(e)}`);
             if (e instanceof ApiError && e.status === 0) { offline = true; break; } // no network: stop instead of N identical failures
@@ -166,6 +157,8 @@ export default function NewBooking() {
                   </View>
                 ))}
               </View>
+              {picked.length === 1 ? <Field label={tr('p6.priceOverride')} value={priceTxt} placeholder={String(totalPrice)} onChangeText={setPriceTxt} keyboardType="decimal-pad" /> : null}
+              <Field label={tr('p6.editNotes')} value={note} onChangeText={setNote} multiline />
               <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{tr('create.repeat')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
                 {REPEATS.map((r) => <Chip key={r.k} label={tr(r.label)} active={repeat === r.k} onPress={() => setRepeat(r.k)} icon={r.k === 'none' ? undefined : 'repeat'} />)}
@@ -195,6 +188,7 @@ export default function NewBooking() {
           {step < 3 && !busy ? <Icon name="chev" size={18} color={brandInk} /> : null}
         </Pressable>
       </View>
+      {conflict.sheet}
     </KeyboardAvoidingView>
   );
 }

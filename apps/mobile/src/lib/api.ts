@@ -99,6 +99,12 @@ export interface Appointment {
   prepaidAmount?: number | null;
   cancellationReason?: string | null;
   color?: string | null;
+  /** Fee owed for cancelling inside the salon's free-cancel window (computed by the server; nothing collects it automatically). */
+  cancellationFee?: number | null;
+  /** Saved despite schedule conflicts after a manager's confirm. */
+  overrideApplied?: boolean;
+  overrideReason?: string | null;
+  overrideByName?: string | null;
 }
 
 export interface Client {
@@ -397,6 +403,9 @@ export function cleanBooking(b: CreateAppointmentBody & { clientEmail?: string }
   };
 }
 
+/** `override` of a booking save: { confirm: true, reason? } (hub BookingOverride). */
+const overrideBody = (o: true | { reason?: string }) => ({ confirm: true as const, ...(typeof o === 'object' && o.reason ? { reason: o.reason.slice(0, 500) } : null) });
+
 const day = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export { day as toDay };
@@ -425,21 +434,21 @@ export const api = {
     requestList<Appointment>(`/bookings/business/${b}?startDate=${day(from)}&endDate=${day(to)}`),
   appointment: (id: string) => request<Appointment>(`/bookings/${id}`),
   /** POST /api/bookings (`override.confirm` accepts a reported conflict, same shape as the reschedule PUT). */
-  createAppointment: (body: CreateAppointmentBody, override?: boolean) =>
+  createAppointment: (body: CreateAppointmentBody, override?: boolean | { reason?: string }) =>
     request<Appointment>('/bookings', {
       method: 'POST',
       body: {
         ...cleanBooking(body),
-        ...(override ? { override: { confirm: true } } : null),
+        ...(override ? { override: overrideBody(override) } : null),
         // appointments.idempotency_key is VARCHAR(100): ids are UUIDs, so never concatenate them (that was ~107 chars and every booking failed)
         idempotencyKey: `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       },
     }),
   /** PUT /api/bookings/{id} — full body (reschedule). */
-  updateAppointment: (id: string, body: CreateAppointmentBody, override?: boolean) =>
+  updateAppointment: (id: string, body: CreateAppointmentBody, override?: boolean | { reason?: string }) =>
     request<Appointment>(`/bookings/${id}`, {
       method: 'PUT',
-      body: override ? { ...cleanBooking(body), override: { confirm: true } } : cleanBooking(body),
+      body: override ? { ...cleanBooking(body), override: overrideBody(override) } : cleanBooking(body),
     }),
   confirmAppointment: (id: string) =>
     request<Appointment>(`/bookings/${id}/confirm`, { method: 'PUT', body: {} }),
@@ -447,6 +456,11 @@ export const api = {
     request<Appointment>(`/bookings/${id}/complete`, { method: 'PUT', body: {} }),
   noShow: (id: string) =>
     request<Appointment>(`/bookings/${id}/no-show`, { method: 'PUT', body: {} }),
+  /** POST /api/payments/refund/{bookingId}: omit `amount` for a full refund of what was paid (same call as the hub RefundDialog). */
+  refund: (id: string, amount?: number, reason?: string) =>
+    request<{ bookingId: string; amount: number; status: string }>(`/payments/refund/${id}`, { method: 'POST', body: { amount: amount ?? null, reason: reason?.trim() || null } }),
+  /** GET /api/invitations/business/{b}: pending ones are the hub's "invited" clients. */
+  invitations: (b: Id) => requestList<{ id: Id; clientId?: Id | null; status: string; recipientName?: string | null; recipientEmail?: string | null; recipientPhone?: string | null; createdAt?: string }>(`/invitations/business/${b}`),
   cancelAppointment: (id: string, reason: string) =>
     request<void>(`/bookings/${id}/cancel`, { method: 'PUT', body: { reason } }),
 
