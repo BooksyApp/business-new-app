@@ -41,6 +41,7 @@ export interface Ticket { ref: string; category: string; subject: string; status
 export interface Thread { ticket: Ticket; messages: { id: Id; authorType: string; authorName: string | null; body: string; createdAt: string }[] }
 export interface SlotOffer { kind: 'QUIET' | 'LAST_MINUTE'; weekday?: number | null; startTime?: string | null; endTime?: string | null; hoursAhead?: number | null; percent: number }
 export interface Location { id: Id; name: string; address?: string | null; city?: string | null; country?: string | null; phone?: string | null; email?: string | null }
+export interface TimeEntry { id: Id; staff_id: Id; staff_name: string | null; work_date: string; clock_in: string; clock_out: string | null; break_minutes: number; worked_minutes: number | null; note: string | null }
 export interface BranchRow { id: string; name: string; revenue: number | string | null; bookings: number | null; cancellations: number | null; noShows: number | null; newClients: number | null; averageTicket: number | string | null }
 export interface OnlineSales { giftCardsEnabled: boolean; giftCardMin: number; giftCardMax: number; walletEnabled: boolean; walletMin: number; walletMax: number }
 export interface Rota { weekStart: string; weekEnd: string; staff: { id: Id; name: string; position: string | null; days: { date: string; dayOfWeek: number; state: string; start?: string; end?: string }[] }[] }
@@ -133,7 +134,9 @@ export const apiB = {
   clockedIn: (b: Id) => requestList<{ id: Id; staff_id: Id; staff_name: string; clock_in: string }>(`${B(b)}/timesheets/open`),
   clockIn: (b: Id, staffId: Id) => request<unknown>(`${B(b)}/timesheets/clock-in`, { method: 'POST', body: { staffId } }),
   clockOut: (b: Id, staffId: Id) => request<unknown>(`${B(b)}/timesheets/clock-out`, { method: 'POST', body: { staffId, breakMinutes: 0 } }),
-  timesheets: (b: Id, from: string, to: string) => request<{ byStaff: { staff_id: Id; staff_name: string | null; shifts: number; hours: number; pay: number }[] }>(`${B(b)}/timesheets?from=${from}&to=${to}`),
+  correctEntry: (b: Id, id: Id, body: { clockIn?: string; clockOut?: string; breakMinutes?: number; note?: string }) => request<TimeEntry>(`${B(b)}/timesheets/${id}`, { method: 'PUT', body }),
+  adjustPayrollLine: (b: Id, runId: Id, lineId: Id, amount: number, note?: string) => request<PayrollRun>(`${B(b)}/payroll/${runId}/lines/${lineId}`, { method: 'PUT', body: { amount, note } }),
+  timesheets: (b: Id, from: string, to: string) => request<{ byStaff: { staff_id: Id; staff_name: string | null; shifts: number; hours: number; pay: number }[]; entries?: TimeEntry[] }>(`${B(b)}/timesheets?from=${from}&to=${to}`),
   quickSale: (b: Id) => requestList<{ id: Id; serviceId: Id; serviceName: string; price?: number }>(`/quick-sale/business/${b}`),
   setQuickSale: (b: Id, serviceIds: Id[]) => request<unknown>(`/quick-sale/business/${b}`, { method: 'PUT', body: serviceIds }),
   automation: (b: Id) => request<Automation>(`${B(b)}/marketing-automation`),

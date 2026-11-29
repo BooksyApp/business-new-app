@@ -11,7 +11,7 @@ import { Text } from '@/components/Text';
 import { ErrorState, Field, Header, Screen, Skeleton, StateView } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, toDay } from '@/lib/api';
-import { apiB } from '@/lib/api-biz';
+import { apiB, type TimeEntry } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
 import { addDays, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
@@ -53,6 +53,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const [rc, setRc] = useState<(typeof CATS)[number]>('DEFAULT'); const [rt, setRt] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE'); const [rv, setRv] = useState(''); const [rs, setRs] = useState('');
   const [sp, setSp] = useState<string | null>(null); const [rev, setRev] = useState(''); const [bk, setBk] = useState('');
   const [er, setEr] = useState<string | null>(null);
+  const [ent, setEnt] = useState<TimeEntry | null>(null); const [eIn, setEIn] = useState(''); const [eOut, setEOut] = useState(''); const [eBrk, setEBrk] = useState('0'); const [eNote, setENote] = useState('');
   const [pay, setPay] = useState(false); const [pAmt, setPAmt] = useState(''); const [pMethod, setPMethod] = useState('CASH'); const [pRef, setPRef] = useState(''); const [pNote, setPNote] = useState(''); const [pIds, setPIds] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const detail = useLoad(() => (open != null ? apiB.payrollRun(sid, open) : Promise.resolve(null)), [sid, open]);
@@ -96,6 +97,14 @@ export function Payroll({ onBack }: { onBack: () => void }) {
     } catch { setPAmt(''); setPIds([]); }
     setPay(true);
   }
+  const ts16 = (s: string | null) => (s ? s.replace('T', ' ').slice(0, 16) : '');
+  const openEntry = (e: TimeEntry) => { setErr(''); setEnt(e); setEIn(ts16(e.clock_in)); setEOut(ts16(e.clock_out)); setEBrk(String(e.break_minutes ?? 0)); setENote(e.note ?? ''); };
+  const saveEntry = () => {
+    const ok = (v: string) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v);
+    if (!ent || !ok(eIn) || (eOut && !ok(eOut)) || (eOut && eOut <= eIn)) { setErr(tr('tv.tsBad')); return; }
+    if (!eNote.trim()) { setErr(tr('tv.tsNeedReason')); return; }
+    void run(() => apiB.correctEntry(sid, ent.id, { clockIn: `${eIn.replace(' ', 'T')}:00`, clockOut: eOut ? `${eOut.replace(' ', 'T')}:00` : undefined, breakMinutes: Math.max(0, Math.round(num(eBrk)) || 0), note: eNote.trim() }), () => { setEnt(null); toast(tr('tv.tsSaved'), 'success'); void sheet.reload(); }, setErr);
+  };
   const reloadMonth = () => { void runs.reload(); void monthDetail.reload(); };
 
   const q = view === 'main' ? staff : view === 'rules' ? rules : view === 'time' ? clocks : runs;
@@ -201,6 +210,10 @@ export function Payroll({ onBack }: { onBack: () => void }) {
               })}
               {(sheet.data?.byStaff ?? []).length ? <SecHead title={tr('pr.hours14')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
               {(sheet.data?.byStaff ?? []).map((r, i) => <Row key={String(r.staff_id)} first={i === 0} label={r.staff_name ?? '-'} value={`${Number(r.hours).toFixed(1)} h · ${money(Number(r.pay), cur)}`} />)}
+              {(sheet.data?.entries ?? []).filter((e) => e.clock_out).length ? <SecHead title={tr('tv.tsEntries')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
+              {(sheet.data?.entries ?? []).filter((e) => e.clock_out).map((e, i) => (
+                <ListItem key={String(e.id)} first={i === 0} title={`${e.staff_name ?? '-'} · ${String(e.work_date).slice(0, 10)}`} sub={`${ts16(e.clock_in).slice(11)} - ${ts16(e.clock_out).slice(11)}${e.break_minutes ? ` · ${e.break_minutes} ${tr('common.min')}` : ''}${e.note ? ` · ${e.note}` : ''}`} onPress={() => openEntry(e)} right={chev} />
+              ))}
             </>
           ) : null}
         </ScrollView>
@@ -235,6 +248,16 @@ export function Payroll({ onBack }: { onBack: () => void }) {
             <View style={{ height: 16 }} />
           </>
         ) : null}
+      </BottomSheet>
+      <BottomSheet open={ent != null} onClose={() => setEnt(null)}>
+        <T k="h2" lines={1} style={{ marginBottom: 8 }}>{tr('tv.tsCorrect')}</T>
+        <Field label={tr('tv.tsIn')} value={eIn} onChangeText={setEIn} placeholder="2026-01-31 09:00" autoCapitalize="none" />
+        <Field label={tr('tv.tsOut')} value={eOut} onChangeText={setEOut} placeholder="2026-01-31 18:00" autoCapitalize="none" />
+        <Field label={tr('tv.tsBreak')} value={eBrk} onChangeText={setEBrk} keyboardType="number-pad" />
+        <Field label={tr('tv.tsReason')} value={eNote} onChangeText={setENote} />
+        {err ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{err}</T> : null}
+        <Button block label={tr('common.save')} loading={busy} onPress={saveEntry} />
+        <View style={{ height: 16 }} />
       </BottomSheet>
       <BottomSheet open={pay} onClose={() => setPay(false)}>
         <T k="h2" lines={1} style={{ marginBottom: 8 }}>{tr('tv.payoutBtn')}</T>
