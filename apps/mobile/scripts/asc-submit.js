@@ -8,6 +8,8 @@
 // Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the .p8), BUNDLE_ID, VERSION, BUILD_NUMBER (optional, newest otherwise),
 //      REVIEW_NOTES, APP_JSON (path to app.json, for the export-compliance answer), WAIT_MINUTES (default 40).
 // Flags: --dry-run  validates inputs and the JWT signer offline and prints the plan; no network calls.
+//        --rename-editable-version (or RENAME_VERSION=true): when VERSION does not exist and the app has exactly ONE iOS
+//        App Store version, never submitted (PREPARE_FOR_SUBMISSION), rename it to VERSION (screenshots stay; counts printed).
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +23,7 @@ const wantBuild = (env.BUILD_NUMBER || '').trim();
 const notes = (env.REVIEW_NOTES || '').trim();
 const appJsonPath = env.APP_JSON || path.join(__dirname, '..', 'app.json');
 const waitMin = Number(env.WAIT_MINUTES || 40);
+const RENAME = process.argv.includes('--rename-editable-version') || String(env.RENAME_VERSION || '').toLowerCase() === 'true';
 const SUPPORT_EMAIL = 'support@getbooqi.tech';
 
 const log = (...a) => console.log('asc-submit:', ...a);
@@ -56,6 +59,7 @@ function makeSigner(keyObj, keyId, issuer) {
 
 const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'];
 const STEPS = [
+  ...(RENAME ? [`(opt-in) if no ${version} exists: PATCH the single never-submitted PREPARE_FOR_SUBMISSION version -> versionString ${version}; screenshot counts before/after`] : []),
   `GET  /v1/apps?filter[bundleId]=${bundle}`,
   `GET  /v1/builds?filter[app]=<app>&filter[preReleaseVersion.version]=${version}${wantBuild ? `&filter[version]=${wantBuild}` : ''} (poll up to ${waitMin} min for processingState VALID)`,
   `GET  /v1/apps/<app>/appStoreVersions?filter[platform]=IOS&filter[versionString]=${version} (editable: ${EDITABLE.join('/')}; in review / released => notice, exit 0, no change)`,
@@ -113,6 +117,19 @@ function describeErrors(j) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const data = (r) => (r && r.j && r.j.data) || null;
 const stateOf = (v) => v.attributes.appVersionState || v.attributes.appStoreState;
+async function shotCounts(verId) {
+  const locs = data(await api('GET', `/v1/appStoreVersions/${verId}/appStoreVersionLocalizations?limit=50`)) || [];
+  const parts = []; let total = 0;
+  for (const l of locs) {
+    const sets = data(await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?limit=50`)) || [];
+    for (const st of sets) {
+      const r = await api('GET', `/v1/appScreenshotSets/${st.id}/appScreenshots?limit=50`);
+      const n = (data(r) || []).length; total += n;
+      parts.push(`${l.attributes.locale}/${st.attributes.screenshotDisplayType}=${n}`);
+    }
+  }
+  return { total, text: `${total} total (${parts.join(', ') || 'none'})` };
+}
 const mask = (s) => (s ? String(s).replace(/\d(?=(?:\D*\d){2})/g, '•') : '');
 
 (async () => {
@@ -125,11 +142,30 @@ const mask = (s) => (s ? String(s).replace(/\d(?=(?:\D*\d){2})/g, '•') : '');
   // 2. the version on App Store side first: if it is already in review or released, touch nothing
   const vr = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[versionString]=${encodeURIComponent(version)}&include=build&limit=5`);
   if (!vr.ok) fail(`cannot list appStoreVersions: ${vr.status} ${vr.err}`);
-  const ver = (data(vr) || [])[0];
+  let ver = (data(vr) || [])[0];
   if (!ver) {
-    const all = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`);
-    const list = (data(all) || []).map((v) => `${v.attributes.versionString}=${stateOf(v)}`).join(', ') || 'none';
-    fail(`no App Store version ${version} exists in App Store Connect (existing iOS versions: ${list}). Creating a version is not done by this job.`);
+    const all = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=50`);
+    const allV = data(all) || [];
+    const list = allV.map((v) => `${v.attributes.versionString}=${stateOf(v)}`).join(', ') || 'none';
+    if (!RENAME) fail(`no App Store version ${version} exists in App Store Connect (existing iOS versions: ${list}). Creating a version is not done by this job.`);
+    const anyV = data(await api('GET', `/v1/apps/${app.id}/appStoreVersions?limit=50`)) || [];
+    if (anyV.length !== 1 || allV.length !== 1) fail(`rename refused: app must have exactly one App Store version (all platforms: ${anyV.map((v) => `${v.attributes.platform} ${v.attributes.versionString}=${stateOf(v)}`).join(', ') || 'none'})`);
+    const only = allV[0];
+    if (stateOf(only) !== 'PREPARE_FOR_SUBMISSION' || only.attributes.appStoreState !== 'PREPARE_FOR_SUBMISSION') fail(`rename refused: version ${only.attributes.versionString} is ${stateOf(only)}/${only.attributes.appStoreState}, not PREPARE_FOR_SUBMISSION`);
+    const prevSubs = data(await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&limit=50`)) || [];
+    const used = prevSubs.filter((x) => !['READY_FOR_REVIEW'].includes(x.attributes.state));
+    if (used.length) fail(`rename refused: app already has review submissions (${used.map((x) => `${x.attributes.platform} ${x.attributes.state}`).join(', ')})`);
+    const before = await shotCounts(only.id);
+    log(`screenshots before rename: ${before.text}`);
+    const rn = await api('PATCH', `/v1/appStoreVersions/${only.id}`, { data: { type: 'appStoreVersions', id: only.id, attributes: { versionString: version } } });
+    if (!rn.ok) fail(`rename ${only.attributes.versionString} -> ${version}: ${rn.status} ${rn.err}`);
+    log(`App Store version renamed ${only.attributes.versionString} -> ${version} (was never submitted)`);
+    const after = await shotCounts(only.id);
+    log(`screenshots after rename: ${after.text}`);
+    if (after.total < before.total) fail(`screenshot count dropped after rename (${before.total} -> ${after.total})`);
+    const again = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&filter[versionString]=${encodeURIComponent(version)}&include=build&limit=5`);
+    vr.j = again.j; ver = (data(again) || [])[0];
+    if (!ver) fail(`version ${version} not visible after rename`);
   }
   const verState = stateOf(ver);
   const curBuild = ((vr.j.included || []).find((x) => x.type === 'builds') || {}).attributes;

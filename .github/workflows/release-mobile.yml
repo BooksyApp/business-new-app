@@ -14,6 +14,7 @@ on:
       ios: { description: "Release iOS (macOS runner, 10x minutes)", type: boolean, default: false }
       distribute: { description: "Android: upload to Firebase App Distribution (group testers)", type: boolean, default: true }
       submit_review: { description: "iOS: submit the newest processed build of this version to App Review (MANUAL release)", type: boolean, default: false }
+      rename_version: { description: "App Review: rename the single never-submitted App Store version (e.g. 1.0) to this version", type: boolean, default: false }
   push:
     tags: ["business-android-v*", "business-ios-v*"]
 concurrency: { group: release-mobile, cancel-in-progress: false }
@@ -67,6 +68,7 @@ jobs:
           BUNDLE_ID: az.booqi.business
           VERSION: ${{ inputs.version }}
           APP_JSON: apps/mobile/app.json
+          RENAME_VERSION: ${{ inputs.rename_version }}
           REVIEW_NOTES: >-
             Tap "Demo-ya bax" on the login screen, then confirm; it opens a sample salon, nothing reaches real clients.
         run: node apps/mobile/scripts/asc-submit.js
