@@ -32,6 +32,8 @@ import { Team } from '@/screens/Team';
 import { t as tr, type StringKey } from '@/i18n';
 import { canOpen } from '@/lib/access';
 import { useApp } from '@/lib/app';
+import { DesktopSectionFrame } from '@/components/desktop/DesktopShell';
+import { useIsDesktop } from '@/lib/responsive';
 
 /** Sections of "Daha çox". Services, team, sales, messages and settings are real screens; looks and reviews stay a clean "coming soon" (no fake data). */
 const ICONS: Record<string, string> = { views: 'spark', services: 'scissors', team: 'users', reviews: 'star', messages: 'chat', settings: 'gear', sales: 'wallet' };
@@ -39,7 +41,15 @@ const ICONS: Record<string, string> = { views: 'spark', services: 'scissors', te
 export default function Section() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const router = useRouter();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/more'));
+  const back = React.useCallback(() => (router.canGoBack() ? router.back() : router.replace('/more')), [router]);
+  const desk = useIsDesktop();
+  // desktop: the section sits in its group's sub-nav frame (Maliyyə, Marketinq, Komanda, Ayarlar); the phone gets the bare screen
+  if (desk) return <DesktopSectionFrame key={String(key)} sectionKey={String(key)} back={back}><SectionBody k={String(key)} back={back} /></DesktopSectionFrame>;
+  return <SectionBody k={String(key)} back={back} />;
+}
+
+function SectionBody({ k: key, back }: { k: string; back: () => void }) {
+  const router = useRouter();
   const { salon } = useApp();
   if (!canOpen(salon, String(key))) return <Screen><Header title={tr('ob.noAccessTitle')} onBack={back} /><StateView icon="shield" title={tr('ob.noAccessTitle')} body={tr('ob.noAccessBody')} /></Screen>;
   switch (key) {

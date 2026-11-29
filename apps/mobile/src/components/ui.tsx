@@ -16,7 +16,7 @@ import { initials } from '@/lib/format';
 import { t as tr } from '@/i18n';
 import { cardShadow, circShadow, ctaShadow, font, gradCta, gradRing, mesh } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
-import { ContentWidthContext, PAGE_MAX, WIDE_MAX, useContentWidth, useIsDesktop } from '@/lib/responsive';
+import { ContentWidthContext, PAGE_MAX, WIDE_MAX, useContentWidth, useIsDesktop, usePane } from '@/lib/responsive';
 
 /** Full-screen canvas; `top` adds the status-bar inset (tab screens draw their own header). */
 export function Screen({ children, style, wide }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; /** desktop: master-detail / calendar width instead of the reading width */ wide?: boolean }) {
@@ -68,7 +68,9 @@ export function BackCircle({ onPress }: { onPress: () => void }) {
  */
 export function Header({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode }) {
   const { t } = useTheme();
-  if (onBack) {
+  const pane = usePane();
+  // desktop pane: its own back is the sub-nav, so the page gets the tab-level header (title left, actions right)
+  if (onBack && !(pane.back && onBack === pane.back)) {
     return (
       <View style={{ paddingBottom: 6 }}>
         <BackBar onBack={onBack} label={tr('common.back')} right={right} />

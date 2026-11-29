@@ -22,6 +22,8 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 import { salonNow } from '@/lib/salonClock';
+import { ContentWidthContext, useIsDesktop } from '@/lib/responsive';
+import { PickHint } from '@/components/desktop/DesktopShell';
 
 const METHODS = ['CASH', 'CARD_TERMINAL', 'CHECK', 'SPLIT', 'MEMBERSHIP', 'GIFT_CARD', 'PACKAGE'] as const;
 
@@ -35,6 +37,8 @@ export function Sales({ onBack }: { onBack: () => void }) {
   const [period, setPeriod] = useState<'day' | '7' | '30'>('day');
   const [fMethod, setFMethod] = useState('ALL'); const [fStaff, setFStaff] = useState('ALL'); const [fStatus, setFStatus] = useState('ALL'); const [query, setQuery] = useState('');
   const [sel, setSel] = useState<Sale | null>(null);
+  const desk = useIsDesktop();
+  const picked = React.useRef(false);
   const list = useLoad(async () => {
     const sid = salon?.id ?? '';
     if (period === 'day') return api.sales(sid, date) as Promise<Sale[]>;
@@ -65,6 +69,8 @@ export function Sales({ onBack }: { onBack: () => void }) {
   const counted = rows.filter((x) => stOf(x) !== 'CANCELLED');
   const total = counted.reduce((n, s) => n + (s.total ?? 0), 0);
   const filtered = fMethod !== 'ALL' || fStaff !== 'ALL' || fStatus !== 'ALL' || !!query.trim();
+  // desktop master-detail: the newest sale is open on first load
+  useEffect(() => { if (desk && !picked.current && rows.length) { picked.current = true; setSel(rows[0]); } }, [desk, rows]); // eslint-disable-line react-hooks/exhaustive-deps
   // the full sale (items, tax-free subtotal, change) for the open detail sheet
   useEffect(() => {
     if (!sel?.id) return;
@@ -104,9 +110,41 @@ export function Sales({ onBack }: { onBack: () => void }) {
     </View>
   );
   const stLabel = (st: string) => (st === 'PAID' ? tr('tl.sPaid') : st === 'CANCELLED' ? tr('tl.sCancelled') : st === 'REFUNDED' ? tr('tl.sRefunded') : st);
+  const detail = (
+        sel ? (<>
+          <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink }}>{sel.clientName || tr('sales.walkIn')}</Text>
+          <T k="sm" color={t.muted} style={{ marginBottom: 10 }}>{[dateLabel(fromIso(sel.saleDate)), hhmm(sel.saleTime), sel.staffName, sel.billNumber ? `${tr('tl.billNo')} ${sel.billNumber}` : ''].filter(Boolean).join(' · ')}</T>
+          <ScrollView style={{ maxHeight: 360 }}>
+            {(sel.items ?? []).map((i) => row(`${(i.quantity ?? 1) > 1 ? `${i.quantity} × ` : ''}${i.serviceName ?? i.name ?? i.itemName ?? ''}`, money(i.totalPrice ?? (i.unitPrice ?? 0) * (i.quantity ?? 1), cur)))}
+            <View style={{ height: 1, backgroundColor: t.hair, marginVertical: 8 }} />
+            {sel.subtotal != null ? row(tr('tl.subtotal'), money(sel.subtotal, cur)) : null}
+            {(sel.discountAmount ?? 0) > 0 ? row(tr('sl.discount'), `-${money(sel.discountAmount, cur)}${(sel.discountPercent ?? 0) > 0 ? ` (${Math.round(sel.discountPercent ?? 0)}%)` : ''}`) : null}
+            {(sel.tipAmount ?? 0) > 0 ? row(tr('sl.tip'), `+${money(sel.tipAmount, cur)}`) : null}
+            {row(tr('sl.total'), money(sel.total, cur), true)}
+            {row(tr('tl.method'), sel.paymentMethod === 'SPLIT' && sel.splitCashAmount != null && sel.splitCardAmount != null ? `${tr('sales.m.CASH')} ${money(sel.splitCashAmount, cur)} · ${tr('sales.m.CARD_TERMINAL')} ${money(sel.splitCardAmount, cur)}` : methodLabel(sel.paymentMethod))}
+            {(sel.changeAmount ?? 0) > 0 ? row(tr('tl.paidIn'), money(sel.paymentAmount, cur)) : null}
+            {(sel.changeAmount ?? 0) > 0 ? row(tr('tl.change'), money(sel.changeAmount, cur)) : null}
+            {row(tr('tl.status'), stLabel(stOf(sel)))}
+            {sel.notes ? row(tr('tl.note'), sel.notes) : null}
+          </ScrollView>
+          <View style={{ gap: 10, paddingTop: 12, paddingBottom: 16 }}>
+            <Btn label={tr('tl.shareReceipt')} variant="secondary" icon="share" onPress={() => { const x = sel; setSel(null); shareAfterSheet(saleReceipt(x, salon?.name, cur)); }} />
+            {stOf(sel) === 'PAID' ? <Btn label={tr('mn.issueInvoice')} variant="secondary" icon="receipt" onPress={() => { const x = sel; setSel(null); setTimeout(() => { setInv({ id: x.id }); setBf({ name: x.clientName ?? '', tax: '', email: '', addr: '' }); }, 350); }} /> : null}
+            {stOf(sel) === 'PAID' ? (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Btn label={tr('sl.refund')} variant="secondary" style={{ flex: 1 }} onPress={() => { const x = sel; setSel(null); setTimeout(() => { setRefund({ id: x.id, total: x.total ?? 0 }); setAmt(String(x.total ?? '')); setWhy(''); }, 350); }} />
+                <Btn label={tr('tl.void')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => doVoid(sel)} />
+              </View>
+            ) : null}
+          </View>
+        </>) : null
+  );
   return (
-    <Screen>
+    <Screen wide={desk}>
       <Header title={tr('sections.sales')} subtitle={salon?.name} onBack={onBack} right={addBtn} />
+      {desk ? (
+        <View style={{ flex: 1, flexDirection: 'row', gap: 20, paddingRight: 20 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
       <ChipRow style={{ marginBottom: 8 }}>
         {([['day', tr('tl.pDay')], ['7', tr('tl.p7')], ['30', tr('tl.p30')]] as const).map(([k, l]) => <KChip key={k} label={l} on={period === k} onPress={() => setPeriod(k)} />)}
       </ChipRow>
@@ -145,35 +183,58 @@ export function Sales({ onBack }: { onBack: () => void }) {
               right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} />
           )} />
       )}
-      <BottomSheet open={!!sel} onClose={() => setSel(null)}>
-        {sel ? (<>
-          <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink }}>{sel.clientName || tr('sales.walkIn')}</Text>
-          <T k="sm" color={t.muted} style={{ marginBottom: 10 }}>{[dateLabel(fromIso(sel.saleDate)), hhmm(sel.saleTime), sel.staffName, sel.billNumber ? `${tr('tl.billNo')} ${sel.billNumber}` : ''].filter(Boolean).join(' · ')}</T>
-          <ScrollView style={{ maxHeight: 360 }}>
-            {(sel.items ?? []).map((i) => row(`${(i.quantity ?? 1) > 1 ? `${i.quantity} × ` : ''}${i.serviceName ?? i.name ?? i.itemName ?? ''}`, money(i.totalPrice ?? (i.unitPrice ?? 0) * (i.quantity ?? 1), cur)))}
-            <View style={{ height: 1, backgroundColor: t.hair, marginVertical: 8 }} />
-            {sel.subtotal != null ? row(tr('tl.subtotal'), money(sel.subtotal, cur)) : null}
-            {(sel.discountAmount ?? 0) > 0 ? row(tr('sl.discount'), `-${money(sel.discountAmount, cur)}${(sel.discountPercent ?? 0) > 0 ? ` (${Math.round(sel.discountPercent ?? 0)}%)` : ''}`) : null}
-            {(sel.tipAmount ?? 0) > 0 ? row(tr('sl.tip'), `+${money(sel.tipAmount, cur)}`) : null}
-            {row(tr('sl.total'), money(sel.total, cur), true)}
-            {row(tr('tl.method'), sel.paymentMethod === 'SPLIT' && sel.splitCashAmount != null && sel.splitCardAmount != null ? `${tr('sales.m.CASH')} ${money(sel.splitCashAmount, cur)} · ${tr('sales.m.CARD_TERMINAL')} ${money(sel.splitCardAmount, cur)}` : methodLabel(sel.paymentMethod))}
-            {(sel.changeAmount ?? 0) > 0 ? row(tr('tl.paidIn'), money(sel.paymentAmount, cur)) : null}
-            {(sel.changeAmount ?? 0) > 0 ? row(tr('tl.change'), money(sel.changeAmount, cur)) : null}
-            {row(tr('tl.status'), stLabel(stOf(sel)))}
-            {sel.notes ? row(tr('tl.note'), sel.notes) : null}
-          </ScrollView>
-          <View style={{ gap: 10, paddingTop: 12, paddingBottom: 16 }}>
-            <Btn label={tr('tl.shareReceipt')} variant="secondary" icon="share" onPress={() => { const x = sel; setSel(null); shareAfterSheet(saleReceipt(x, salon?.name, cur)); }} />
-            {stOf(sel) === 'PAID' ? <Btn label={tr('mn.issueInvoice')} variant="secondary" icon="receipt" onPress={() => { const x = sel; setSel(null); setTimeout(() => { setInv({ id: x.id }); setBf({ name: x.clientName ?? '', tax: '', email: '', addr: '' }); }, 350); }} /> : null}
-            {stOf(sel) === 'PAID' ? (
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Btn label={tr('sl.refund')} variant="secondary" style={{ flex: 1 }} onPress={() => { const x = sel; setSel(null); setTimeout(() => { setRefund({ id: x.id, total: x.total ?? 0 }); setAmt(String(x.total ?? '')); setWhy(''); }, 350); }} />
-                <Btn label={tr('tl.void')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => doVoid(sel)} />
-              </View>
-            ) : null}
           </View>
-        </>) : null}
-      </BottomSheet>
+          <View style={{ width: 420, marginBottom: 20, backgroundColor: t.surface, borderRadius: 22, overflow: 'hidden', boxShadow: '0 1px 2px rgba(29,23,48,.04), 0 6px 20px -10px rgba(29,23,48,.14)' } as object}>
+            <ContentWidthContext.Provider value={420}>
+              {sel ? <View style={{ flex: 1, padding: 22 }}>{detail}</View> : <PickHint icon="receipt" title={tr('dk.pickSale')} body={tr('dk.pickSaleBody')} />}
+            </ContentWidthContext.Provider>
+          </View>
+        </View>
+      ) : (
+        <>
+      <ChipRow style={{ marginBottom: 8 }}>
+        {([['day', tr('tl.pDay')], ['7', tr('tl.p7')], ['30', tr('tl.p30')]] as const).map(([k, l]) => <KChip key={k} label={l} on={period === k} onPress={() => setPeriod(k)} />)}
+      </ChipRow>
+      {period === 'day' ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 }}>
+          {nav('back', -1, tr('sales.prev'))}
+          <Pressable onPress={() => setDate(salonNow())} accessibilityRole="button"><Text style={{ fontFamily: font.x, fontSize: 17, color: t.ink, textTransform: 'capitalize' }}>{sameDay(date, salonNow()) ? tr('common.today') : dateLabel(date)}</Text></Pressable>
+          {nav('chev', 1, tr('sales.next'))}
+        </View>
+      ) : null}
+      <View style={{ paddingHorizontal: 20, marginBottom: 8 }}><SearchBar value={query} onChangeText={setQuery} placeholder={tr('tl.search')} /></View>
+      <ChipRow style={{ marginBottom: 6 }}>
+        {METH_ALL.map((m) => <KChip key={m} label={m === 'ALL' ? `${tr('tl.fMethod')}: ${tr('tl.all')}` : methodLabel(m)} on={fMethod === m} onPress={() => setFMethod(m)} />)}
+      </ChipRow>
+      {staffNames.length > 1 ? (
+        <ChipRow style={{ marginBottom: 6 }}>
+          {['ALL', ...staffNames].map((n) => <KChip key={n} label={n === 'ALL' ? `${tr('tl.fStaff')}: ${tr('tl.all')}` : n} on={fStaff === n} onPress={() => setFStaff(n)} />)}
+        </ChipRow>
+      ) : null}
+      <ChipRow style={{ marginBottom: 8 }}>
+        {['ALL', 'PAID', 'CANCELLED', 'REFUNDED'].map((st) => <KChip key={st} label={st === 'ALL' ? `${tr('tl.fStatus')}: ${tr('tl.all')}` : stLabel(st)} on={fStatus === st} onPress={() => setFStatus(st)} />)}
+      </ChipRow>
+      {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={5} /> : (
+        <FlatList initialNumToRender={12} windowSize={9} data={rows} keyExtractor={(s) => String(s.id)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+          refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
+          ListHeaderComponent={rows.length ? (
+            <View style={{ paddingBottom: 8 }}>
+              <T k="sm" color={t.muted}>{tr('sales.total', { n: counted.length })}</T>
+              <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: t.ink }}>{money(total, cur)}</Text>
+            </View>
+          ) : null}
+          ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
+          renderItem={({ item: s, index }) => (
+            <KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
+              onPress={() => setSel(s)}
+              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} />
+          )} />
+      )}
+        </>
+      )}
+      {desk ? null : <BottomSheet open={!!sel} onClose={() => setSel(null)}>
+        {detail}
+      </BottomSheet>}
       <BottomSheet open={!!inv} onClose={() => setInv(null)}>
         <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('mn.invoiceTitle')}</Text>
         <Field label={tr('mn.buyerName')} value={bf.name} onChangeText={(v) => setBf((x) => ({ ...x, name: v }))} />

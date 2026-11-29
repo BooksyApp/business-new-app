@@ -1,7 +1,7 @@
 import { canOpen } from '@/lib/access';
 import { salonShareLink } from '@/lib/config';
 import React, { useState } from 'react';
-import { RefreshControl, ScrollView, Share, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, Share, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -20,6 +20,8 @@ import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { cardShadow, font } from '@/theme/tokens';
+import { DesktopSectionFrame } from '@/components/desktop/DesktopShell';
+import { useContentWidth, useIsDesktop } from '@/lib/responsive';
 
 type Row = { k: string; icon: string; title: string; sub?: string };
 
@@ -29,7 +31,8 @@ export default function More() {
   const { user, salon, salons, signOut, version, badges, demo, exitDemo } = useApp();
   const inset = useDockInset(16);
   const ins = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
+  const desk = useIsDesktop();
   const [out, setOut] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const today = useLoad(() => api.daySheet(salon?.id ?? '', new Date()), [salon?.id, version]);
@@ -67,7 +70,7 @@ export default function More() {
     </View>
   );
 
-  return (
+  const page = (
     <Screen style={{ paddingTop: ins.top }}>
       <TopBar title={tr('v2.tabMore')} right={<IconBtn icon="gear" label={L('sections.settings')} onPress={() => go('settings')} />} />
       <ScrollView contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}
@@ -129,6 +132,8 @@ export default function More() {
       </BottomSheet>
     </Screen>
   );
+  // desktop: Ayarlar overview inside the settings sub-nav frame
+  return desk ? <DesktopSectionFrame sectionKey={null}>{page}</DesktopSectionFrame> : page;
 }
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenError';

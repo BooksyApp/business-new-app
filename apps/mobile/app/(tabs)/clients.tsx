@@ -20,6 +20,9 @@ import { cancelledBefore, isPendingClient, pendingFromInvitations, sortClients, 
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+import { ContentWidthContext, WIDE_MAX, useContentWidth, useIsDesktop } from '@/lib/responsive';
+import { ClientCardView } from '../client/[id]';
+import { PickHint } from '@/components/desktop/DesktopShell';
 
 type Seg = 'all' | 'vip' | 'new' | 'lapsed' | 'regular' | 'never' | 'cancelled' | 'invited';
 const visitsOf = (c: ClientWithStats) => c.pastVisits ?? c.totalVisits ?? 0;
@@ -46,6 +49,10 @@ export default function Clients() {
   const inv = useLoad(() => api.invitations(salon?.id ?? '').catch(() => []), [salon?.id, version]);
   const [sort, setSort] = useState<SortState>({ key: 'last', dir: 'desc' });
   const [sorting, setSorting] = useState(false);
+  const desk = useIsDesktop();
+  const avail = useContentWidth();
+  const [sel, setSel] = useState<string | null>(null);
+  const openClient = (k: string) => (desk ? setSel(k) : router.push(`/client/${encodeURIComponent(k)}`));
   const pending = useMemo(() => pendingFromInvitations(inv.data ?? []), [inv.data]);
   const invitedIds = useMemo(() => new Set(pending.map((p) => String(p.id))), [pending]);
   const all = useMemo(() => withPending(list.data ?? [], pending) as ClientWithStats[], [list.data, pending]);
@@ -64,8 +71,8 @@ export default function Clients() {
   const filtered = q.trim() !== '' || seg !== 'all';
   const empty = !list.loading && !list.error && all.length === 0;
 
-  return (
-    <Screen style={{ paddingTop: ins.top }}>
+  const listBody = (
+    <>
       <TopBar title={tr('v2.clientsTitle')} right={<><IconBtn icon="sliders" label={tr('ux.import')} onPress={() => setImporting(true)} /><IconBtn icon="plus" label={tr('v2.addClient')} onPress={() => setAdding(true)} /></>} />
       <View style={{ paddingHorizontal: 20, marginTop: 4 }}>
         <SearchBar value={q} onChangeText={setQ} placeholder={tr('v2.searchClient')} />
@@ -100,16 +107,20 @@ export default function Clients() {
                 const tag = isVip(c) ? { l: 'VIP', c: t.vtext } : isLapsed(c) ? { l: tr('v2.lost'), c: t.gink } : tagsOf(c)?.[0] && tagsOf(c)?.[0] !== 'VIP' ? { l: tagsOf(c)![0], c: t.muted } : null;
                 const last = c.lastVisitDate ? (daysSince(c.lastVisitDate) <= 0 ? tr('v2.today') : tr('v2.daysAgo', { n: daysSince(c.lastVisitDate) })) : tr('v2.firstVisit');
                 return (
-                  <ListItem first={index === 0} title={name} onPress={String(c.id).startsWith('pending:') ? undefined : () => router.push(`/client/${encodeURIComponent(clientKey(c))}`)}
+                  <SelectedRow k={clientKey(c)}><ListItem first={index === 0} title={name} onPress={String(c.id).startsWith('pending:') ? undefined : () => openClient(clientKey(c))}
                     lead={<Avatar uri={c.avatarUrl} name={name} size={52} />}
                     sub={<Text numberOfLines={1} style={{ fontFamily: font.r, fontSize: 13, color: t.muted }}>{isPendingClient(c) ? tr('p6.invitedRow') : v ? tr('v2.visitsSpent', { n: v, s: money(c.totalSpent ?? 0, salon?.currency) }) : tr('v2.newClientShort')}{tag ? <Text style={{ fontFamily: font.s, color: tag.c }}>{` · ${tag.l}`}</Text> : null}</Text>}
-                    right={<T k="sm" color={t.ink3}>{last}</T>} />
+                    right={<T k="sm" color={t.ink3}>{last}</T>} /></SelectedRow>
                 );
               }}
             />
           )}
         </>
       )}
+    </>
+  );
+  const sheets = (
+    <>
       <BottomSheet open={sorting} onClose={() => setSorting(false)}>
         <View style={{ paddingBottom: 12 }}>
           <T k="h2" style={{ fontSize: 18, marginBottom: 8 }}>{tr('p6.sort')}</T>
@@ -123,9 +134,47 @@ export default function Clients() {
         </View>
       </BottomSheet>
       <ImportSheet open={importing} onClose={() => setImporting(false)} onDone={() => { void list.reload(); }} />
-      <AddClientSheet open={adding} onClose={() => setAdding(false)} onCreated={(c) => { setAdding(false); router.push(`/client/${encodeURIComponent(String(c.id))}`); }} />
+      <AddClientSheet open={adding} onClose={() => setAdding(false)} onCreated={(c) => { setAdding(false); openClient(String(c.id)); }} />
+    </>
+  );
+  if (desk) {
+    // Desktop master-detail: the list on the left, the selected client's card on the right (no push navigation).
+    const first = rows.find((c) => !isPendingClient(c));
+    const cur = sel ?? (first ? clientKey(first) : null);
+    const page = Math.min(avail, WIDE_MAX) - 40;
+    const listW = 420;
+    const pane = { backgroundColor: t.surface, borderRadius: 22, overflow: 'hidden', boxShadow: '0 1px 2px rgba(29,23,48,.04), 0 6px 20px -10px rgba(29,23,48,.14)' } as object;
+    return (
+      <Screen wide style={{ paddingTop: 0 }}>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 20, padding: 20 }}>
+          <View style={[pane, { width: listW }]}>
+            <ContentWidthContext.Provider value={listW}><SelectedClient.Provider value={cur}>{listBody}</SelectedClient.Provider></ContentWidthContext.Provider>
+          </View>
+          <View style={[pane, { flex: 1, minWidth: 0 }]}>
+            <ContentWidthContext.Provider value={page - listW - 20}>
+              {cur ? <ClientCardView key={cur} idKey={cur} embedded /> : <PickHint icon="users" title={tr('dk.pickClient')} body={tr('dk.pickClientBody')} />}
+            </ContentWidthContext.Provider>
+          </View>
+        </View>
+        {sheets}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen style={{ paddingTop: ins.top }}>
+      {listBody}
+      {sheets}
     </Screen>
   );
 }
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenError';
+
+/** Desktop master-detail: which client key is open in the right pane (null on phones). */
+const SelectedClient = React.createContext<string | null>(null);
+function SelectedRow({ k, children }: { k: string; children: React.ReactNode }) {
+  const { t } = useTheme();
+  const on = React.useContext(SelectedClient) === k;
+  return <View style={on ? { backgroundColor: t.vsoft, marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 14 } : null}>{children}</View>;
+}

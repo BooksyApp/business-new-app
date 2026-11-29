@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { Alert, Linking, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Alert, Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { ClientPackages } from '@/components/ClientPackages';
@@ -20,16 +20,22 @@ import { calDaysAgo, dateLabel, digits, fromIso, hhmm, money } from '@/lib/forma
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+import { useContentWidth } from '@/lib/responsive';
 
 const TONE = { PENDING: 'violet', CONFIRMED: 'violet', COMPLETED: 'ok', CANCELLED: 'muted', NO_SHOW: 'guava' } as const;
 
 /** Client card (BF49 mobile): contact actions, stats, next visit and favourites, notes (add only), visit history, "new appointment" for this client. */
 export default function ClientCard() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <ClientCardView idKey={decodeURIComponent(String(id))} />;
+}
+
+/** The client card itself; `embedded` = desktop master-detail pane (no back bar, sized to the pane). */
+export function ClientCardView({ idKey, embedded }: { idKey: string; embedded?: boolean }) {
   const { t } = useTheme();
   const router = useRouter();
   const { salon, bump } = useApp();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const key = decodeURIComponent(String(id));
+  const key = idKey;
   const stale = useRef(false);
   const fromList = recallClient(key);
   const loaded = useLoad<Client | ClientWithStats | null>(async () => {
@@ -53,7 +59,7 @@ export default function ClientCard() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
   const [ctab, setCtab] = useState<'overview' | 'visits' | 'notes'>('visits');
-  const { width: W } = useWindowDimensions();
+  const W = useContentWidth();
   const [busy, setBusy] = useState(false);
   const stats = (client ?? {}) as Partial<ClientWithStats>;
   const name = client ? `${client.firstName} ${client.lastName ?? ''}`.trim() : '';
@@ -93,7 +99,7 @@ export default function ClientCard() {
   const L = (icon: string, text: string) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginBottom: 6 }}><Icon name={icon} size={18} color={t.ink} /><T k="h2">{text}</T></View>;
   return (
     <Screen>
-      <BackBar label={tr('v2.clientsTitle')} onBack={() => router.back()} />
+      {embedded ? <View style={{ height: 8 }} /> : <BackBar label={tr('v2.clientsTitle')} onBack={() => router.back()} />}
       {loaded.error ? <ErrorState error={loaded.error} onRetry={() => void loaded.reload()} /> : !client && !loaded.loading ? <EmptyState photo="demo:f04" title={tr('state.errorTitle')} action={{ label: tr('state.retry'), onPress: () => void loaded.reload() }} /> : !client ? <KSkel blocks={[{ h: 96 }, { h: 60 }, { h: 200 }]} /> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={loaded.refreshing || rec.refreshing} onRefresh={() => void refresh()} tintColor={t.violet} />}>
