@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { ToggleRow } from '@/components/form';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
@@ -23,16 +24,17 @@ export function Roles({ onBack }: { onBack: () => void }) {
   const perms = useLoad(() => apiB.perms().catch(() => [] as Perm[]), []);
   const [edit, setEdit] = useState<Role | 'new' | null>(null);
   const [name, setName] = useState(''); const [desc, setDesc] = useState(''); const [sel, setSel] = useState<string[]>([]);
-  const [openG, setOpenG] = useState<string[]>([]);
+  const [openG, setOpenG] = useState<string[]>([]); const [dflt, setDflt] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const open = (r: Role | 'new') => { setEdit(r); const x = r === 'new' ? null : r; setName(x?.name ?? ''); setDesc(x?.description ?? ''); setSel(x?.permissions ?? []); setOpenG([]); setErr(''); };
+  const open = (r: Role | 'new') => { setEdit(r); const x = r === 'new' ? null : r; setName(x?.name ?? ''); setDesc(x?.description ?? ''); setSel(x?.permissions ?? []); setDflt(!!x?.isDefault); setOpenG([]); setErr(''); };
   async function save() {
     if (!name.trim()) { setErr(tr('tm.needName')); return; }
     setBusy(true); setErr('');
-    try { await apiB.saveRole(sid, edit === 'new' || !edit ? null : edit.id, { name: name.trim(), description: desc.trim() || undefined, permissions: sel }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); setEdit(null); void list.reload(); }
+    try { await apiB.saveRole(sid, edit === 'new' || !edit ? null : edit.id, { name: name.trim(), description: desc.trim() || undefined, permissions: sel, isDefault: dflt }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); setEdit(null); void list.reload(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
+  const dup = () => { if (edit && edit !== 'new') { setEdit('new'); setName(`${edit.name} ${tr('tv.roleCopy')}`); setDflt(false); setErr(''); } };
   const del = () => { if (edit && edit !== 'new') Alert.alert(tr('rl.confirmDelete'), edit.name, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('lk.delete'), style: 'destructive', onPress: () => { void apiB.deleteRole(sid, edit.id).then(() => { setEdit(null); return list.reload(); }).catch((e: Error) => setErr(e.message)); } }]); };
   const allPerms: Perm[] = perms.data ?? [];
   const activeStaff = (staff.data ?? []).filter((x) => x.isActive !== false);
@@ -56,6 +58,8 @@ export function Roles({ onBack }: { onBack: () => void }) {
               <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.m, fontSize: 13, color: t.muted }}>{members.length ? members.map((x) => x.name).join(', ') : tr('rl.members', { n: edit.memberCount })}</Text>
             </View>
           ) : null}
+          {!ro ? <ToggleRow label={tr('tv.roleDefault')} hint={tr('tv.roleDefaultHint')} value={dflt} onChange={setDflt} /> : null}
+          {!ro ? <ToggleRow label={tr('tv.roleOwnCal')} hint={tr('tv.roleOwnCalHint')} value={sel.length === 0} onChange={(v) => { if (v) setSel([]); }} /> : null}
           {ro ? <Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginBottom: 8 }}>{tr('rl.readOnly')}</Text> : null}
           <View style={{ backgroundColor: t.surface, borderRadius: 20, overflow: 'hidden', marginTop: 6 }}>
             {groups.map((g, gi) => {
@@ -82,6 +86,7 @@ export function Roles({ onBack }: { onBack: () => void }) {
           {err ? <Text accessibilityRole="alert" style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: 12 }}>{err}</Text> : null}
           {!ro ? <View style={{ gap: 10, marginTop: 16 }}>
             <Btn label={tr('common.save')} loading={busy} onPress={() => void save()} />
+            {edit !== 'new' ? <Btn label={tr('tv.roleDup')} variant="secondary" onPress={dup} /> : null}
             {edit !== 'new' ? <Btn label={tr('lk.delete')} variant="danger" onPress={del} /> : null}
           </View> : null}
         </ScrollView>
@@ -104,7 +109,7 @@ export function Roles({ onBack }: { onBack: () => void }) {
                     <Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 16, color: t.ink }}>{r.name}</Text>
                     <Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{tr('rl.sum', { m: r.memberCount, p: r.isOwner ? allPerms.length || r.permissions.length : r.permissions.length })}</Text>
                   </View>
-                  {isSys(r) ? <Pill text={r.isOwner ? tr('rl.owner') : tr('rl.system')} tone={r.isOwner ? 'violet' : 'muted'} /> : null}
+                  {isSys(r) ? <Pill text={r.isOwner ? tr('rl.owner') : tr('tv.roleDefaultPill')} tone={r.isOwner ? 'violet' : 'muted'} /> : null}
                   <Icon name="chev" size={18} color={t.ink3} />
                 </Pressable>
               ))}

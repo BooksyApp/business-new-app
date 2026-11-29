@@ -112,7 +112,7 @@ export const apiB = {
 
   roles: (b: Id) => requestList<Role>(`${B(b)}/roles`),
   perms: () => requestList<Perm>('/team-permissions'),
-  saveRole: (b: Id, id: Id | null, body: { name: string; description?: string; permissions: string[] }) => id == null ? request<Role>(`${B(b)}/roles`, { method: 'POST', body }) : request<Role>(`${B(b)}/roles/${id}`, { method: 'PUT', body }),
+  saveRole: (b: Id, id: Id | null, body: { name: string; description?: string; permissions: string[]; isDefault?: boolean }) => id == null ? request<Role>(`${B(b)}/roles`, { method: 'POST', body }) : request<Role>(`${B(b)}/roles/${id}`, { method: 'PUT', body }),
   deleteRole: (b: Id, id: Id) => request<void>(`${B(b)}/roles/${id}`, { method: 'DELETE' }),
 
   commissionRules: (b: Id) => requestList<CommissionRule>(`/commission-rules/business/${b}`),
