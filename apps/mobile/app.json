@@ -91,6 +91,9 @@
     },
     "extra": {
       "router": {}
+    },
+    "web": {
+      "favicon": "./public/favicon.ico"
     }
   }
 }

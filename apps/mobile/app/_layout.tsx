@@ -14,6 +14,12 @@ import { CrashScreen, installGlobalHandler, RootErrorBoundary } from '@/lib/cras
 import { subscribeLocale, t as tr } from '@/i18n';
 import { AppProvider, useApp } from '@/lib/app';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
+import { DesktopAuthFrame, DesktopDrawer, DesktopShell } from '@/components/desktop/DesktopShell';
+import { useIsDesktop } from '@/lib/responsive';
+
+/** Desktop web: these routes open as a right-side drawer over the current page instead of a full page. */
+const DRAWER_ROUTES = new Set(['booking/new', 'booking/[id]', 'booking/classic', 'notifications']);
+const drawerOpts = { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } } as const;
 
 import { installDemoFetch } from '@/demo';
 
@@ -38,6 +44,7 @@ function Shell() {
   const { t } = useTheme();
   const { status, retryBoot } = useApp();
   const router = useRouter();
+  const desk = useIsDesktop();
   // A tapped push notification opens its booking (or the alerts tab) once the user is signed in.
   useEffect(() => {
     if (status !== 'in') return;
@@ -54,11 +61,10 @@ function Shell() {
   if (status === 'boot') return <Screen><Skeleton rows={6} /></Screen>;
   if (status === 'offline') return <Screen><StateView icon="wifioff" title={tr('state.offlineTitle')} body={tr('state.offlineBody')} actionLabel={tr('state.retry')} onAction={retryBoot} /></Screen>;
   const signedIn = status === 'in';
-  return (
-    <>
-      <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <OfflineBanner />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.canvas }, animation: 'slide_from_right', gestureEnabled: true, animationDuration: 260 }}>
+  const dw = (name: string, phone?: object) => (desk && DRAWER_ROUTES.has(name) ? drawerOpts : phone);
+  const stack = (
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.canvas }, animation: desk ? 'none' : 'slide_from_right', gestureEnabled: !desk, animationDuration: 260 }}
+        screenLayout={desk ? ({ route, children }) => (DRAWER_ROUTES.has(route.name) ? <DesktopDrawer>{children}</DesktopDrawer> : children) : undefined}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />
           <Stack.Screen name="register" />
@@ -70,18 +76,24 @@ function Shell() {
           <Stack.Screen name="salons" />
           <Stack.Screen name="create-business" />
           <Stack.Screen name="bookings" />
-          <Stack.Screen name="notifications" />
+          <Stack.Screen name="notifications" options={dw('notifications')} />
           <Stack.Screen name="client/[id]" />
-          <Stack.Screen name="booking/new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="booking/classic" />
+          <Stack.Screen name="booking/new" options={dw('booking/new', { presentation: 'modal', animation: 'slide_from_bottom' })} />
+          <Stack.Screen name="booking/classic" options={dw('booking/classic')} />
           <Stack.Screen name="section/[key]" />
-          <Stack.Screen name="booking/[id]" />
+          <Stack.Screen name="booking/[id]" options={dw('booking/[id]')} />
           <Stack.Screen name="post/[id]" />
           <Stack.Screen name="post-stats/[id]" />
           <Stack.Screen name="story/view" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="story/create" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack.Protected>
       </Stack>
+  );
+  return (
+    <>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <OfflineBanner />
+      {desk ? (signedIn ? <DesktopShell>{stack}</DesktopShell> : <DesktopAuthFrame>{stack}</DesktopAuthFrame>) : stack}
     </>
   );
 }

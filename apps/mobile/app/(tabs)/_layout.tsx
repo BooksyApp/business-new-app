@@ -13,6 +13,7 @@ import { font } from '@/theme/tokens';
 import { t as tr } from '@/i18n';
 import { useApp } from '@/lib/app';
 import { DOCK_HEIGHT, DOCK_SIDE, dockBottom } from '@/lib/dock';
+import { useIsDesktop } from '@/lib/responsive';
 
 
 /** v2 dock (artifact `dock()` / customer F62): Bu gün, Təqvim, Görünüşlər, Müştərilər, Daha çox. Notifications moved to the bell on Bu gün. */
@@ -116,9 +117,10 @@ function TabBar({ state, navigation }: any) {
 }
 export default function TabsLayout() {
   const { salon } = useApp();
+  const desk = useIsDesktop();
   if (!salon) return <Redirect href="/salons" />;
   // lazy mount on first visit, then stay mounted (state preserved); no unmount on blur.
-  return <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, lazy: true, animation: 'none' }}>{ITEMS.map((i) => <Tabs.Screen key={i.name} name={i.name} />)}</Tabs>;
+  return <Tabs tabBar={desk ? () => null : (p) => <TabBar {...p} />} screenOptions={{ headerShown: false, lazy: true, animation: 'none' }}>{ITEMS.map((i) => <Tabs.Screen key={i.name} name={i.name} />)}</Tabs>;
 }
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenError';

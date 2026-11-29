@@ -14,6 +14,7 @@ import { Text } from '@/components/Text';
 import { t as tr } from '@/i18n';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { useApp } from '@/lib/app';
+import { useIsDesktop, usePane } from '@/lib/responsive';
 import { initials } from '@/lib/format';
 import { photoSource } from '@/lib/photo';
 import { useTheme } from '@/theme/ThemeContext';
@@ -59,6 +60,17 @@ export function IconBtn({ icon, onPress, label, dot, circle, color, badge }: { i
 export function TopBar({ title, onTitle, sub, right, extra }: { title: string; onTitle?: () => void; sub?: string; right?: React.ReactNode; extra?: React.ReactNode }) {
   const { t } = useTheme();
   const { demo } = useApp();
+  const desk = useIsDesktop();
+  // desktop: the shell's top bar carries the page title; the page keeps its sub line and its own actions in a slim toolbar
+  if (desk) {
+    if (!sub && !right) return null;
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 14, paddingTop: 14, paddingBottom: 6, minHeight: 52 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>{sub ? <T k="sm" color={t.muted}>{sub}</T> : null}</View>
+        {right ? <View style={{ flexDirection: 'row', gap: 6 }}>{right}</View> : null}
+      </View>
+    );
+  }
   const ttl = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <T k="bar" lines={1} accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</T>
@@ -81,6 +93,11 @@ export function TopBar({ title, onTitle, sub, right, extra }: { title: string; o
 /** Pushed-screen bar (`backbar`): chevron + label on the left, actions right. */
 export function BackBar({ label, onBack, right }: { label?: string; onBack: () => void; right?: React.ReactNode }) {
   const { t } = useTheme();
+  const pane = usePane();
+  // desktop pane (section sub-nav, master-detail): leaving is the sub-nav's job, so a back that only leaves the pane is not drawn
+  if (pane.back && onBack === pane.back) {
+    return right ? <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6, paddingRight: 14, paddingTop: 12, minHeight: 52 }}>{right}</View> : <View style={{ height: 14 }} />;
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 8, paddingRight: 14, paddingTop: 8, paddingBottom: 6, minHeight: 52 }}>
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={label ?? tr('common.back')} style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 4, paddingRight: 10 }}>

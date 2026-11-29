@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { t as tr } from '@/i18n';
-import { Modal, Pressable as RNPressable, StyleProp, StyleSheet, ViewStyle, useWindowDimensions } from 'react-native';
+import { Modal, Pressable as RNPressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { interpolate, runOnJS, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { ToastHost } from '@/components/ToastHost';
 import { useTheme } from '@/theme/ThemeContext';
+import { Icon } from '@/components/Icon';
+import { ContentWidthContext, DIALOG_W, useIsDesktop } from '@/lib/responsive';
 
 /**
  * iOS silently drops a <Modal> that is presented while another Modal is still dismissing, so a sheet that opens in the same tick as the
@@ -24,9 +26,39 @@ const SPRING = { damping: 26, stiffness: 260, mass: 0.9 };
  * One draggable bottom sheet for the whole app. Height follows the content unless `snaps` (visible heights in px, or 0-1 fractions of the
  * window) are given: then the sheet springs between them and dismisses when dragged below the lowest. Backdrop fades with the drag.
  */
-export function BottomSheet({ open, onClose, children, snaps, radius = 30, contentStyle, handle = true }: {
+type SheetProps = {
   open: boolean; onClose: () => void; children: React.ReactNode; snaps?: number[]; radius?: number; contentStyle?: StyleProp<ViewStyle>; handle?: boolean;
-}) {
+};
+export function BottomSheet(p: SheetProps) {
+  const desk = useIsDesktop();
+  return desk ? <DesktopDialog {...p} /> : <PhoneSheet {...p} />;
+}
+
+/** Desktop web: the same content as a centred dialog (max 560 wide), scrim click / Esc / the x button close it. */
+function DesktopDialog({ open, onClose, children, snaps, contentStyle }: SheetProps) {
+  const { t } = useTheme(); const { height: H } = useWindowDimensions();
+  if (!open) return null;
+  const maxH = Math.round(H * 0.86);
+  const pts = snaps?.map((s) => (s <= 1 ? s * H : s));
+  const fixed = pts?.length ? Math.min(Math.max(...pts), maxH) : undefined;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <GestureHandlerRootView style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <RNPressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,14,34,.38)', cursor: 'auto' } as ViewStyle]} onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('common.close')} {...({ dataSet: { nohover: '1' } } as object)} />
+        <View accessibilityViewIsModal style={[{ width: DIALOG_W, maxWidth: '94%', maxHeight: maxH, backgroundColor: t.dark ? t.surface : '#fff', borderRadius: 24, paddingTop: 26, paddingHorizontal: 26, paddingBottom: 18, boxShadow: '0 1px 2px rgba(29,23,48,.08), 0 30px 80px -24px rgba(29,23,48,.5)', overflow: 'hidden' } as ViewStyle, fixed ? { height: fixed } : null, contentStyle, { position: 'relative', left: undefined, right: undefined, bottom: undefined, transform: [] }]}>
+          <ContentWidthContext.Provider value={DIALOG_W - 52}>{children}</ContentWidthContext.Provider>
+          <RNPressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('common.close')}
+            style={{ position: 'absolute', top: 14, right: 14, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: t.fill }}>
+            <Icon name="x" size={17} color={t.ink} />
+          </RNPressable>
+        </View>
+        <ToastHost modal />
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
+
+function PhoneSheet({ open, onClose, children, snaps, radius = 30, contentStyle, handle = true }: SheetProps) {
   const { t } = useTheme(); const { height: H } = useWindowDimensions();
   const [mounted, setMounted] = useState(open);
   const id = React.useRef(nextId++).current;

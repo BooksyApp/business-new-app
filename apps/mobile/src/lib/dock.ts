@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from '@/lib/insets';
+import { useIsDesktop } from '@/lib/responsive';
 
 /** Floating dock (artifact F62): 70 tall, 20 from the sides, 18 from the bottom (`.dock` of biz-ui.css), lifted above the home indicator. */
 export const DOCK_HEIGHT = 64;
@@ -11,5 +12,6 @@ export const dockTop = (insBottom: number) => dockBottom(insBottom) + DOCK_HEIGH
 /** Bottom padding for scrollables so the last item clears the dock with some air. */
 export function useDockInset(extra = 16) {
   const ins = useSafeAreaInsets();
-  return dockTop(ins.bottom) + extra;
+  const desk = useIsDesktop(); // desktop web has no dock: just air under the last item
+  return desk ? 32 : dockTop(ins.bottom) + extra;
 }

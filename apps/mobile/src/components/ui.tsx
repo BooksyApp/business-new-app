@@ -16,11 +16,26 @@ import { initials } from '@/lib/format';
 import { t as tr } from '@/i18n';
 import { cardShadow, circShadow, ctaShadow, font, gradCta, gradRing, mesh } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
+import { ContentWidthContext, PAGE_MAX, WIDE_MAX, useContentWidth, useIsDesktop } from '@/lib/responsive';
 
 /** Full-screen canvas; `top` adds the status-bar inset (tab screens draw their own header). */
-export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Screen({ children, style, wide }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; /** desktop: master-detail / calendar width instead of the reading width */ wide?: boolean }) {
   const { t } = useTheme();
   const ins = useSafeAreaInsets();
+  const desk = useIsDesktop();
+  const avail = useContentWidth();
+  if (desk) {
+    // desktop web: a centred column with the page's reading width; scroll regions stay inside it
+    const max = wide ? WIDE_MAX : PAGE_MAX;
+    const w = Math.min(avail, max);
+    return (
+      <View style={[{ flex: 1, backgroundColor: t.canvas, paddingTop: ins.top + 10 }, style]}>
+        <View style={{ flex: 1, width: '100%', maxWidth: max, alignSelf: 'center', paddingHorizontal: avail > max ? 0 : 8 }}>
+          <ContentWidthContext.Provider value={w}>{children}</ContentWidthContext.Provider>
+        </View>
+      </View>
+    );
+  }
   return <View style={[{ flex: 1, backgroundColor: t.canvas, paddingTop: ins.top + 10 }, style]}>{children}</View>;
 }
 
