@@ -9,7 +9,7 @@ import { Timeline, WeekView, lanes } from '@/components/calendar';
 import { slotFromY, apptMatches } from '@/lib/calendarLogic';
 import { Pressable as RNPressable } from 'react-native';
 import { Icon } from '@/components/Icon';
-import { Avatar, Button, EmptyState, IconBtn, ListItem, LoadRing, Pill, Segmented, Skeleton, T, TopBar } from '@/components/kit';
+import { Avatar, EmptyState, IconBtn, ListItem, LoadRing, Pill, Segmented, Skeleton, T, TopBar } from '@/components/kit';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { ErrorState, Screen, SearchBar } from '@/components/ui';
@@ -26,6 +26,8 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { evTint, font } from '@/theme/tokens';
 import { phoneZoneDiffers, salonCity, salonNow } from '@/lib/salonClock';
+import { ContentWidthContext, useIsDesktop } from '@/lib/responsive';
+import { Button } from '@/components/kit';
 
 type Mode = 'day' | 'month';
 type Layout = 'summary' | 'grid' | 'week';
@@ -55,6 +57,8 @@ export default function Calendar() {
   const [sheetAppt, setSheetAppt] = useState<Appointment | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [block, setBlock] = useState<TimeOff | null>(null);
+  const desk = useIsDesktop();
+  const [bodyW, setBodyW] = useState(0);
   useEffect(() => { if (params.staff) { setFocus(String(params.staff)); setMode('day'); setLayout('summary'); } }, [params.staff]);
 
   const weekStart = startOfWeek(date);
@@ -83,6 +87,110 @@ export default function Calendar() {
   const open = (a: Appointment) => router.push(`/booking/${a.id}`);
   const err = (staff.error || q.error) as Error | null;
   const loading = (staff.loading && !staff.data) || (q.loading && !q.data);
+
+  const sheets = (
+    <>
+      <BottomSheet open={menu} onClose={() => setMenu(false)}>
+        <View style={{ paddingBottom: 12 }}>
+          <T k="h2" style={{ fontSize: 18, marginBottom: 12 }}>{tr('calendar.title')}</T>
+          <Segmented items={[{ k: 'comfy', label: tr('v2.comfy') }, { k: 'compact', label: tr('v2.compact') }]} value={dense ? 'compact' : 'comfy'} onChange={(k) => setDense(k === 'compact')} />
+          {([
+            ['users', tr('calendar.day') + ' · ' + tr('v2.all'), () => { setMode('day'); setFocus(null); setLayout('grid'); }],
+            ['cal', tr('calendar.week'), () => { setMode('day'); setLayout('week'); }],
+            ['lock', tr('v2.block'), () => { setBlock(null); setBlockOpen(true); }],
+            ['search', tr('ux.bookingsTitle'), () => router.push('/bookings')],
+          ] as const).map(([i, l, go], k) => (
+            <Pressable key={l} onPress={() => { setMenu(false); go(); }} accessibilityRole="button" noScale
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, borderTopWidth: k ? 1 : 0, borderTopColor: t.hair, marginTop: k ? 0 : 10 }}>
+              <Icon name={i} size={21} color={t.ink} /><Text style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: t.ink }}>{l}</Text><Icon name="chev" size={16} color={t.ink3} />
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
+      {overview ? <CalendarOverview date={date} team={team} onClose={() => setOverview(false)} onOpen={(a) => setSheetAppt(a)} /> : null}
+      <BookingSheet appt={sheetAppt} onClose={() => { setSheetAppt(null); bump(); }} />
+      <BlockTimeSheet open={blockOpen} date={date} masters={team} preset={focus} existing={block} onClose={() => setBlockOpen(false)} onDone={() => { setBlockOpen(false); void off.reload(); bump(); }} />
+    </>
+  );
+
+  if (desk) {
+    // Desktop: toolbar (date nav, view switch, search, staff filter) over a full-width grid: every specialist in a column with the time gutter.
+    const view: 'day' | 'week' | 'month' = mode === 'month' ? 'month' : layout === 'week' ? 'week' : 'day';
+    const setView = (v: 'day' | 'week' | 'month') => { if (v === 'month') setMode('month'); else { setMode('day'); setLayout(v === 'week' ? 'week' : 'grid'); } };
+    const step = (n: number) => setDate(view === 'month' ? new Date(date.getFullYear(), date.getMonth() + n, 1) : addDays(date, view === 'week' ? 7 * n : n));
+    const label = view === 'month' ? monthLabel(date) : view === 'week' ? `${dayMonth(weekStart)} – ${dayMonth(addDays(weekStart, 6))}` : `${weekdayLong(date)}, ${dayMonth(date)}`;
+    const cols = focused ? [focused] : team;
+    const dayToday = sameDay(date, salonNow());
+    const navBtn = (icon: string, lbl: string, n: number) => (
+      <Pressable onPress={() => step(n)} accessibilityRole="button" accessibilityLabel={lbl} noScale
+        style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.hair, backgroundColor: t.surface }}>
+        <Icon name={icon} size={18} color={t.ink} />
+      </Pressable>
+    );
+    const staffChip = (key: string | null, lbl: string, s?: Staff) => {
+      const on = focus === key;
+      return (
+        <Pressable key={String(key)} onPress={() => setFocus(key)} noScale accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={lbl}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingLeft: s ? 4 : 14, paddingRight: 14, borderRadius: 18, backgroundColor: on ? (t.dark ? '#f5f2fa' : '#1d1730') : t.surface, borderWidth: 1, borderColor: on ? 'transparent' : t.hair }}>
+          {s ? <Avatar uri={s.avatarUrl} name={s.name} size={28} /> : <Icon name="users" size={16} color={on ? (t.dark ? '#1d1730' : '#fff') : t.muted} />}
+          <Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13.5, color: on ? (t.dark ? '#1d1730' : '#fff') : t.ink }}>{lbl}</Text>
+        </Pressable>
+      );
+    };
+    return (
+      <Screen wide style={{ paddingTop: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 10 }}>
+          {navBtn('back', tr('dk.prev'), -1)}
+          <Pressable onPress={() => setDate(salonNow())} accessibilityRole="button" noScale style={{ height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center', borderWidth: 1, borderColor: t.hair, backgroundColor: dayToday ? t.vsoft : t.surface }}>
+            <Text style={{ fontFamily: font.s, fontSize: 13.5, color: dayToday ? t.vtext : t.ink }}>{tr('dk.todayBtn')}</Text>
+          </Pressable>
+          {navBtn('chev', tr('dk.next'), 1)}
+          <Text numberOfLines={1} style={{ flex: 1, marginLeft: 8, fontFamily: font.b, fontSize: 19, letterSpacing: -0.3, color: t.ink, textTransform: 'capitalize' }}>{label}</Text>
+          <View style={{ width: 220 }}><SearchBar value={sq} onChangeText={(v) => { setSq(v); setSearching(v.length > 0); }} placeholder={tr('dk.search')} /></View>
+          <Segmented style={{ width: 240 }} items={[{ k: 'day', label: tr('dk.day') }, { k: 'week', label: tr('dk.week') }, { k: 'month', label: tr('dk.month') }]} value={view} onChange={setView} />
+          <Pressable onPress={() => setOverview(true)} accessibilityRole="button" accessibilityLabel={tr('n4.overview')} noScale style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: t.vsoft }}>
+            <Icon name="grid" size={18} color={t.vtext} />
+          </Pressable>
+          <Button label={tr('dk.block')} icon="lock" kind="fl" size="sm" onPress={() => { setBlock(null); setBlockOpen(true); }} />
+        </View>
+        {view !== 'month' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 12 }}>
+            {staffChip(null, tr('dk.allStaff'))}
+            {team.map((s) => staffChip(String(s.id), firstName(s.name), s))}
+          </ScrollView>
+        ) : null}
+        <View style={{ flex: 1, marginHorizontal: 20, marginBottom: 20, borderRadius: 22, backgroundColor: t.surface, overflow: 'hidden', boxShadow: '0 1px 2px rgba(29,23,48,.04), 0 6px 20px -10px rgba(29,23,48,.14)' } as object}
+          onLayout={(e) => setBodyW(Math.round(e.nativeEvent.layout.width))}>
+          <ContentWidthContext.Provider value={bodyW || 900}>
+            {searching && sq.trim().length >= 2 ? (
+              <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
+                {found.loading && !found.data ? <Skeleton blocks={[{ h: 60 }, { h: 60 }, { h: 60 }]} /> : hits.length === 0 ? <EmptyState photo="demo:p7518700" artHeight={140} title={tr('p6.noMatch')} body="" action={{ label: tr('p6.clearSearch'), icon: 'x', onPress: () => { setSq(''); setSearching(false); } }} /> : hits.map((a, i) => (
+                  <ListItem key={a.id} first={i === 0} title={a.clientName ?? '-'} onPress={() => { setDate(fromIso(a.appointmentDate.slice(0, 10))); open(a); }}
+                    lead={<Avatar uri={a.clientId != null ? avatarOf.get(String(a.clientId)) : null} name={a.clientName} size={40} />}
+                    sub={`${a.serviceName ?? ''} · ${firstName(a.staffName)}`}
+                    right={<View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: font.b, fontSize: 14, color: t.ink }}>{hhmm(a.startTime)}</Text><T k="sm" color={t.ink3}>{dayMonth(fromIso(a.appointmentDate.slice(0, 10)))}</T></View>} />
+                ))}
+              </ScrollView>
+            ) : err ? <ErrorState error={err} onRetry={() => { void staff.reload(); void q.reload(); }} /> : loading || !bodyW ? <View style={{ padding: 20 }}><Skeleton blocks={[{ h: 60 }, { h: 400 }]} /></View> : view === 'month' ? (
+              <DeskMonth date={date} appts={all} onPickDay={(d) => { setDate(d); setView('day'); }} onOpen={open} />
+            ) : view === 'week' ? (
+              <View style={{ flex: 1, paddingTop: 8 }}>
+                <WeekView date={date} appts={focus ? all.filter((a) => String(a.staffId) === focus) : all} startHour={hoursOf(all, true)[0]} endHour={hoursOf(all, true)[1]} refreshing={false} onRefresh={() => void q.reload()}
+                  onOpen={open} onPickDay={(d) => { setDate(d); setView('day'); }} />
+              </View>
+            ) : (
+              <View style={{ flex: 1, paddingTop: 8 }}>
+                <Timeline date={date} masters={cols} appts={focus ? dayList.filter((a) => String(a.staffId) === focus) : dayList} blocks={(off.data ?? []).filter((b) => !focus || String(b.staffId) === focus)}
+                  startHour={hoursOf(dayList, dayToday)[0]} endHour={hoursOf(dayList, dayToday)[1]} refreshing={false} onRefresh={() => void q.reload()}
+                  onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} onPickMaster={(m) => setFocus(focus ? null : String(m.id))} onSlot={(m, time) => slotBooking(String(m.id), time)} hourPx={dense ? 80 : 104} />
+              </View>
+            )}
+          </ContentWidthContext.Provider>
+        </View>
+        {sheets}
+      </Screen>
+    );
+  }
 
   return (
     <Screen style={{ paddingTop: ins.top }}>
@@ -185,26 +293,7 @@ export default function Calendar() {
 
       </View>
 
-      <BottomSheet open={menu} onClose={() => setMenu(false)}>
-        <View style={{ paddingBottom: 12 }}>
-          <T k="h2" style={{ fontSize: 18, marginBottom: 12 }}>{tr('calendar.title')}</T>
-          <Segmented items={[{ k: 'comfy', label: tr('v2.comfy') }, { k: 'compact', label: tr('v2.compact') }]} value={dense ? 'compact' : 'comfy'} onChange={(k) => setDense(k === 'compact')} />
-          {([
-            ['users', tr('calendar.day') + ' · ' + tr('v2.all'), () => { setMode('day'); setFocus(null); setLayout('grid'); }],
-            ['cal', tr('calendar.week'), () => { setMode('day'); setLayout('week'); }],
-            ['lock', tr('v2.block'), () => { setBlock(null); setBlockOpen(true); }],
-            ['search', tr('ux.bookingsTitle'), () => router.push('/bookings')],
-          ] as const).map(([i, l, go], k) => (
-            <Pressable key={l} onPress={() => { setMenu(false); go(); }} accessibilityRole="button" noScale
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, borderTopWidth: k ? 1 : 0, borderTopColor: t.hair, marginTop: k ? 0 : 10 }}>
-              <Icon name={i} size={21} color={t.ink} /><Text style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: t.ink }}>{l}</Text><Icon name="chev" size={16} color={t.ink3} />
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
-      {overview ? <CalendarOverview date={date} team={team} onClose={() => setOverview(false)} onOpen={(a) => setSheetAppt(a)} /> : null}
-      <BookingSheet appt={sheetAppt} onClose={() => { setSheetAppt(null); bump(); }} />
-      <BlockTimeSheet open={blockOpen} date={date} masters={team} preset={focus} existing={block} onClose={() => setBlockOpen(false)} onDone={() => { setBlockOpen(false); void off.reload(); bump(); }} />
+      {sheets}
     </Screen>
   );
 }
@@ -362,3 +451,46 @@ function Month({ date, appts, loading, avatarOf, onMonth, onPick, onOpenDay, onO
 }
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenError';
+
+/** Desktop month: a 6-week grid, each day with its first bookings as chips; a click opens that day in the grid. */
+function DeskMonth({ date, appts, onPickDay, onOpen }: { date: Date; appts: Appointment[]; onPickDay: (d: Date) => void; onOpen: (a: Appointment) => void }) {
+  const { t } = useTheme();
+  const start = startOfWeek(new Date(date.getFullYear(), date.getMonth(), 1));
+  const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  const byDay = new Map<string, Appointment[]>();
+  for (const a of appts) { if (!live(a)) continue; const k = a.appointmentDate.slice(0, 10); byDay.set(k, [...(byDay.get(k) ?? []), a]); }
+  const now = salonNow();
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.hair }}>
+        {days.slice(0, 7).map((d) => <Text key={d.getDay()} style={{ flex: 1, textAlign: 'center', paddingVertical: 10, fontFamily: font.s, fontSize: 12, color: t.ink3, textTransform: 'capitalize' }}>{weekdayMini(d)}</Text>)}
+      </View>
+      <View style={{ flex: 1 }}>
+        {Array.from({ length: 6 }, (_, r) => (
+          <View key={r} style={{ flex: 1, flexDirection: 'row' }}>
+            {days.slice(r * 7, r * 7 + 7).map((d, c) => {
+              const list = (byDay.get(toDay(d)) ?? []).sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
+              const other = d.getMonth() !== date.getMonth();
+              const tdy = sameDay(d, now);
+              return (
+                <Pressable key={d.toDateString()} onPress={() => onPickDay(d)} noScale accessibilityRole="button" accessibilityLabel={`${dayMonth(d)}`}
+                  style={{ flex: 1, minWidth: 0, padding: 8, gap: 4, borderRightWidth: c < 6 ? 1 : 0, borderBottomWidth: r < 5 ? 1 : 0, borderColor: t.hair, backgroundColor: other ? t.canvas : 'transparent' }}>
+                  <View style={{ alignSelf: 'flex-start', minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: tdy ? t.violet : 'transparent' }}>
+                    <Text style={{ fontFamily: font.b, fontSize: 13, color: tdy ? '#fff' : other ? t.ink3 : t.ink }}>{d.getDate()}</Text>
+                  </View>
+                  {list.slice(0, 3).map((a, i) => (
+                    <Pressable key={String(a.id)} onPress={() => onOpen(a)} noScale accessibilityRole="button" accessibilityLabel={`${hhmm(a.startTime)} ${a.clientName ?? ''}`}
+                      style={{ flexDirection: 'row', gap: 4, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: evTint[i % evTint.length] }}>
+                      <Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 11, color: '#1d1730' }}>{hhmm(a.startTime)} {firstName(a.clientName)}</Text>
+                    </Pressable>
+                  ))}
+                  {list.length > 3 ? <Text style={{ fontFamily: font.s, fontSize: 11, color: t.muted, paddingLeft: 6 }}>+{list.length - 3}</Text> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}

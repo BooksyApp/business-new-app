@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react';
-import { Pressable as RNPressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable as RNPressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Avatar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
@@ -9,6 +9,7 @@ import type { Appointment, ClientWithStats, Staff, TimeOff } from '@/lib/api';
 import { recallClient } from '@/lib/client-cache';
 import { slotFromY } from '@/lib/calendarLogic';
 import { useDockInset } from '@/lib/dock';
+import { useContentWidth, useIsDesktop } from '@/lib/responsive';
 import { addDays, dateLabel, fromIso, fromMin, hhmm, sameDay, startOfWeek, toMin, weekdayShort } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { ctaShadow, font } from '@/theme/tokens';
@@ -119,13 +120,15 @@ export function Timeline({ date, masters, appts, blocks = [], startHour, endHour
   refreshing: boolean; onRefresh: () => void; onOpen: (a: Appointment) => void; onBlock?: (b: TimeOff) => void; onPickMaster?: (m: Staff) => void; /** Tap on an empty part of a column: staff + snapped "HH:mm". */ onSlot?: (m: Staff, time: string) => void; hourPx?: number;
 }) {
   const { t } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
+  const desk = useIsDesktop();
   const inset = useDockInset(24);
   const head = useRef<ScrollView>(null);
   const body = useRef<ScrollView>(null);
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const total = hours.length * hourPx;
-  const colW = Math.floor((width - 32 - GUTTER - COL_GAP) / 2);
+  // phone: two columns on screen, swipe for the rest; desktop: every specialist side by side (min 180 wide, then scroll)
+  const colW = desk ? Math.max(180, Math.floor((width - 32 - GUTTER) / Math.max(1, masters.length)) - COL_GAP) : Math.floor((width - 32 - GUTTER - COL_GAP) / 2);
   const placed = useMemo(() => masters.map((m) => {
     const mine = appts.filter((a) => a.status !== 'CANCELLED' && (String(a.staffId) === String(m.id) || (m.id === '__none' && !masters.some((x) => String(x.id) === String(a.staffId)))));
     return { m, mine, lane: lanes(mine) };
@@ -270,7 +273,7 @@ export function WeekView({ date, appts, startHour, endHour, refreshing, onRefres
   refreshing: boolean; onRefresh: () => void; onOpen: (a: Appointment) => void; onPickDay: (d: Date) => void;
 }) {
   const { t } = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const inset = useDockInset(24);
   const start = startOfWeek(date);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
