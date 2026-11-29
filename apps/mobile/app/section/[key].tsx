@@ -10,7 +10,8 @@ import { Marketing } from '@/screens/Marketing';
 import { Payroll } from '@/screens/Payroll';
 import { Profile } from '@/screens/Profile';
 import { Roles } from '@/screens/Roles';
-import { Branches, Offers, OnlineShop, RotaView, Support } from '@/screens/More2';
+import { OffersHub } from '@/screens/ServiceOffers';
+import { Branches, OnlineShop, RotaView, Support } from '@/screens/More2';
 import { Combos } from '@/screens/Combos';
 import { Promotion } from '@/screens/Promotion';
 import { Suppliers } from '@/screens/Suppliers';
@@ -56,7 +57,7 @@ export default function Section() {
     case 'custom': return <CustomReports onBack={back} />;
     case 'profile': return <Profile onBack={back} />;
     case 'support': return <Support onBack={back} />;
-    case 'offers': return <Offers onBack={back} />;
+    case 'offers': return <OffersHub onBack={back} />;
     case 'branches': return <Branches onBack={back} />;
     case 'shop': return <OnlineShop onBack={back} />;
     case 'rota': return <RotaView onBack={back} />;
