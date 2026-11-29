@@ -1,0 +1,41 @@
+/** Till parity (void, sale detail, filters, benefits, deposit/prepaid, promo, points, cash change, receipt, drawer movements). AZ is the native source; RU falls back to EN. */
+export const v6En = {
+  tl: {
+    pDay: 'Day', p7: '7 days', p30: '30 days', all: 'All', fMethod: 'Method', fStaff: 'Staff', fStatus: 'Status',
+    sPaid: 'Paid', sCancelled: 'Voided', sRefunded: 'Refunded', search: 'Client, staff or sale no.', noMatch: 'No sales match these filters',
+    detail: 'Sale', items: 'Items', subtotal: 'Subtotal', paidIn: 'Handed over', change: 'Change', note: 'Note', status: 'Status', billNo: 'Bill no.',
+    void: 'Void sale', voidAsk: 'Void this sale?', voidBody: 'The sale is marked cancelled and the payment of a linked booking is reversed. This cannot be undone.',
+    voided: 'Sale voided', voidFail: 'Could not void the sale', shareReceipt: 'Share receipt', receipt: 'Receipt', thanks: 'Thank you for choosing us!',
+    benefits: 'Client benefits', benefitsLoading: 'Loading benefits...', pickClientBenefits: 'Choose a client to use points, memberships or packages.',
+    points: 'Points: {{n}}', visits: 'Visits {{a}} of {{b}}', freeReady: '{{n}} free visit ready', gifts: 'Gift cards: {{list}}',
+    covPay: 'Pay', covMembership: 'Membership', covPackage: 'Package', covFree: 'Free (earned)',
+    deposit: 'Deposit already paid', prepaid: 'Paid online', pointsAtBooking: 'Points spent at booking', alreadyPaid: 'Already paid',
+    promo: 'Promo code', promoApply: 'Apply', promoOk: 'Code {{code}}: -{{n}}', promoBad: 'This promo code is not valid for this bill', promoBooked: 'Booked with code {{code}}', promoRemove: 'Remove code',
+    pointsSpend: 'Points to spend (100 points = 1 {{cur}})', pointsMax: 'Balance: {{n}}', pointsValue: 'Points pay {{n}}',
+    discMode: 'Discount type', dAmount: 'Amount', dPercent: 'Percent', discPct: 'Discount (%)',
+    due: 'To pay', received: 'Cash received', changeDue: 'Change to give: {{n}}', short: 'Short by {{n}}', receivedLow: 'Cash received is less than the amount due',
+    done: 'Sale recorded', method: 'Method',
+    drawerMove: 'Paid in / paid out', moveAmount: 'Amount', moveReason: 'What for', paidInBtn: 'Paid in', paidOutBtn: 'Paid out', moveSaved: 'Recorded', moveNeed: 'Enter an amount and a reason',
+    movements: 'Movements', noMovements: 'No movements yet', history: 'Previous days', histEmpty: 'No day has been closed yet', balanced: 'Balanced', expectedCounted: 'Expected {{e}} · counted {{c}}',
+  },
+};
+export const v6Az: typeof v6En = {
+  tl: {
+    pDay: 'Gün', p7: '7 gün', p30: '30 gün', all: 'Hamısı', fMethod: 'Ödəniş', fStaff: 'Usta', fStatus: 'Status',
+    sPaid: 'Ödənilib', sCancelled: 'Ləğv edilib', sRefunded: 'Qaytarılıb', search: 'Müştəri, usta və ya satış №', noMatch: 'Bu filtrlərə uyğun satış yoxdur',
+    detail: 'Satış', items: 'Xidmət və məhsullar', subtotal: 'Ara cəm', paidIn: 'Verilən pul', change: 'Qaytarılan pul', note: 'Qeyd', status: 'Status', billNo: 'Çek №',
+    void: 'Satışı ləğv et', voidAsk: 'Satış ləğv edilsin?', voidBody: 'Satış ləğv olunacaq, bağlı rezervasiyanın ödənişi də düzəldiləcək. Bunu geri qaytarmaq olmur.',
+    voided: 'Satış ləğv edildi', voidFail: 'Satışı ləğv etmək alınmadı', shareReceipt: 'Qəbzi paylaş', receipt: 'Qəbz', thanks: 'Bizi seçdiyiniz üçün təşəkkür edirik!',
+    benefits: 'Müştərinin imkanları', benefitsLoading: 'Yüklənir...', pickClientBenefits: 'Bal, üzvlük və ya paketdən istifadə üçün müştəri seçin.',
+    points: 'Bal: {{n}}', visits: 'Ziyarət {{a}} / {{b}}', freeReady: '{{n}} pulsuz ziyarət hazırdır', gifts: 'Hədiyyə kartları: {{list}}',
+    covPay: 'Ödə', covMembership: 'Üzvlük', covPackage: 'Paket', covFree: 'Pulsuz (qazanılıb)',
+    deposit: 'Əvvəlcədən ödənilən depozit', prepaid: 'Onlayn ödənilib', pointsAtBooking: 'Rezervdə xərclənən bal', alreadyPaid: 'Artıq ödənilib',
+    promo: 'Promokod', promoApply: 'Tətbiq et', promoOk: '{{code}} kodu: -{{n}}', promoBad: 'Bu promokod bu hesab üçün keçərli deyil', promoBooked: 'Rezerv {{code}} kodu ilə edilib', promoRemove: 'Kodu sil',
+    pointsSpend: 'Xərclənəcək bal (100 bal = 1 {{cur}})', pointsMax: 'Balans: {{n}}', pointsValue: 'Ballar {{n}} ödəyir',
+    discMode: 'Endirim növü', dAmount: 'Məbləğ', dPercent: 'Faiz', discPct: 'Endirim (%)',
+    due: 'Ödəniləcək', received: 'Alınan nağd pul', changeDue: 'Qaytarılacaq pul: {{n}}', short: 'Çatışmır: {{n}}', receivedLow: 'Alınan nağd pul ödəniləcək məbləğdən azdır',
+    done: 'Satış qeydə alındı', method: 'Ödəniş',
+    drawerMove: 'Kassaya pul qoyuldu / götürüldü', moveAmount: 'Məbləğ', moveReason: 'Nə üçün', paidInBtn: 'Pul qoyuldu', paidOutBtn: 'Pul götürüldü', moveSaved: 'Qeydə alındı', moveNeed: 'Məbləğ və səbəb yazın',
+    movements: 'Hərəkətlər', noMovements: 'Hələ hərəkət yoxdur', history: 'Əvvəlki günlər', histEmpty: 'Hələ bağlanmış gün yoxdur', balanced: 'Düzdür', expectedCounted: 'Gözlənilən {{e}} · sayılan {{c}}',
+  },
+};

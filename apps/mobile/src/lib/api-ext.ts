@@ -1,5 +1,5 @@
 import type { Id } from '@booqi/business-shared';
-import { request, requestList, toDay } from '@/lib/api';
+import { request, requestList, toDay, type Sale } from '@/lib/api';
 
 /** Endpoints beyond the calendar core, same paths and bodies as the web hub (old-web-before-reset services). */
 
@@ -29,11 +29,20 @@ export interface Review {
   id: Id; rating: number; comment: string | null; createdAt: string; authorName: string | null; reply: string | null; repliedAt: string | null;
   serviceName?: string | null; staffName?: string | null;
 }
+export type Coverage = 'MEMBERSHIP' | 'PACKAGE' | 'VISIT_REWARD';
+export interface SaleTender { method: 'CASH' | 'CARD_TERMINAL' | 'GIFT_CARD' | 'POINTS' | 'PREPAID'; amount: number; giftCardCode?: string; points?: number }
+/** GET /businesses/{b}/clients/{c}/benefits: what the client can pay with at the till. */
+export interface ClientBenefits {
+  points: number; visits: number; visitsForReward: number; rewardsAvailable: number;
+  memberships: { id: Id; membership_id: Id; name: string; discount_percent: number; included_sessions: number; sessions_remaining: number; renews_at: string; serviceIds: Id[] }[];
+  packages: { id: Id; name: string; service_id: Id | null; sessions_remaining: number }[];
+  giftCards: { code: string; balance: number }[];
+}
 export interface SaleItemBody { serviceId?: Id; productId?: Id; serviceName: string; serviceType: string; quantity: number; unitPrice: number }
 export interface SaleBody {
-  businessId: Id; staffId?: Id; clientId?: Id; clientName?: string; items: (SaleItemBody & { coveredBy?: 'MEMBERSHIP' | 'PACKAGE'; appointmentId?: string })[]; discountAmount?: number; tipAmount?: number;
+  businessId: Id; staffId?: Id; clientId?: Id; clientName?: string; items: (SaleItemBody & { coveredBy?: Coverage; appointmentId?: string })[]; discountAmount?: number; discountPercent?: number; tipAmount?: number; tipPercent?: number;
   paymentMethod: 'CASH' | 'CARD_TERMINAL' | 'SPLIT' | 'GIFT_CARD' | 'MEMBERSHIP' | 'PACKAGE'; paymentAmount: number; giftCardCode?: string; notes?: string;
-  splitCashAmount?: number; splitCardAmount?: number; payments?: { method: 'CASH' | 'CARD_TERMINAL' | 'GIFT_CARD'; amount: number; giftCardCode?: string }[]; appointmentId?: string; promoCode?: string; idempotencyKey?: string;
+  splitCashAmount?: number; splitCardAmount?: number; payments?: SaleTender[]; appointmentId?: string; promoCode?: string; idempotencyKey?: string;
 }
 export interface SaleRefund { saleId: Id; refundable?: number; remaining?: number; refunds?: unknown[] }
 export interface Dashboard {
@@ -134,6 +143,13 @@ export const apiX = {
   // sales
   /** POST /api/payment-confirmation: what the hub till calls (spends the gift card, covers lines by membership / package, settles the booking, books commissions). POST /sales does none of that. */
   confirmPayment: (body: SaleBody) => request<{ saleId: Id; totalAmount: number; appointmentUpdated: boolean }>('/payment-confirmation', { method: 'POST', body }),
+  sale: (id: Id) => request<Sale>(`/sales/${id}`),
+  /** DELETE /api/sales/{id}: void (the server marks it cancelled and reconciles a linked booking's payment). */
+  voidSale: (id: Id) => request<unknown>(`/sales/${id}`, { method: 'DELETE' }),
+  salesBetween: (b: Id, from: Date, to: Date) => requestList<Sale>(`/sales/business/${b}?${q({ startDate: toDay(from), endDate: toDay(to) })}`),
+  benefits: (b: Id, c: Id) => request<ClientBenefits>(`/businesses/${b}/clients/${c}/benefits`),
+  /** GET /promo-codes/business/{b}/validate?code&subtotal: what the code takes off this bill. */
+  validatePromo: (b: Id, code: string, subtotal: number) => request<{ code: string; discount: number }>(`/promo-codes/business/${b}/validate?${q({ code, subtotal: String(subtotal) })}`),
   refundSummary: (id: Id) => request<SaleRefund>(`/sales/${id}/refunds`),
   refundSale: (id: Id, body: { amount: number; reason?: string }) => request<unknown>(`/sales/${id}/refunds`, { method: 'POST', body }),
   salesRange: (b: Id, from: Date, to: Date) => requestList<{ total: number; tipAmount?: number; paymentMethod: string }>(`/sales/business/${b}?${q({ startDate: toDay(from), endDate: toDay(to) })}`),
