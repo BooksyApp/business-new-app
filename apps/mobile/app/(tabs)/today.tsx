@@ -129,7 +129,12 @@ export default function Today() {
   if (desk) {
     // Desktop dashboard: KPI row, next client + the day's schedule on the left, confirmations, team and quick actions on the right.
     const pageW = Math.min(avail, PAGE_MAX) - 40;
+    // below ~1180px the right column drops under the main one; a narrow schedule keeps time, client and status only
+    const stackSide = pageW < 860;
     const sideW = 360;
+    const leftW = stackSide ? pageW : pageW - sideW - 20;
+    const compact = leftW < 720;
+    const sideCard = stackSide ? { flex: 1, minWidth: 300 } : null;
     const kw = (pageW - 3 * 16) / 4 - 36;
     const cards = [...kpis, { l: tr('dk.pending'), v: String(pendCount), d: '', s: [] as number[] }];
     const card = { backgroundColor: t.surface, borderRadius: 22, boxShadow: '0 1px 2px rgba(29,23,48,.04), 0 6px 20px -10px rgba(29,23,48,.14)' } as ViewStyle;
@@ -154,8 +159,8 @@ export default function Today() {
                   </Pressable>
                 ))}
               </View>
-              <View style={{ flexDirection: 'row', gap: 20, marginHorizontal: 20, marginTop: 20, alignItems: 'flex-start' }}>
-                <View style={{ flex: 1, minWidth: 0, gap: 20 }}>
+              <View style={{ flexDirection: stackSide ? 'column' : 'row', gap: 20, marginHorizontal: 20, marginTop: 20, alignItems: stackSide ? 'stretch' : 'flex-start' }}>
+                <View style={{ flex: stackSide ? undefined : 1, minWidth: 0, gap: 20 }}>
                   {loading ? <Skeleton blocks={[{ h: 260, r: 26 }, { h: 300, r: 22 }]} /> : next ? (
                     <Hero a={next} c={byId.get(String(next.clientId))} staff={team.find((s) => String(s.id) === String(next.staffId))} style={{ marginTop: 0, marginHorizontal: 0, height: 260 }}
                       onOpen={() => router.push(`/booking/${next.id}`)} onAction={() => (next.status === 'PENDING' ? void confirmOne(next) : router.push({ pathname: '/booking/[id]', params: { id: String(next.id), checkout: '1' } }))} />
@@ -180,7 +185,7 @@ export default function Today() {
                       return (
                         <Pressable key={String(a.id)} onPress={() => router.push(`/booking/${a.id}`)} noScale accessibilityRole="button" accessibilityLabel={`${hhmm(a.startTime)} ${a.clientName ?? ''}`}
                           style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.hair, opacity: past ? 0.6 : 1 }}>
-                          <View style={{ width: 92 }}>
+                          <View style={{ width: compact ? 56 : 92 }}>
                             <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink, fontVariant: ['tabular-nums'] }}>{hhmm(a.startTime)}</Text>
                             <T k="xs" color={t.ink3}>{hhmm(a.endTime)}</T>
                           </View>
@@ -189,19 +194,19 @@ export default function Today() {
                             <Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14.5, color: t.ink }}>{a.clientName || '-'}</Text>
                             <T k="sm" color={t.muted} lines={1}>{a.serviceName}</T>
                           </View>
-                          <View style={{ width: 150, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <View style={{ width: compact ? 26 : 150, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Avatar uri={st?.avatarUrl} name={st?.name ?? a.staffName ?? ''} size={26} />
-                            <T k="sm" lines={1} style={{ flex: 1 }}>{firstName(st?.name ?? a.staffName)}</T>
+                            {compact ? null : <T k="sm" lines={1} style={{ flex: 1 }}>{firstName(st?.name ?? a.staffName)}</T>}
                           </View>
-                          <View style={{ width: 120, alignItems: 'flex-end' }}><UPill text={tr(`status.${a.status}`)} tone={TONE[a.status] ?? 'violet'} /></View>
-                          <Text style={{ width: 90, textAlign: 'right', fontFamily: font.b, fontSize: 14, color: t.ink, fontVariant: ['tabular-nums'] }}>{a.price != null ? money(a.price, salon?.currency) : ''}</Text>
+                          <View style={{ width: compact ? undefined : 120, alignItems: 'flex-end' }}><UPill text={tr(`status.${a.status}`)} tone={TONE[a.status] ?? 'violet'} /></View>
+                          {compact ? null : <Text style={{ width: 90, textAlign: 'right', fontFamily: font.b, fontSize: 14, color: t.ink, fontVariant: ['tabular-nums'] }}>{a.price != null ? money(a.price, salon?.currency) : ''}</Text>}
                         </Pressable>
                       );
                     })}
                   </View>
                 </View>
-                <View style={{ width: sideW, gap: 20 }}>
-                  <View style={[card, { padding: 18, gap: 12 }]}>
+                <View style={stackSide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 20 } : { width: sideW, gap: 20 }}>
+                  <View style={[card, { padding: 18, gap: 12 }, sideCard]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: t.gsoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="bell" filled size={18} color={t.guava} /></View>
                       <T k="h3" style={{ flex: 1 }}>{tr('n4.pendingTitle')} · {pendCount}</T>
@@ -219,7 +224,7 @@ export default function Today() {
                       </View>
                     ))}
                   </View>
-                  <View style={[card, { paddingVertical: 8 }]}>
+                  <View style={[card, { paddingVertical: 8 }, sideCard]}>
                     <T k="h3" style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 6 }}>{tr('dk.onDuty')}</T>
                     {team.map((s) => {
                       const { load } = staffLoad(list, s, now);
@@ -238,7 +243,7 @@ export default function Today() {
                       );
                     })}
                   </View>
-                  <View style={[card, { padding: 18 }]}>
+                  <View style={[card, { padding: 18 }, sideCard]}>
                     <T k="h3" style={{ marginBottom: 12 }}>{tr('dk.quick')}</T>
                     <View style={{ gap: 10 }}>
                       <View style={{ flexDirection: 'row', gap: 10 }}>
