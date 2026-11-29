@@ -1,19 +1,22 @@
 import { useLocalSearchParams } from 'expo-router';
-import { EmptyState, ListItem as KListItem, Pill as KPill, T } from '@/components/kit';
-import React, { useState } from 'react';
+import { Chip as KChip, ChipRow, EmptyState, ListItem as KListItem, Pill as KPill, T } from '@/components/kit';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/lib/toast';
-import { Alert, FlatList, RefreshControl, View } from 'react-native';
+import { Alert, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { NewSale } from '@/screens/NewSale';
 import { apiX } from '@/lib/api-ext';
-import { Btn, Card, Circ, ErrorState, Field, Header, Hero, Pill, Screen, Skeleton, StateView } from '@/components/ui';
+import { Btn, Circ, ErrorState, Field, Header, Screen, SearchBar, Skeleton } from '@/components/ui';
 import { t as tr, type StringKey } from '@/i18n';
-import { api } from '@/lib/api';
+import { api, type Sale } from '@/lib/api';
+import { methodLabel, saleReceipt } from '@/lib/receipt';
+import { shareAfterSheet } from '@/lib/share';
 import { useApp } from '@/lib/app';
 import { addDays, dateLabel, fromIso, hhmm, money, sameDay } from '@/lib/format';
+import * as Haptics from 'expo-haptics';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -28,14 +31,47 @@ export function Sales({ onBack }: { onBack: () => void }) {
   const { appt, date: dateParam, time: timeParam } = useLocalSearchParams<{ appt?: string; date?: string; time?: string }>();
   // opened from a booking: show that booking's day, not today
   const [date, setDate] = useState(() => (typeof dateParam === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateParam) ? fromIso(dateParam) : new Date()));
-  const list = useLoad(() => api.sales(salon?.id ?? '', date), [salon?.id, date.toDateString(), version]);
+  const [period, setPeriod] = useState<'day' | '7' | '30'>('day');
+  const [fMethod, setFMethod] = useState('ALL'); const [fStaff, setFStaff] = useState('ALL'); const [fStatus, setFStatus] = useState('ALL'); const [query, setQuery] = useState('');
+  const [sel, setSel] = useState<Sale | null>(null);
+  const list = useLoad(async () => {
+    const sid = salon?.id ?? '';
+    if (period === 'day') return api.sales(sid, date) as Promise<Sale[]>;
+    const end = salonNow();
+    const all = await apiX.salesBetween(sid, addDays(end, period === '7' ? -7 : -30), end);
+    return [...all].sort((a, b) => `${b.saleDate}T${b.saleTime}`.localeCompare(`${a.saleDate}T${a.saleTime}`));
+  }, [salon?.id, date.toDateString(), version, period]);
   const [adding, setAdding] = useState(typeof appt === 'string' && !!appt);
   const [refund, setRefund] = useState<{ id: string | number; total: number } | null>(null);
   const [amt, setAmt] = useState('');
   const [why, setWhy] = useState('');
   const [busy, setBusy] = useState(false);
-  const rows = list.data ?? [];
-  const total = rows.reduce((n, s) => n + (s.total ?? 0), 0);
+  const all = list.data ?? [];
+  const stOf = (x: Sale) => (!x.status || x.status === 'COMPLETED' ? 'PAID' : x.status);
+  const staffNames = useMemo(() => Array.from(new Set(all.map((x) => x.staffName).filter((n): n is string => !!n))), [all]);
+  const rows = useMemo(() => {
+    const qq = query.trim().toLowerCase();
+    return all.filter((x) => (fMethod === 'ALL' || x.paymentMethod === fMethod) && (fStaff === 'ALL' || x.staffName === fStaff) && (fStatus === 'ALL' || stOf(x) === fStatus)
+      && (!qq || [x.clientName, x.staffName, String(x.id), x.billNumber, x.clientPhone].some((v) => (v ?? '').toLowerCase().includes(qq))));
+  }, [all, fMethod, fStaff, fStatus, query]);
+  const counted = rows.filter((x) => stOf(x) !== 'CANCELLED');
+  const total = counted.reduce((n, s) => n + (s.total ?? 0), 0);
+  const filtered = fMethod !== 'ALL' || fStaff !== 'ALL' || fStatus !== 'ALL' || !!query.trim();
+  // the full sale (items, tax-free subtotal, change) for the open detail sheet
+  useEffect(() => {
+    if (!sel?.id) return;
+    let alive = true; const id = sel.id;
+    void apiX.sale(id).then((full) => { if (alive) setSel((cur) => (cur && cur.id === id ? { ...cur, ...full } : cur)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [sel?.id]);
+  function doVoid(x: Sale) {
+    Alert.alert(tr('tl.voidAsk'), tr('tl.voidBody'), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('tl.void'), style: 'destructive', onPress: () => {
+      setBusy(true);
+      apiX.voidSale(x.id).then(() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); setSel(null); toast(tr('tl.voided'), 'success'); void list.reload(); })
+        .catch((e) => toast((e as Error).message || tr('tl.voidFail'), 'error')).finally(() => setBusy(false));
+    } }]);
+  }
+
   const nav = (icon: string, d: number, label: string) => (
     <Pressable onPress={() => setDate(addDays(date, d))} hitSlop={10} accessibilityRole="button" accessibilityLabel={label} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={20} color={t.ink} />
@@ -51,33 +87,87 @@ export function Sales({ onBack }: { onBack: () => void }) {
   }
   if (adding) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
   const addBtn = <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} />;
+  const cur = salon?.currency;
+  const METH_ALL = ['ALL', ...METHODS];
+  const rowLine = (x: Sale) => [period === 'day' ? '' : dateLabel(fromIso(x.saleDate)), hhmm(x.saleTime), x.staffName, (x.items ?? []).map((i) => i.name ?? i.itemName ?? i.serviceName).filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  const row = (k: string, v: string, bold?: boolean) => (
+    <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 3 }}>
+      <T k={bold ? 'h3' : 'sm'} color={bold ? t.ink : t.muted}>{k}</T><T k={bold ? 'h3' : 'sm'} style={{ flexShrink: 1, textAlign: 'right' }}>{v}</T>
+    </View>
+  );
+  const stLabel = (st: string) => (st === 'PAID' ? tr('tl.sPaid') : st === 'CANCELLED' ? tr('tl.sCancelled') : st === 'REFUNDED' ? tr('tl.sRefunded') : st);
   return (
     <Screen>
       <Header title={tr('sections.sales')} subtitle={salon?.name} onBack={onBack} right={addBtn} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 }}>
-        {nav('back', -1, tr('sales.prev'))}
-        <Pressable onPress={() => setDate(salonNow())} accessibilityRole="button"><Text style={{ fontFamily: font.x, fontSize: 17, color: t.ink, textTransform: 'capitalize' }}>{sameDay(date, salonNow()) ? tr('common.today') : dateLabel(date)}</Text></Pressable>
-        {nav('chev', 1, tr('sales.next'))}
-      </View>
+      <ChipRow style={{ marginBottom: 8 }}>
+        {([['day', tr('tl.pDay')], ['7', tr('tl.p7')], ['30', tr('tl.p30')]] as const).map(([k, l]) => <KChip key={k} label={l} on={period === k} onPress={() => setPeriod(k)} />)}
+      </ChipRow>
+      {period === 'day' ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 }}>
+          {nav('back', -1, tr('sales.prev'))}
+          <Pressable onPress={() => setDate(salonNow())} accessibilityRole="button"><Text style={{ fontFamily: font.x, fontSize: 17, color: t.ink, textTransform: 'capitalize' }}>{sameDay(date, salonNow()) ? tr('common.today') : dateLabel(date)}</Text></Pressable>
+          {nav('chev', 1, tr('sales.next'))}
+        </View>
+      ) : null}
+      <View style={{ paddingHorizontal: 20, marginBottom: 8 }}><SearchBar value={query} onChangeText={setQuery} placeholder={tr('tl.search')} /></View>
+      <ChipRow style={{ marginBottom: 6 }}>
+        {METH_ALL.map((m) => <KChip key={m} label={m === 'ALL' ? `${tr('tl.fMethod')}: ${tr('tl.all')}` : methodLabel(m)} on={fMethod === m} onPress={() => setFMethod(m)} />)}
+      </ChipRow>
+      {staffNames.length > 1 ? (
+        <ChipRow style={{ marginBottom: 6 }}>
+          {['ALL', ...staffNames].map((n) => <KChip key={n} label={n === 'ALL' ? `${tr('tl.fStaff')}: ${tr('tl.all')}` : n} on={fStaff === n} onPress={() => setFStaff(n)} />)}
+        </ChipRow>
+      ) : null}
+      <ChipRow style={{ marginBottom: 8 }}>
+        {['ALL', 'PAID', 'CANCELLED', 'REFUNDED'].map((st) => <KChip key={st} label={st === 'ALL' ? `${tr('tl.fStatus')}: ${tr('tl.all')}` : stLabel(st)} on={fStatus === st} onPress={() => setFStatus(st)} />)}
+      </ChipRow>
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={5} /> : (
         <FlatList initialNumToRender={12} windowSize={9} data={rows} keyExtractor={(s) => String(s.id)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
           ListHeaderComponent={rows.length ? (
             <View style={{ paddingBottom: 8 }}>
-              <T k="sm" color={t.muted}>{tr('sales.total', { n: rows.length })}</T>
-              <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: t.ink }}>{money(total, salon?.currency)}</Text>
+              <T k="sm" color={t.muted}>{tr('sales.total', { n: counted.length })}</T>
+              <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: t.ink }}>{money(total, cur)}</Text>
             </View>
           ) : null}
-          ListEmptyComponent={<EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
+          ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: s, index }) => (
-            <KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={[hhmm(s.saleTime), s.staffName, (s.items ?? []).map((i) => i.name ?? i.itemName).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
-              onPress={() => { setRefund({ id: s.id, total: s.total ?? 0 }); setAmt(String(s.total ?? '')); setWhy(''); }}
-              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{money(s.total, salon?.currency)}</Text><KPill text={(METHODS as readonly string[]).includes(s.paymentMethod) ? tr(`sales.m.${s.paymentMethod}` as StringKey) : s.paymentMethod} /></View>} />
+            <KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
+              onPress={() => setSel(s)}
+              right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: stOf(s) === 'CANCELLED' ? t.muted : t.ink, textDecorationLine: stOf(s) === 'CANCELLED' ? 'line-through' : 'none' }}>{money(s.total, cur)}</Text><KPill text={stOf(s) === 'PAID' ? methodLabel(s.paymentMethod) : stLabel(stOf(s))} /></View>} />
           )} />
       )}
+      <BottomSheet open={!!sel} onClose={() => setSel(null)}>
+        {sel ? (<>
+          <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink }}>{sel.clientName || tr('sales.walkIn')}</Text>
+          <T k="sm" color={t.muted} style={{ marginBottom: 10 }}>{[dateLabel(fromIso(sel.saleDate)), hhmm(sel.saleTime), sel.staffName, sel.billNumber ? `${tr('tl.billNo')} ${sel.billNumber}` : ''].filter(Boolean).join(' · ')}</T>
+          <ScrollView style={{ maxHeight: 360 }}>
+            {(sel.items ?? []).map((i) => row(`${(i.quantity ?? 1) > 1 ? `${i.quantity} × ` : ''}${i.serviceName ?? i.name ?? i.itemName ?? ''}`, money(i.totalPrice ?? (i.unitPrice ?? 0) * (i.quantity ?? 1), cur)))}
+            <View style={{ height: 1, backgroundColor: t.hair, marginVertical: 8 }} />
+            {sel.subtotal != null ? row(tr('tl.subtotal'), money(sel.subtotal, cur)) : null}
+            {(sel.discountAmount ?? 0) > 0 ? row(tr('sl.discount'), `-${money(sel.discountAmount, cur)}${(sel.discountPercent ?? 0) > 0 ? ` (${Math.round(sel.discountPercent ?? 0)}%)` : ''}`) : null}
+            {(sel.tipAmount ?? 0) > 0 ? row(tr('sl.tip'), `+${money(sel.tipAmount, cur)}`) : null}
+            {row(tr('sl.total'), money(sel.total, cur), true)}
+            {row(tr('tl.method'), sel.paymentMethod === 'SPLIT' && sel.splitCashAmount != null && sel.splitCardAmount != null ? `${tr('sales.m.CASH')} ${money(sel.splitCashAmount, cur)} · ${tr('sales.m.CARD_TERMINAL')} ${money(sel.splitCardAmount, cur)}` : methodLabel(sel.paymentMethod))}
+            {(sel.changeAmount ?? 0) > 0 ? row(tr('tl.paidIn'), money(sel.paymentAmount, cur)) : null}
+            {(sel.changeAmount ?? 0) > 0 ? row(tr('tl.change'), money(sel.changeAmount, cur)) : null}
+            {row(tr('tl.status'), stLabel(stOf(sel)))}
+            {sel.notes ? row(tr('tl.note'), sel.notes) : null}
+          </ScrollView>
+          <View style={{ gap: 10, paddingTop: 12, paddingBottom: 16 }}>
+            <Btn label={tr('tl.shareReceipt')} variant="secondary" icon="share" onPress={() => { const x = sel; setSel(null); shareAfterSheet(saleReceipt(x, salon?.name, cur)); }} />
+            {stOf(sel) === 'PAID' ? (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Btn label={tr('sl.refund')} variant="secondary" style={{ flex: 1 }} onPress={() => { const x = sel; setSel(null); setTimeout(() => { setRefund({ id: x.id, total: x.total ?? 0 }); setAmt(String(x.total ?? '')); setWhy(''); }, 350); }} />
+                <Btn label={tr('tl.void')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => doVoid(sel)} />
+              </View>
+            ) : null}
+          </View>
+        </>) : null}
+      </BottomSheet>
       <BottomSheet open={!!refund} onClose={() => setRefund(null)}>
         <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('sl.refund')}</Text>
-        <Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted, marginBottom: 12 }}>{tr('sl.refundMax', { n: money(refund?.total, salon?.currency) })}</Text>
+        <Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted, marginBottom: 12 }}>{tr('sl.refundMax', { n: money(refund?.total, cur) })}</Text>
         <Field label={tr('sl.refundAmount')} value={amt} onChangeText={setAmt} keyboardType="decimal-pad" />
         <Field label={tr('sl.refundReason')} value={why} onChangeText={setWhy} />
         <View style={{ flexDirection: 'row', gap: 10, paddingBottom: 16 }}>
