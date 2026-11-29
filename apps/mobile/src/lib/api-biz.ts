@@ -23,7 +23,8 @@ export interface Profit { months: { month: string; revenue: number | string; exp
 export interface Tax { totals: { count: number | string; net: number | string; tax: number | string; gross: number | string }; byRate: { rate: number | string; net: number | string; tax: number | string }[] }
 export interface ApiKey { id: string; name: string; prefix: string; scopes: string[]; revokedAt: string | null; lastUsedAt: string | null }
 export interface Webhook { id: string; url: string; events: string[]; active: boolean; failedDeliveries: number }
-export interface Addon { id: Id; name: string; price?: number; priceType?: string; duration?: number; isActive: boolean }
+export interface Addon { id: Id; name: string; description?: string | null; price?: number; priceType?: string; duration?: number; isActive: boolean; isVisible?: boolean }
+export interface AddonBody { name?: string; description?: string; price?: number; priceType?: string; duration?: number; isActive?: boolean; isVisible?: boolean }
 export interface PeakRule { weekday: number; startTime: string; endTime: string; percent: number }
 export interface Pkg { id: Id; name: string; service_id: Id | null; sessions_total: number; price: number; active: boolean }
 export interface GiftCard { id: Id; code: string; amount: number; balance: number; status?: string }
@@ -156,7 +157,8 @@ export const apiB = {
   testWebhook: (b: Id, id: string) => request<void>(`${B(b)}/webhooks/${id}/test`, { method: 'POST', body: {} }),
 
   addons: (b: Id) => requestList<Addon>(`/addons/business/${b}`),
-  createAddon: (b: Id, body: { name: string; price?: number; priceType?: string; duration?: number }) => request<Addon>(`/addons/business/${b}`, { method: 'POST', body }),
+  createAddon: (b: Id, body: AddonBody) => request<Addon>(`/addons/business/${b}`, { method: 'POST', body }),
+  updateAddon: (b: Id, id: Id, body: AddonBody) => request<Addon>(`/addons/${id}/business/${b}`, { method: 'PUT', body }),
   deleteAddon: (b: Id, id: Id) => request<void>(`/addons/${id}/business/${b}`, { method: 'DELETE' }),
   peak: (b: Id, s: Id) => requestList<PeakRule>(`/bookings/business/${b}/services/${s}/peak-pricing`),
   savePeak: (b: Id, s: Id, rules: PeakRule[]) => requestList<PeakRule>(`/bookings/business/${b}/services/${s}/peak-pricing`, { method: 'PUT', body: rules }),
