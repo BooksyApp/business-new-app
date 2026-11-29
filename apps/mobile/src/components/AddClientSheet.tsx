@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Text } from '@/components/Text';
 import { Btn, Field, Toggle } from '@/components/ui';
+import { FormCols } from '@/components/FormCols';
 import { t as tr } from '@/i18n';
 import { api, type Client } from '@/lib/api';
 import { useApp } from '@/lib/app';
@@ -20,6 +21,7 @@ export function AddClientSheet({ open, onClose, onCreated }: { open: boolean; on
   const [email, setEmail] = useState('');
   const [mkt, setMkt] = useState(false);
   const [sms, setSms] = useState(false);
+  const [invite, setInvite] = useState(false);
   const [busy, setBusy] = useState(false);
   const needContact = !phone.trim() && !email.trim();
 
@@ -29,11 +31,11 @@ export function AddClientSheet({ open, onClose, onCreated }: { open: boolean; on
     try {
       const c = await api.createClient(salon.id, {
         firstName: first.trim(), lastName: last.trim() || undefined, phone: phone.trim() || undefined, email: email.trim() || undefined,
-        allowMarketingEmails: mkt, allowSmsNotifications: sms,
+        allowMarketingEmails: mkt, allowSmsNotifications: sms, sendInvitation: invite,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bump();
-      setFirst(''); setLast(''); setPhone(''); setEmail(''); setMkt(false); setSms(false);
+      setFirst(''); setLast(''); setPhone(''); setEmail(''); setMkt(false); setSms(false); setInvite(false);
       onCreated(c);
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
@@ -53,13 +55,17 @@ export function AddClientSheet({ open, onClose, onCreated }: { open: boolean; on
   return (
     <BottomSheet open={open} onClose={onClose}>
       <Text style={{ fontFamily: font.x, fontSize: 22, color: t.ink, marginBottom: 14 }}>{tr('cl.addTitle')}</Text>
-      <Field label={tr('create.firstName')} value={first} onChangeText={setFirst} autoCapitalize="words" returnKeyType="next" />
-      <Field label={tr('create.lastName')} value={last} onChangeText={setLast} autoCapitalize="words" returnKeyType="next" />
-      <Field label={tr('create.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-      <Field label={tr('cl.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      <FormCols>
+        <Field label={tr('create.firstName')} value={first} onChangeText={setFirst} autoCapitalize="words" returnKeyType="next" />
+        <Field label={tr('create.lastName')} value={last} onChangeText={setLast} autoCapitalize="words" returnKeyType="next" />
+        <Field label={tr('create.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <Field label={tr('cl.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      </FormCols>
       {needContact && first.trim() ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginTop: -6, marginBottom: 8 }}>{tr('cl.needContact')}</Text> : null}
       {toggle(tr('cl.consentMarketing'), mkt, setMkt)}
       {toggle(tr('cl.consentSms'), sms, setSms)}
+      {toggle(tr('v8f.sendInvite'), invite && !needContact, setInvite)}
+      <Text style={{ fontFamily: font.r, fontSize: 12.5, color: t.muted, marginTop: -2 }}>{tr('v8f.sendInviteHint')}</Text>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, paddingBottom: 16 }}>
         <Btn label={tr('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={onClose} />
         <Btn label={tr('common.save')} style={{ flex: 1 }} loading={busy} disabled={!first.trim() || needContact} onPress={() => void save()} />

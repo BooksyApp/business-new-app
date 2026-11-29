@@ -519,7 +519,7 @@ export const api = {
   /** GET /api/clients/business/{id} */
   clients: (b: Id) => requestList<Client>(`/clients/business/${b}`),
   /** POST /api/clients/business/{id} */
-  createClient: (b: Id, body: { firstName: string; lastName?: string; phone?: string; email?: string; allowMarketingEmails?: boolean; allowSmsNotifications?: boolean }) =>
+  createClient: (b: Id, body: { firstName: string; lastName?: string; phone?: string; email?: string; allowMarketingEmails?: boolean; allowSmsNotifications?: boolean; sendInvitation?: boolean }) =>
     request<Client>(`/clients/business/${b}`, { method: 'POST', body }),
   /** GET /api/businesses/{b}/clients/{c}/record -> notes + visits */
   clientRecord: (b: Id, c: Id) => request<ClientRecord>(`/businesses/${b}/clients/${c}/record`),
