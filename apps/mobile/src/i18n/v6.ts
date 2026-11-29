@@ -3,7 +3,7 @@ export const v6En = {
   p6: {
     conflictTitle: 'Schedule conflict', conflictBody: 'This time overlaps with:', timeOffWarn: 'The specialist has time off or a block at this time.',
     reasonLabel: 'Reason (optional)', bookAnyway: 'Book anyway', noOverride: 'Only a manager can override this conflict.',
-    search: 'Search client, service or phone', noMatch: 'Nothing found', clearSearch: 'Clear search',
+    search: 'Search client, service or phone', noMatch: 'Nothing found', slotNew: 'New booking at this time', clearSearch: 'Clear search',
     editBooking: 'Edit booking', editSaved: 'Booking updated', editService: 'Service', editClient: 'Client', editPrice: 'Price', editNotes: 'Note', priceOverride: 'Price (leave as is or change)', notesHint: 'Visible only to the salon',
     lateFee: 'Late cancellation fee: {{fee}}', lateFeeBody: 'Cancelled inside the free-cancel window. The fee is not collected automatically.',
     overrideInfo: 'Booked despite a conflict', overrideBy: 'by {{n}}',
@@ -16,7 +16,7 @@ export const v6Az: typeof v6En = {
   p6: {
     conflictTitle: 'Cədvəl toqquşması', conflictBody: 'Bu vaxt aşağıdakılarla üst-üstə düşür:', timeOffWarn: 'Usta həmin vaxt məzuniyyətdədir və ya vaxtı bloklanıb.',
     reasonLabel: 'Səbəb (istəyə bağlı)', bookAnyway: 'Yenə də rezerv et', noOverride: 'Bu toqquşmanı yalnız menecer keçə bilər.',
-    search: 'Müştəri, xidmət və ya telefon axtar', noMatch: 'Heç nə tapılmadı', clearSearch: 'Axtarışı təmizlə',
+    search: 'Müştəri, xidmət və ya telefon axtar', noMatch: 'Heç nə tapılmadı', slotNew: 'Bu vaxta yeni rezerv', clearSearch: 'Axtarışı təmizlə',
     editBooking: 'Rezervi dəyiş', editSaved: 'Rezerv yeniləndi', editService: 'Xidmət', editClient: 'Müştəri', editPrice: 'Qiymət', editNotes: 'Qeyd', priceOverride: 'Qiymət (olduğu kimi saxla və ya dəyiş)', notesHint: 'Yalnız salon görür',
     lateFee: 'Gec ləğv haqqı: {{fee}}', lateFeeBody: 'Pulsuz ləğv müddətindən sonra ləğv edilib. Haqq avtomatik tutulmur.',
     overrideInfo: 'Toqquşmaya baxmayaraq yazılıb', overrideBy: '{{n}} tərəfindən',
@@ -29,7 +29,7 @@ export const v6Ru: typeof v6En = {
   p6: {
     conflictTitle: 'Конфликт расписания', conflictBody: 'Это время пересекается с:', timeOffWarn: 'У мастера в это время отпуск или блокировка.',
     reasonLabel: 'Причина (по желанию)', bookAnyway: 'Всё равно записать', noOverride: 'Обойти конфликт может только менеджер.',
-    search: 'Поиск клиента, услуги или телефона', noMatch: 'Ничего не найдено', clearSearch: 'Сбросить поиск',
+    search: 'Поиск клиента, услуги или телефона', noMatch: 'Ничего не найдено', slotNew: 'Новая запись на это время', clearSearch: 'Сбросить поиск',
     editBooking: 'Изменить запись', editSaved: 'Запись обновлена', editService: 'Услуга', editClient: 'Клиент', editPrice: 'Цена', editNotes: 'Заметка', priceOverride: 'Цена (оставить или изменить)', notesHint: 'Видно только салону',
     lateFee: 'Штраф за позднюю отмену: {{fee}}', lateFeeBody: 'Отмена внутри окна бесплатной отмены. Штраф не списывается автоматически.',
     overrideInfo: 'Записано несмотря на конфликт', overrideBy: '{{n}}',

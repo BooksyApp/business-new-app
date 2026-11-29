@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -38,7 +38,7 @@ export default function NewBooking() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
-  const p = useLocalSearchParams<{ date?: string; staff?: string; service?: string; clientId?: string; clientName?: string }>();
+  const p = useLocalSearchParams<{ date?: string; staff?: string; service?: string; clientId?: string; clientName?: string; time?: string }>();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';
   const [step, setStep] = useState(p.service ? 2 : 1);
@@ -83,6 +83,9 @@ export default function NewBooking() {
   const free = slots.data?.by ?? new Map<string, Staff>();
   const nextDay = slots.data?.next ?? null;
   const grid = useMemo(() => [...free.keys()].sort(), [free]);
+  // Tapped an empty grid slot on the calendar: pick that time as soon as the specialist's slots load and it is free.
+  const wantTime = p.time ? p.time.slice(0, 5) : null;
+  useEffect(() => { if (wantTime && !slot && free.has(wantTime)) setSlot(wantTime); }, [wantTime, slot, free]);
   const assigned = slot ? (pro === ANY ? free.get(slot) ?? null : master) : master;
 
   const titles = [tr('v2.pickService'), tr('v2.pickPro'), tr('v2.pickTime'), tr('v2.confirmStep')];

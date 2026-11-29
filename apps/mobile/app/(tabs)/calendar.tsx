@@ -6,11 +6,13 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { BookingSheet } from '@/components/BookingSheet';
 import { CalendarOverview } from '@/components/CalendarOverview';
 import { Timeline, WeekView, lanes } from '@/components/calendar';
+import { slotFromY, apptMatches } from '@/lib/calendarLogic';
+import { Pressable as RNPressable } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Avatar, Button, EmptyState, IconBtn, ListItem, LoadRing, Pill, Segmented, Skeleton, T, TopBar } from '@/components/kit';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { ErrorState, Screen } from '@/components/ui';
+import { ErrorState, Screen, SearchBar } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { apiX } from '@/lib/api-ext';
 import { api, toDay, type Appointment, type ClientWithStats, type Staff, type TimeOff } from '@/lib/api';
@@ -18,7 +20,7 @@ import { useApp } from '@/lib/app';
 import { rememberClients } from '@/lib/client-cache';
 import { firstName, live, nowMin, staffLoad } from '@/lib/day';
 import { useDockInset } from '@/lib/dock';
-import { addDays, dayMonth, hhmm, monthLabel, sameDay, startOfWeek, toMin, weekdayLong, weekdayMini } from '@/lib/format';
+import { addDays, dayMonth, fromIso, hhmm, monthLabel, sameDay, startOfWeek, toMin, weekdayLong, weekdayMini } from '@/lib/format';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -47,6 +49,8 @@ export default function Calendar() {
   const [focus, setFocus] = useState<string | null>(null);
   const [dense, setDense] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [sq, setSq] = useState('');
   const [overview, setOverview] = useState(false);
   const [sheetAppt, setSheetAppt] = useState<Appointment | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
@@ -70,6 +74,12 @@ export default function Calendar() {
   const dayList = useMemo(() => all.filter((a) => a.appointmentDate.slice(0, 10) === dayKey && live(a)).sort((a, b) => toMin(a.startTime) - toMin(b.startTime)), [all, dayKey]);
   const focused = team.find((s) => String(s.id) === focus) ?? null;
   const newBooking = (d = date) => router.push({ pathname: '/booking/new', params: { date: toDay(d), ...(focus ? { staff: focus } : {}) } });
+  /** Tap on an empty grid slot: new booking with the specialist and time prefilled. */
+  const slotBooking = (staffId: string, time: string) => router.push({ pathname: '/booking/new', params: { date: toDay(date), staff: staffId, time } });
+  // Search looks a month back and two months ahead, not only at what the grid has loaded.
+  const found = useLoad(() => (searching && sq.trim().length >= 2 ? api.appointments(sid, addDays(date, -30), addDays(date, 60)) : Promise.resolve([] as Appointment[])),
+    [sid, searching, sq.trim().length >= 2, date.toDateString(), version]);
+  const hits = useMemo(() => (found.data ?? []).filter((a) => a.status !== 'CANCELLED' && apptMatches(a, sq)).sort((a, b) => `${a.appointmentDate}${a.startTime}`.localeCompare(`${b.appointmentDate}${b.startTime}`)).slice(0, 80), [found.data, sq]);
   const open = (a: Appointment) => router.push(`/booking/${a.id}`);
   const err = (staff.error || q.error) as Error | null;
   const loading = (staff.loading && !staff.data) || (q.loading && !q.data);
@@ -81,6 +91,7 @@ export default function Calendar() {
           <Pressable onPress={() => setOverview(true)} accessibilityRole="button" accessibilityLabel={tr('n4.overview')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.vsoft }}>
             <Icon name="grid" size={18} color={t.vtext} /><Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: t.vtext }}>{tr('n4.overviewShort')}</Text>
           </Pressable>
+          <IconBtn icon="search" label={tr('p6.search')} onPress={() => { setSearching((v) => !v); setSq(''); }} />
           <IconBtn icon="plus" label={tr('v2.newBooking')} onPress={() => newBooking()} />
           <IconBtn icon="dots" label={tr('v2.tabMore')} onPress={() => setMenu(true)} />
         </>} />
@@ -89,6 +100,24 @@ export default function Calendar() {
           <Icon name="clock" size={13} color={t.muted} /><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 12, color: t.muted }}>{tr('n4.salonTime', { city: salonCity(), t: hhmm(`${String(salonNow().getHours()).padStart(2, '0')}:${String(salonNow().getMinutes()).padStart(2, '0')}`) })}</Text>
         </View>
       ) : null}
+      {searching ? (
+        <View style={{ paddingHorizontal: 20, marginTop: 4, marginBottom: 8 }}>
+          <SearchBar value={sq} onChangeText={setSq} placeholder={tr('p6.search')} />
+        </View>
+      ) : null}
+      {searching && sq.trim().length >= 2 ? (
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: inset }} keyboardShouldPersistTaps="handled">
+          {found.loading && !found.data ? <Skeleton blocks={[{ h: 60 }, { h: 60 }, { h: 60 }]} /> : hits.length === 0 ? (
+            <EmptyState photo="demo:p7518700" artHeight={140} style={{ marginTop: 14 }} title={tr('p6.noMatch')} body="" action={{ label: tr('p6.clearSearch'), icon: 'x', onPress: () => setSq('') }} />
+          ) : hits.map((a, i) => (
+            <ListItem key={a.id} first={i === 0} title={a.clientName ?? '-'} onPress={() => { setDate(fromIso(a.appointmentDate.slice(0, 10))); open(a); }}
+              lead={<Avatar uri={a.clientId != null ? avatarOf.get(String(a.clientId)) : null} name={a.clientName} size={44} />}
+              sub={`${a.serviceName ?? ''} · ${firstName(a.staffName)}`}
+              right={<View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: font.b, fontSize: 14, color: t.ink }}>{hhmm(a.startTime)}</Text><T k="sm" color={t.ink3}>{dayMonth(fromIso(a.appointmentDate.slice(0, 10)))}</T></View>} />
+          ))}
+        </ScrollView>
+      ) : null}
+      <View style={{ display: searching && sq.trim().length >= 2 ? 'none' : 'flex', flex: 1 }}>
       <View style={{ paddingHorizontal: 20, marginTop: 4, marginBottom: 12 }}>
         <Segmented items={[{ k: 'day', label: tr('v2.day') }, { k: 'month', label: tr('v2.month') }]} value={mode} onChange={(m) => { setMode(m); setLayout('summary'); }} />
       </View>
@@ -125,7 +154,7 @@ export default function Calendar() {
           {loading ? <Skeleton blocks={[{ h: 64 }, { h: 64 }, { h: 64 }, { h: 64 }]} /> : layout === 'grid' && !focus ? (
             <View style={{ height: 640, marginTop: 8 }}>
               <Timeline date={date} masters={team} appts={dayList} blocks={off.data ?? []} startHour={hoursOf(dayList, sameDay(date, salonNow()))[0]} endHour={hoursOf(dayList, sameDay(date, salonNow()))[1]} refreshing={false} onRefresh={() => void q.reload()}
-                onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} onPickMaster={(m) => { setFocus(String(m.id)); setLayout('summary'); }} hourPx={dense ? 96 : 128} />
+                onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} onPickMaster={(m) => { setFocus(String(m.id)); setLayout('summary'); }} onSlot={(m, time) => slotBooking(String(m.id), time)} hourPx={dense ? 96 : 128} />
             </View>
           ) : layout === 'week' ? (
             <View style={{ height: 640, marginTop: 8 }}>
@@ -136,7 +165,7 @@ export default function Calendar() {
             <EmptyState photo="demo:p7518700" artHeight={170} style={{ marginTop: 14 }} title={sameDay(date, salonNow()) ? tr('v2.dayEmptyTitle') : tr('n5.emptyDay')} body={tr('v2.dayEmptyBody')} action={{ label: tr('v2.addBooking'), icon: 'plus', onPress: () => newBooking() }} />
           ) : focused ? (
             <DayColumn tint={Math.max(0, team.findIndex((s) => String(s.id) === focus))} date={date} list={dayList.filter((a) => String(a.staffId) === focus)} blocks={(off.data ?? []).filter((b) => String(b.staffId) === focus)} hourPx={dense ? 84 : 116}
-              avatarOf={avatarOf} onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} />
+              avatarOf={avatarOf} onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} onSlot={(time) => slotBooking(focus!, time)} />
           ) : (
             <View style={{ paddingHorizontal: 20, marginTop: 6 }}>
               {team.map((s, i) => {
@@ -153,6 +182,8 @@ export default function Calendar() {
           )}
         </ScrollView>
       )}
+
+      </View>
 
       <BottomSheet open={menu} onClose={() => setMenu(false)}>
         <View style={{ paddingBottom: 12 }}>
@@ -204,8 +235,8 @@ function hoursOf(list: Appointment[], today: boolean, end = 21): [number, number
 
 /** One specialist's day (`.tl`): hour lines every hourPx, events as tinted cards, pending = white with guava outline, now line. */
 const TINT = [0, 3, 1, 4, 2]; // artifact order: Aysel c1, Nigar c4, Lalə c2, Kamran c5, Rəna c3
-function DayColumn({ date, list, blocks, hourPx, avatarOf, onOpen, onBlock, tint }: {
-  tint: number; date: Date; list: Appointment[]; blocks: TimeOff[]; hourPx: number; avatarOf: Map<string, string | null>; onOpen: (a: Appointment) => void; onBlock: (b: TimeOff) => void;
+function DayColumn({ date, list, blocks, hourPx, avatarOf, onOpen, onBlock, onSlot, tint }: {
+  onSlot: (time: string) => void; tint: number; date: Date; list: Appointment[]; blocks: TimeOff[]; hourPx: number; avatarOf: Map<string, string | null>; onOpen: (a: Appointment) => void; onBlock: (b: TimeOff) => void;
 }) {
   const { t } = useTheme();
   const [lo, hi] = hoursOf(list, sameDay(date, salonNow()), 20);
@@ -223,6 +254,8 @@ function DayColumn({ date, list, blocks, hourPx, avatarOf, onOpen, onBlock, tint
           <Text style={{ position: 'absolute', left: -50, top: -9, fontFamily: font.r, fontSize: 11.5, color: t.ink3, fontVariant: ['tabular-nums'] }}>{String(lo + i).padStart(2, '0')}:00</Text>
         </View>
       ))}
+      <RNPressable onPress={(e) => onSlot(slotFromY(e.nativeEvent.locationY, hourPx, lo, hi))} accessibilityRole="button" accessibilityLabel={tr('p6.slotNew')}
+        style={{ position: 'absolute', left: 66, right: 0, top: 0, height: (hi - lo) * hourPx }} />
       {blocks.map((b) => {
         const s = b.isFullDay ? lo * 60 : toMin(b.startTime ?? '00:00'); const e = b.isFullDay ? hi * 60 : toMin(b.endTime ?? '00:00');
         return (

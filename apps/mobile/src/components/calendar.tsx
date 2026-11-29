@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable as RNPressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Avatar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import { t as tr, type StringKey } from '@/i18n';
 import type { Appointment, ClientWithStats, Staff, TimeOff } from '@/lib/api';
 import { recallClient } from '@/lib/client-cache';
+import { slotFromY } from '@/lib/calendarLogic';
 import { useDockInset } from '@/lib/dock';
 import { addDays, dateLabel, fromIso, fromMin, hhmm, sameDay, startOfWeek, toMin, weekdayShort } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeContext';
@@ -113,9 +114,9 @@ function Tile({ a, top, height, left, width, onOpen }: { a: Appointment; top: nu
 }
 
 /** Day timeline `.lt` (BF02 390): sticky master header (`.colh`: ring avatar 36 + name 16/800), hour labels in a 48 px gutter, lines from x=58, now line with the guava dot and time pill. */
-export function Timeline({ date, masters, appts, blocks = [], startHour, endHour, refreshing, onRefresh, onOpen, onBlock, onPickMaster, hourPx = HOUR_PX }: {
+export function Timeline({ date, masters, appts, blocks = [], startHour, endHour, refreshing, onRefresh, onOpen, onBlock, onPickMaster, onSlot, hourPx = HOUR_PX }: {
   date: Date; masters: Staff[]; appts: Appointment[]; blocks?: TimeOff[]; startHour: number; endHour: number;
-  refreshing: boolean; onRefresh: () => void; onOpen: (a: Appointment) => void; onBlock?: (b: TimeOff) => void; onPickMaster?: (m: Staff) => void; hourPx?: number;
+  refreshing: boolean; onRefresh: () => void; onOpen: (a: Appointment) => void; onBlock?: (b: TimeOff) => void; onPickMaster?: (m: Staff) => void; /** Tap on an empty part of a column: staff + snapped "HH:mm". */ onSlot?: (m: Staff, time: string) => void; hourPx?: number;
 }) {
   const { t } = useTheme();
   const { width } = useWindowDimensions();
@@ -164,6 +165,10 @@ export function Timeline({ date, masters, appts, blocks = [], startHour, endHour
         <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={(e) => head.current?.scrollTo({ x: e.nativeEvent.contentOffset.x, animated: false })}>
           <View style={{ width: Math.max(contentW, width - 32 - GUTTER), height: total }}>
             {hours.map((h, i) => <View key={h} style={{ position: 'absolute', top: i * hourPx, left: 0, right: 0, height: 1, backgroundColor: t.line }} />)}
+            {onSlot ? masters.map((m, ci) => m.id === '__none' ? null : (
+              <RNPressable key={`slot-${m.id}`} onPress={(e) => onSlot(m, slotFromY(e.nativeEvent.locationY, hourPx, startHour, endHour))} accessibilityRole="button" accessibilityLabel={`${tr('p6.slotNew')}: ${m.name}`}
+                style={{ position: 'absolute', top: 0, left: ci * (colW + COL_GAP), width: colW, height: total }} />
+            )) : null}
             {placed.map(({ m, mine, lane }, ci) => mine.map((a) => {
               const l = lane.get(a.id) ?? { lane: 0, n: 1 };
               const w = colW / l.n;
