@@ -8,6 +8,7 @@ import { v6Az } from './v6';
 import { v6TillAz } from './v6till';
 import { v7MoneyAz } from './v7money';
 import { v7TeamAz } from './v7team';
+import { v8FormsAz } from './v8forms';
 import { v7ShareAz } from './v7share';
 import { deskAz } from './desk';
 import { obAz } from './ob';
@@ -255,6 +256,7 @@ export const az: DeepPartial<Strings> = {
   ...v6TillAz,
   ...v7MoneyAz,
   ...v7TeamAz,
+  ...v8FormsAz,
   ...v7ShareAz,
   ...deskAz,
   ...obAz,

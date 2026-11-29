@@ -4,6 +4,7 @@ import { Alert, FlatList, RefreshControl, ScrollView, Switch, View } from 'react
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Choice, MultiChoice, SectionTitle, ToggleRow, num } from '@/components/form';
+import { FormCols, FormSplit } from '@/components/FormCols';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
@@ -22,12 +23,14 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
 type Tab = 'main' | 'price' | 'staff' | 'online' | 'settings';
+/** Tax presets of salon-hub's service form ('' = the salon's own rate). */
+const TAXES = ['', '0', '5', '8', '18', '23'];
 const TABS: { k: Tab; label: 'sx.tabMain' | 'sx.tabPrice' | 'sx.tabStaff' | 'sx.tabOnline' | 'sx.tabSettings' }[] = [
   { k: 'main', label: 'sx.tabMain' }, { k: 'price', label: 'sx.tabPrice' }, { k: 'staff', label: 'sx.tabStaff' }, { k: 'online', label: 'sx.tabOnline' }, { k: 'settings', label: 'sx.tabSettings' },
 ];
 
 /** Five-tab service editor (main, price, specialists, online booking, settings); `service` null = create. */
-function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: ServiceFull | null; cats: Category[]; onClose: () => void; onSaved: () => void; onCatsChanged: () => void }) {
+function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: ServiceFull | null; cats: Category[]; onClose: () => void; onSaved: (next?: boolean) => void; onCatsChanged: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';
@@ -76,7 +79,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
   const [pw, setPw] = useState('5'); const [pf, setPf] = useState('17:00'); const [pto, setPto] = useState('20:00'); const [pp, setPp] = useState('20');
   const peakList = rules ?? peak.data ?? [];
 
-  async function save() {
+  async function save(next = false) {
     const p = num(price); const d = Math.round(num(dur));
     if (!name.trim() || !Number.isFinite(p) || p < 0 || !Number.isFinite(d) || d <= 0 || d > 720) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
@@ -111,7 +114,9 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
     try {
       if (service) { await apiX.updateServiceFull(sid, service.id, body); if (rules) await apiB.savePeak(sid, service.id, rules); } else await apiX.createService(sid, body);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      bump(); onSaved();
+      bump();
+      if (next) toast(tr('v8f.savedNext'), 'success');
+      onSaved(next);
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally { setBusy(false); }
@@ -135,16 +140,20 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
           <HeroCard icon="scissors" title={name || tr('sx.newTitle')} sub={[cats.find((c) => String(c.id) === cat)?.name, dur ? `${dur} ${tr('common.min')}` : null].filter(Boolean).join(' · ')} stat={price ? servicePrice({ price: num(price) || 0, priceType: ptype, priceMax: ptype === 'RANGE' && priceMax.trim() ? num(priceMax) : null }, salon?.currency) : undefined} />
         </View>
         {tab === 'main' ? (
-          <>
+          <FormSplit left={<>
             <Field label={tr('sx.name')} value={name} onChangeText={setName} autoCapitalize="sentences" />
             <Field label={tr('sx.description')} value={desc} onChangeText={setDesc} multiline style={{ minHeight: 84, paddingTop: 14, textAlignVertical: 'top' }} />
+            <Field label={`${tr('svc.duration')} (${tr('common.min')})`} value={dur} onChangeText={setDur} keyboardType="number-pad" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -4, marginBottom: 6 }} accessibilityLabel={tr('v8f.durQuick')}>
+              {[15, 30, 45, 60, 90, 120].map((m) => <Chip key={m} label={m < 60 || m % 60 ? `${m} ${tr('common.min')}` : `${m / 60} ${tr('v8f.h')}`} active={String(m) === dur} onPress={() => setDur(String(m))} />)}
+            </View>
+          </>} right={<>
             <SectionTitle>{tr('sx.category')}</SectionTitle>
             <Choice value={cat} onChange={setCat} options={[{ value: '', label: tr('sx.noCategory') }, ...cats.map((c) => ({ value: String(c.id), label: c.name }))]} />
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
               <View style={{ flex: 1 }}><Field label={tr('sx.newCategory')} value={newCat} onChangeText={setNewCat} autoCapitalize="sentences" /></View>
               <Btn label={tr('common.save')} loading={addingCat} disabled={!newCat.trim()} onPress={() => void addCategory()} />
             </View>
-            <Field label={`${tr('svc.duration')} (${tr('common.min')})`} value={dur} onChangeText={setDur} keyboardType="number-pad" />
             <SectionTitle>{tr('pa.svcType')}</SectionTitle>
             <Choice value={stype} onChange={setStype} options={[{ value: 'standard', label: tr('pa.typeStandard') }, { value: 'package', label: tr('pa.typePackage') }, { value: 'course', label: tr('pa.typeCourse') }]} />
             <SectionTitle>{tr('pa.svcColor')}</SectionTitle>
@@ -155,7 +164,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
                 </Pressable>
               ))}
             </View>
-          </>
+          </>} />
         ) : null}
         {tab === 'price' ? (
           <>
@@ -168,8 +177,12 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
               </View>
             ) : <Field label={`${tr('appt.price')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />}
             {ptype === 'RANGE' && priceMax.trim() !== '' && num(priceMax) < num(price) ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: -6, marginBottom: 8 }}>{tr('n5.priceMaxBad')}</Text> : null}
-            <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />
-            <Field label={tr('sx.tax')} value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" />
+            <FormCols>
+              <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />
+              <Field label={tr('v8f.taxOwn')} value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" />
+            </FormCols>
+            <SectionTitle>{tr('sx.tax')}</SectionTitle>
+            <Choice value={TAXES.includes(taxRate.trim()) ? taxRate.trim() : '*'} onChange={(v) => { if (v !== '*') setTaxRate(v); }} options={[{ value: '', label: tr('v8f.taxDefault') }, ...TAXES.filter(Boolean).map((x) => ({ value: x, label: `${x}%` })), ...(TAXES.includes(taxRate.trim()) ? [] : [{ value: '*', label: `${taxRate.trim()}%` }])]} />
             {service ? (
               <>
                 <SectionTitle>{tr('ad.peak')}</SectionTitle>
@@ -228,11 +241,21 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
         ) : null}
         {tab === 'settings' ? (
           <>
-            <Field label={tr('sx.padBefore')} value={padB} onChangeText={setPadB} keyboardType="number-pad" />
-            <Field label={`${tr('n4.cleanup')} (${tr('common.min')})`} value={padA} onChangeText={setPadA} keyboardType="number-pad" />
-            <Field label={tr('sx.parallel')} value={parallel} onChangeText={setParallel} keyboardType="number-pad" />
-            <Field label={tr('pa.procDuring')} value={procD} onChangeText={setProcD} keyboardType="number-pad" />
-            <Field label={tr('pa.procAfter')} value={procA} onChangeText={setProcA} keyboardType="number-pad" />
+            <FormCols>
+              <Field label={tr('sx.padBefore')} value={padB} onChangeText={setPadB} keyboardType="number-pad" />
+              <Field label={`${tr('n4.cleanup')} (${tr('common.min')})`} value={padA} onChangeText={setPadA} keyboardType="number-pad" />
+            </FormCols>
+            <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginBottom: 6 }}>{tr('v8f.cleanRule')} · {tr('v8f.cleanRuleHint')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {[10, 15, 20, 25, 50].map((pc) => { const m = Math.round((Math.round(num(dur)) || 0) * pc / 100); return <Chip key={pc} label={`${pc}% · ${m} ${tr('common.min')}`} active={String(m) === padA && m > 0} onPress={() => setPadA(String(m))} />; })}
+            </View>
+            <FormCols>
+              <Field label={tr('pa.procDuring')} value={procD} onChangeText={setProcD} keyboardType="number-pad" />
+              <Field label={tr('pa.procAfter')} value={procA} onChangeText={setProcA} keyboardType="number-pad" />
+            </FormCols>
+            <SectionTitle>{tr('v8f.parallel')}</SectionTitle>
+            <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginBottom: 6 }}>{tr('v8f.parallelHint')}</Text>
+            <Choice value={parallel} onChange={setParallel} options={[{ value: '1', label: tr('v8f.parNone') }, ...['2', '3', '4'].map((v) => ({ value: v, label: tr('v8f.parPlus', { n: Number(v) - 1 }) })), ...(['0', '1', '2', '3', '4'].includes(parallel) ? [] : [{ value: parallel, label: tr('v8f.parPlus', { n: Math.max(0, Number(parallel) - 1) }) }]), { value: '0', label: tr('v8f.parUnl') }]} />
             <ToggleRow label={tr('sx.mobile')} value={mobile} onChange={setMobile} />
             {mobile ? (<>
               <Field label={`${tr('pa.travelFee')} (${salon?.currency ?? 'AZN'})`} value={travel} onChangeText={setTravel} keyboardType="decimal-pad" />
@@ -249,7 +272,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
           </>
         ) : null}
       </ScrollView>
-      <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} secondary={{ label: tr('common.cancel'), onPress: onClose }} />
+      <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} secondary={service ? { label: tr('common.cancel'), onPress: onClose } : { label: tr('v8f.saveNext'), onPress: () => void save(true) }} />
     </Screen>
   );
 }
@@ -260,28 +283,37 @@ function Categories({ cats, counts, onBack, onChanged }: { cats: Category[]; cou
   const { salon } = useApp();
   const sid = salon?.id ?? '';
   const [name, setName] = useState('');
+  const [desc, setDesc] = useState('');
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); onChanged(); } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); } };
   return (
     <Screen>
       <Header title={tr('sx.categories')} onBack={onBack} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 40 }}>
-        <Field label={tr('sx.newCategory')} value={name} onChangeText={setName} autoCapitalize="sentences" />
-        <Btn label={tr('common.save')} loading={busy} disabled={!name.trim()} onPress={() => void run(async () => { await apiX.createCategory(sid, { name: name.trim() }); setName(''); })} />
+        <FormCols>
+          <Field label={tr('sx.newCategory')} value={name} onChangeText={setName} autoCapitalize="sentences" maxLength={255} />
+          <Field label={tr('v8f.catDesc')} value={desc} onChangeText={setDesc} autoCapitalize="sentences" maxLength={2000} />
+        </FormCols>
+        <Btn label={tr('common.save')} loading={busy} disabled={!name.trim()} onPress={() => void run(async () => { await apiX.createCategory(sid, { name: name.trim(), description: desc.trim() || undefined }); setName(''); setDesc(''); })} />
         {cats.map((c) => (
           <Card key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: c.isVisible ? 1 : 0.6 }}>
             {editId === String(c.id) ? (
-              <View style={{ flex: 1 }}><Field value={editName} onChangeText={setEditName} autoCapitalize="sentences" autoFocus /></View>
+              <View style={{ flex: 1 }}>
+                <Field label={tr('sx.name')} value={editName} onChangeText={setEditName} autoCapitalize="sentences" autoFocus maxLength={255} />
+                <Field label={tr('v8f.catDesc')} value={editDesc} onChangeText={setEditDesc} autoCapitalize="sentences" maxLength={2000} />
+              </View>
             ) : (
-              <Pressable style={{ flex: 1 }} onPress={() => { setEditId(String(c.id)); setEditName(c.name); }} accessibilityRole="button" accessibilityLabel={tr('sx.renameCategory')}>
+              <Pressable style={{ flex: 1 }} onPress={() => { setEditId(String(c.id)); setEditName(c.name); setEditDesc(c.description ?? ''); }} accessibilityRole="button" accessibilityLabel={tr('v8f.catEdit')}>
                 <Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{c.name}</Text>
+                {c.description ? <Text numberOfLines={2} style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{c.description}</Text> : null}
                 <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{counts[String(c.id)] ?? 0}</Text>
               </Pressable>
             )}
             {editId === String(c.id) ? (
-              <Pressable disabled={!editName.trim()} onPress={() => void run(async () => { await apiX.updateCategory(sid, c.id, { name: editName.trim() }); setEditId(null); })} accessibilityRole="button" accessibilityLabel={tr('common.save')}><Icon name="check" size={22} color={t.vtext} /></Pressable>
+              <Pressable disabled={!editName.trim()} onPress={() => void run(async () => { await apiX.updateCategory(sid, c.id, { name: editName.trim(), description: editDesc.trim() }); setEditId(null); })} accessibilityRole="button" accessibilityLabel={tr('common.save')}><Icon name="check" size={22} color={t.vtext} /></Pressable>
             ) : (
               <Pressable onPress={() => void run(() => apiX.updateCategory(sid, c.id, { isVisible: !c.isVisible }))} accessibilityRole="button" accessibilityLabel={c.isVisible ? tr('sx.hide') : tr('sx.show')}><Icon name={c.isVisible ? 'eye' : 'eyeoff'} size={22} color={t.vtext} /></Pressable>
             )}
@@ -303,6 +335,7 @@ export function Services({ onBack }: { onBack: () => void }) {
   const cats = useLoad(() => apiX.categories(sid).catch(() => [] as Category[]), [sid]);
   const [view, setView] = useState<'list' | 'edit' | 'cats' | 'archived' | 'packages' | 'addons'>('list');
   const [edit, setEdit] = useState<ServiceFull | null>(null);
+  const [editKey, setEditKey] = useState(0);
   const [filter, setFilter] = useState('');
   const quick = useLoad(() => apiB.quickSale(sid).catch(() => []), [sid]);
   const counts = useMemo(() => { const m: Record<string, number> = {}; for (const x of list.data ?? []) if (x.categoryId != null) m[String(x.categoryId)] = (m[String(x.categoryId)] ?? 0) + 1; return m; }, [list.data]);
@@ -323,7 +356,7 @@ export function Services({ onBack }: { onBack: () => void }) {
       setLocal((m) => { const { [s.id]: _d, ...rest } = m; return rest; });
     }
   }
-  if (view === 'edit') return <Editor service={edit} cats={cats.data ?? []} onClose={() => setView('list')} onSaved={() => { setView('list'); void list.reload(); }} onCatsChanged={() => void cats.reload()} />;
+  if (view === 'edit') return <Editor key={editKey} service={edit} cats={cats.data ?? []} onClose={() => setView('list')} onSaved={(next) => { if (next) setEditKey((k) => k + 1); else setView('list'); void list.reload(); }} onCatsChanged={() => void cats.reload()} />;
   if (view === 'cats') return <Categories cats={cats.data ?? []} counts={counts} onBack={() => { setView('list'); void list.reload(); }} onChanged={() => void cats.reload()} />;
   if (view === 'packages') return <Packages onBack={() => setView('list')} />;
   if (view === 'addons') return <Addons onBack={() => setView('list')} />;

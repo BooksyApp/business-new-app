@@ -111,7 +111,7 @@ export const apiX = {
   // categories
   categories: (b: Id) => requestList<Category>(`/categories/business/${b}`),
   createCategory: (b: Id, body: { name: string; description?: string; color?: string }) => request<Category>(`/categories/business/${b}`, { method: 'POST', body }),
-  updateCategory: (b: Id, id: Id, body: { name?: string; isVisible?: boolean }) => request<Category>(`/categories/${id}/business/${b}`, { method: 'PUT', body }),
+  updateCategory: (b: Id, id: Id, body: { name?: string; description?: string; isVisible?: boolean }) => request<Category>(`/categories/${id}/business/${b}`, { method: 'PUT', body }),
   deleteCategory: (b: Id, id: Id) => request<void>(`/categories/${id}/business/${b}`, { method: 'DELETE' }),
   // services
   servicesFull: (b: Id) => requestList<ServiceFull>(`/services/business/${b}`),
