@@ -14,6 +14,7 @@ import { LoyaltyView } from '@/screens/Loyalty';
 import { t as tr } from '@/i18n';
 import { apiB, type Automation } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { toDay } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -49,7 +50,8 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   const [mn, setMn] = useState(''); const [mp, setMp] = useState(''); const [mm, setMm] = useState('1'); const [md, setMd] = useState('0'); const [ms, setMs] = useState('0');
   const [channel, setChannel] = useState<'EMAIL' | 'SMS'>('EMAIL'); const [seg, setSeg] = useState<(typeof SEGMENTS)[number]>('ALL_CLIENTS');
   const [subject, setSubject] = useState(''); const [body, setBody] = useState('');
-  const [code, setCode] = useState(''); const [ptype, setPtype] = useState<'PERCENT' | 'FIXED'>('PERCENT'); const [value, setValue] = useState(''); const [uses, setUses] = useState('');
+  const [code, setCode] = useState(''); const [ptype, setPtype] = useState<'PERCENT' | 'FIXED'>('PERCENT'); const [value, setValue] = useState(''); const [uses, setUses] = useState(''); const [pFrom, setPFrom] = useState(''); const [pTo, setPTo] = useState(''); const [pFilter, setPFilter] = useState<'all' | 'active' | 'scheduled' | 'ended'>('all');
+  const promoState = (p: { active: boolean; valid_from?: string | null; valid_to: string | null; uses: number; max_uses: number | null }): 'active' | 'scheduled' | 'ended' => { const d = toDay(new Date()); if (!p.active || (p.max_uses != null && p.uses >= p.max_uses) || (p.valid_to && p.valid_to.slice(0, 10) < d)) return 'ended'; if (p.valid_from && p.valid_from.slice(0, 10) > d) return 'scheduled'; return 'active'; };
   const aud = useLoad(() => (sheet === 'camp' ? apiB.audience(sid, seg, channel).catch(() => null) : Promise.resolve(null)), [sid, sheet, seg, channel]);
   const openSheet = (s: Sheet_) => { setErr(null); setSheet(s); };
   const closeSheet = () => { setSheet(null); setErr(null); };
@@ -118,13 +120,13 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
     );
   } else if (view === 'promos') {
     content = (
-      <FlatList data={promos.data ?? []} keyExtractor={(c) => String(c.id)} contentContainerStyle={pad}
+      <FlatList data={(promos.data ?? []).filter((p) => pFilter === 'all' || promoState(p) === pFilter)} keyExtractor={(c) => String(c.id)} contentContainerStyle={pad}
         refreshControl={<RefreshControl refreshing={promos.refreshing} onRefresh={() => void promos.reload()} tintColor={t.violet} />}
-        ListHeaderComponent={newBtn(tr('mk.addPromo'), () => openSheet('promo'))}
+        ListHeaderComponent={<>{newBtn(tr('mk.addPromo'), () => openSheet('promo'))}<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>{(['all', 'active', 'scheduled', 'ended'] as const).map((k) => <Chip key={k} label={{ all: tr('mn.pAll'), active: tr('mn.pActive'), scheduled: tr('mn.pScheduled'), ended: tr('mn.pExpired') }[k]} active={pFilter === k} onPress={() => setPFilter(k)} />)}</ScrollView></>}
         ListEmptyComponent={<StateView icon="tag" title={tr('mk.noPromos')} />}
         renderItem={({ item: c, index }) => (
-          <ListItem first={index === 0} title={c.code} sub={`${c.type === 'PERCENT' ? `${c.value}%` : money(c.value, salon?.currency)} · ${c.uses}${c.max_uses ? ` / ${c.max_uses}` : ''}`} lead={tile('tag')}
-            right={c.active ? <Pressable onPress={() => void run(() => apiB.deactivatePromo(sid, c.id), () => void promos.reload())} accessibilityRole="button" accessibilityLabel={tr('mk.deactivate')}><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13, color: t.gink }}>{tr('mk.deactivate')}</Text></Pressable> : <KPill text="—" />} />
+          <ListItem first={index === 0} title={c.code} sub={`${c.type === 'PERCENT' ? `${c.value}%` : money(c.value, salon?.currency)} · ${c.uses}${c.max_uses ? ` / ${c.max_uses}` : ''}${c.valid_from || c.valid_to ? ` · ${c.valid_from && c.valid_to ? tr('mn.pValid', { a: c.valid_from.slice(0, 10), b: c.valid_to.slice(0, 10) }) : c.valid_from ? tr('mn.pValidFrom', { a: c.valid_from.slice(0, 10) }) : tr('mn.pValidTo', { b: (c.valid_to ?? '').slice(0, 10) })}` : ''}`} lead={tile('tag')}
+            right={<View style={{ alignItems: 'flex-end', gap: 8 }}><Pressable onPress={() => { setCode(`${c.code.slice(0, 34)}2`); setPtype(c.type === 'FIXED' ? 'FIXED' : 'PERCENT'); setValue(String(c.value)); setUses(c.max_uses != null ? String(c.max_uses) : ''); setPFrom(''); setPTo(''); openSheet('promo'); }} accessibilityRole="button" accessibilityLabel={tr('mn.pDup')} hitSlop={8}><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13, color: t.vtext }}>{tr('mn.pDup')}</Text></Pressable>{c.active ? <Pressable onPress={() => void run(() => apiB.deactivatePromo(sid, c.id), () => void promos.reload())} accessibilityRole="button" accessibilityLabel={tr('mk.deactivate')} hitSlop={8}><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13, color: t.gink }}>{tr('mk.deactivate')}</Text></Pressable> : <KPill text="—" />}</View>} />
         )} />
     );
   } else if (view === 'auto') {
@@ -216,8 +218,18 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
               <View style={{ flex: 1 }}><Field label={tr('mk.value')} value={value} onChangeText={setValue} keyboardType="decimal-pad" /></View>
               <View style={{ flex: 1 }}><Field label={tr('mk.maxUses')} value={uses} onChangeText={setUses} keyboardType="number-pad" /></View>
             </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}><Field label={tr('mn.pFrom')} value={pFrom} onChangeText={setPFrom} keyboardType="numbers-and-punctuation" maxLength={10} /></View>
+              <View style={{ flex: 1 }}><Field label={tr('mn.pTo')} value={pTo} onChangeText={setPTo} keyboardType="numbers-and-punctuation" maxLength={10} /></View>
+            </View>
             {errLine}
-            <Btn label={tr('common.save')} loading={busy} disabled={!code.trim() || !(num(value) > 0)} onPress={() => void run(() => apiB.createPromo(sid, { code: code.trim().toUpperCase(), type: ptype, value: num(value), maxUses: uses.trim() ? Math.round(num(uses)) : undefined }), () => { closeSheet(); setCode(''); setValue(''); setUses(''); void promos.reload(); })} />
+            <Btn label={tr('common.save')} loading={busy} disabled={!code.trim() || !(num(value) > 0)} onPress={() => {
+              const okD = (v: string) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v);
+              if (!okD(pFrom) || !okD(pTo)) { setErr(tr('mn.oBadDate')); return; }
+              if (pFrom && pTo && pTo < pFrom) { setErr(tr('mn.oEndBefore')); return; }
+              if (ptype === 'PERCENT' && num(value) > 100) { setErr(tr('mn.oBadPct')); return; }
+              void run(() => apiB.createPromo(sid, { code: code.trim().toUpperCase(), type: ptype, value: num(value), maxUses: uses.trim() ? Math.round(num(uses)) : undefined, validFrom: pFrom ? `${pFrom}T00:00:00` : undefined, validTo: pTo ? `${pTo}T23:59:59` : undefined, active: true }), () => { closeSheet(); setCode(''); setValue(''); setUses(''); setPFrom(''); setPTo(''); void promos.reload(); });
+            }} />
           </>
         ) : sheet === 'member' ? (
           <>

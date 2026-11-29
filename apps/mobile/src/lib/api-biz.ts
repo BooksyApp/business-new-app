@@ -7,7 +7,7 @@ const rng = (from?: string, to?: string) => { const p = new URLSearchParams(); i
 
 export interface Product { id: Id; name: string; sku: string | null; price: number; quantityOnHand: number; lowStockThreshold: number; isActive: boolean; lowStock: boolean }
 export interface ProductInput { name: string; sku?: string; price: number; quantityOnHand: number; lowStockThreshold: number; isActive?: boolean }
-export interface Promo { id: Id; code: string; type: string; value: number; max_uses: number | null; uses: number; valid_to: string | null; active: boolean }
+export interface Promo { id: Id; code: string; type: string; value: number; max_uses: number | null; uses: number; valid_from?: string | null; valid_to: string | null; active: boolean }
 export interface Campaign { id: Id; name: string; channel: string; segment: string; subject: string | null; body: string; status: string; recipientCount: number; sentCount?: number }
 export interface Expense { id: Id; category: string; description: string | null; amount: number; spent_on: string; recurs_monthly: boolean }
 export interface Role { id: Id; memberIds?: Id[]; name: string; description?: string | null; isOwner: boolean; isDefault: boolean; permissions: string[]; memberCount: number }
@@ -94,7 +94,7 @@ export const apiB = {
   deleteProduct: (b: Id, id: Id) => request<void>(`/products/${id}/business/${b}`, { method: 'DELETE' }),
 
   promos: (b: Id) => requestList<Promo>(`/promo-codes/business/${b}`),
-  createPromo: (b: Id, body: { code: string; type: 'PERCENT' | 'FIXED'; value: number; maxUses?: number; validTo?: string }) => request<Promo>(`/promo-codes/business/${b}`, { method: 'POST', body }),
+  createPromo: (b: Id, body: { code: string; type: 'PERCENT' | 'FIXED'; value: number; maxUses?: number; validFrom?: string; validTo?: string; active?: boolean }) => request<Promo>(`/promo-codes/business/${b}`, { method: 'POST', body }),
   deactivatePromo: (b: Id, id: Id) => request<void>(`/promo-codes/business/${b}/${id}`, { method: 'DELETE' }),
   campaigns: (b: Id) => requestList<Campaign>(`/marketing/campaigns/business/${b}`),
   createCampaign: (b: Id, body: { name: string; channel: string; segment: string; subject?: string; body: string }) => request<Campaign>(`/marketing/campaigns/business/${b}`, { method: 'POST', body }),
