@@ -11,7 +11,7 @@ import { Btn, Field, Screen, ServiceThumb } from '@/components/ui';
 import { Avatar as KAvatar, BackBar, Button as KButton, Card as KCard, Chip as KChip, ChipRow, CtaBar, Pill as KPill, T, Title } from '@/components/kit';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
-import { apiX, type Coverage, type SaleBody } from '@/lib/api-ext';
+import { apiX, type ClientBenefits, type Coverage, type SaleBody } from '@/lib/api-ext';
 import { billTotal, buildPayments, cashChange, cashShort, creditsFor, discountFor, pointsValue, receiptText, round2, tipFromPercent, type DiscountMode } from '@/lib/till';
 import { methodLabel, receiptLabels } from '@/lib/receipt';
 import { apiB } from '@/lib/api-biz';
@@ -94,7 +94,9 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const benClient = pickClient ? String(pickClient.id) : appt?.clientId;
   const benefits = useLoad(() => (benClient ? apiX.benefits(sid, benClient) : Promise.resolve(null)), [sid, benClient]);
-  const ben = benefits.data;
+  // Normalised: a partial or non-object response (demo mode answers unknown GETs with []) must not crash the till.
+  const bd = benefits.data && !Array.isArray(benefits.data) ? benefits.data : null;
+  const ben: ClientBenefits | null = bd ? { ...bd, points: bd.points ?? 0, visits: bd.visits ?? 0, visitsForReward: bd.visitsForReward ?? 0, rewardsAvailable: bd.rewardsAvailable ?? 0, memberships: bd.memberships ?? [], packages: bd.packages ?? [], giftCards: bd.giftCards ?? [] } : null;
   // the booking's promo code: priced once, the server applies the same code at payment
   useEffect(() => {
     const code = paidBefore.promo;
