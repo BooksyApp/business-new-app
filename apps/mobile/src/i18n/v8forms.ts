@@ -18,6 +18,8 @@ export const v8FormsEn = {
     logo: 'Logo', removeLogo: 'Remove logo', removeCover: 'Remove cover photo', removed: 'Removed',
     copyTo: 'Copy these hours to', copyWeekdays: 'Weekdays', copyWeekend: 'Weekend', copyAll: 'All days', copied: 'Copied',
     photo: 'Photo', photoPick: 'Choose photo', photoChange: 'Change photo',
+    bookInt: 'Booking interval', bookIntHint: 'How often start times are offered for this service. Salon step uses the salon setting.', bookIntSalon: 'Salon step',
+    gapAfter: 'Wait before the next service', gapAfterHint: 'The client waits; the specialist is free. The combo gets longer by this time.',
     staffInvite: 'Invite and create an account', staffInviteHint: 'They get an email to set a password and sign in.', staffInviteNeedEmail: 'Enter an email to send an invitation.',
   },
 };
@@ -40,6 +42,8 @@ export const v8FormsAz: typeof v8FormsEn = {
     logo: 'Loqo', removeLogo: 'Loqonu sil', removeCover: 'Örtük şəklini sil', removed: 'Silindi',
     copyTo: 'Bu saatları köçür', copyWeekdays: 'İş günlərinə', copyWeekend: 'Həftə sonuna', copyAll: 'Bütün günlərə', copied: 'Köçürüldü',
     photo: 'Şəkil', photoPick: 'Şəkil seç', photoChange: 'Şəkli dəyiş',
+    bookInt: 'Rezerv addımı', bookIntHint: 'Bu xidmət üçün başlama vaxtları neçə dəqiqədən bir təklif olunsun. "Salonun addımı" salonun ümumi ayarıdır.', bookIntSalon: 'Salonun addımı',
+    gapAfter: 'Növbəti xidmətə qədər fasilə', gapAfterHint: 'Müştəri gözləyir, usta isə boşdur. Kombo bu qədər uzanır.',
     staffInvite: 'Dəvət göndər və hesab yarat', staffInviteHint: 'E-poçtla şifrə qurmaq və daxil olmaq linki gedəcək.', staffInviteNeedEmail: 'Dəvət üçün e-poçt yazın.',
   },
 };

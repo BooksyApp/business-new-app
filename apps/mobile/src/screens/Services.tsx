@@ -56,6 +56,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
   const [padB, setPadB] = useState(String(service?.paddingBefore ?? 0));
   const [padA, setPadA] = useState(String(service?.paddingAfter ?? 0));
   const [parallel, setParallel] = useState(String(service?.parallelClients ?? 1));
+  const [bInt, setBInt] = useState(String(service?.bookingInterval ?? 0));
   const [mobile, setMobile] = useState(service?.mobileService ?? false);
   const [isClass, setIsClass] = useState(service?.isClass ?? false);
   const [maxP, setMaxP] = useState(service?.maxParticipants != null ? String(service.maxParticipants) : '8');
@@ -99,6 +100,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
       name: name.trim(), description: desc.trim() || undefined, categoryId: cat || undefined, price: p, priceMax: pmax, durationMinutes: d, priceType: ptype,
       staffIds: ids, isVisible: visible, paddingBefore: Math.max(0, Math.round(num(padB)) || 0), paddingAfter: Math.max(0, Math.round(num(padA)) || 0),
       parallelClients: Math.max(0, Math.round(num(parallel)) || 0),
+      bookingInterval: Math.min(720, Math.max(0, Math.round(num(bInt)) || 0)),
       mobileService: mobile, messageToClient: msg.trim() || null, depositPercent: dep ?? (service ? -1 : undefined),
       taxRate: taxRate.trim() === '' ? null : num(taxRate),
       isClass, maxParticipants: isClass ? Math.max(1, Math.round(num(maxP)) || 1) : undefined,
@@ -253,6 +255,9 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
               <Field label={tr('pa.procDuring')} value={procD} onChangeText={setProcD} keyboardType="number-pad" />
               <Field label={tr('pa.procAfter')} value={procA} onChangeText={setProcA} keyboardType="number-pad" />
             </FormCols>
+            <SectionTitle>{tr('v8f.bookInt')}</SectionTitle>
+            <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginBottom: 6 }}>{tr('v8f.bookIntHint')}</Text>
+            <Choice value={bInt} onChange={setBInt} options={[{ value: '0', label: tr('v8f.bookIntSalon') }, ...['10', '15', '20', '30', '45', '60', '90', '120', ...(['0', '10', '15', '20', '30', '45', '60', '90', '120'].includes(bInt) ? [] : [bInt])].map((v) => ({ value: v, label: `${v} ${tr('common.min')}` }))]} />
             <SectionTitle>{tr('v8f.parallel')}</SectionTitle>
             <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginBottom: 6 }}>{tr('v8f.parallelHint')}</Text>
             <Choice value={parallel} onChange={setParallel} options={[{ value: '1', label: tr('v8f.parNone') }, ...['2', '3', '4'].map((v) => ({ value: v, label: tr('v8f.parPlus', { n: Number(v) - 1 }) })), ...(['0', '1', '2', '3', '4'].includes(parallel) ? [] : [{ value: parallel, label: tr('v8f.parPlus', { n: Math.max(0, Number(parallel) - 1) }) }]), { value: '0', label: tr('v8f.parUnl') }]} />

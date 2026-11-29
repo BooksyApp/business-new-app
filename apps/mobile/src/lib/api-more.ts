@@ -10,7 +10,7 @@ export interface ImportRow { name?: string; firstName?: string; lastName?: strin
 export type ImportStatus = 'NEW' | 'MERGE_EXISTING' | 'MERGE_IN_FILE' | 'ERROR';
 export interface ImportOutcome { row: number; status: ImportStatus; reason: string | null; name: string | null; phone: string | null; email: string | null; matchedName: string | null }
 export interface ImportPlan { rows: ImportOutcome[]; counts: Record<ImportStatus, number> }
-export interface ComboStep { position?: number; serviceId: Id; serviceName?: string; staffId?: Id | null; staffName?: string | null; parallel?: boolean; durationMinutes?: number; price?: number }
+export interface ComboStep { position?: number; serviceId: Id; serviceName?: string; staffId?: Id | null; staffName?: string | null; parallel?: boolean; durationMinutes?: number; price?: number; /** minutes the client waits after this step (V416) */ gapAfterMinutes?: number; offsetMinutes?: number }
 export interface Combo { serviceId: Id; maxPartySize: number; steps: ComboStep[]; totalDurationMinutes: number; totalPrice: number }
 export interface PackageSlots { date: string; name: string; partySize: number; maxPartySize: number; durationMinutes: number; availableSlots: string[]; price: number }
 export interface PromoPackage { id: Id; nameAz?: string; nameEn?: string; nameRu?: string; days: number; price: number; currency: string | null; forecastKnown: boolean; forecastPerDay: number }
@@ -34,7 +34,7 @@ export const apiM = {
   waMark: (b: Id, appointmentId: string, sent: boolean) => request<void>(`${B(b)}/whatsapp-reminders/${appointmentId}`, { method: 'PUT', body: { sent } }),
   // combos (visit packages)
   combos: (b: Id) => requestList<Combo>(`/services/business/${b}/packages`),
-  saveCombo: (serviceId: Id, businessId: Id, maxPartySize: number, steps: { serviceId: Id; staffId?: Id | null; parallel?: boolean }[]) =>
+  saveCombo: (serviceId: Id, businessId: Id, maxPartySize: number, steps: { serviceId: Id; staffId?: Id | null; parallel?: boolean; gapAfterMinutes?: number }[]) =>
     request<Combo | { serviceId: Id; steps: [] }>(`/services/${serviceId}/package`, { method: 'PUT', body: { businessId, maxPartySize, steps } }),
   comboSlots: (b: Id, serviceId: Id, date: string, partySize: number) => request<PackageSlots>(`/bookings/package/slots?businessId=${encodeURIComponent(String(b))}&serviceId=${encodeURIComponent(String(serviceId))}&date=${date}&partySize=${partySize}`),
   bookCombo: (body: { businessId: Id; serviceId: Id; partySize: number; guestNames?: string[]; clientId?: Id; clientName?: string; clientPhone?: string; appointmentDate: string; startTime: string; notes?: string }, override?: boolean | { reason?: string }) =>

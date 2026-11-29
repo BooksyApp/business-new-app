@@ -17,7 +17,7 @@ import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
-type Draft = { id: string | null; name: string; party: number; categoryId: string; color: string; description: string; online: boolean; priceType: 'FIXED' | 'FROM'; manualPrice: string; steps: { serviceId: string; staffId: string; parallel: boolean }[] };
+type Draft = { id: string | null; name: string; party: number; categoryId: string; color: string; description: string; online: boolean; priceType: 'FIXED' | 'FROM'; manualPrice: string; steps: { serviceId: string; staffId: string; parallel: boolean; gap: string }[] };
 
 /** Combo xidmətlər: several services bundled into one visit (backend "package services": ordered steps, optional fixed specialist, parallel steps, party size). */
 export function Combos({ onBack }: { onBack: () => void }) {
@@ -34,12 +34,14 @@ export function Combos({ onBack }: { onBack: () => void }) {
   const comboIds = new Set((list.data ?? []).map((c) => String(c.serviceId)));
   const open = (c: Combo | null) => {
     const sv = c ? (svc.data ?? []).find((s) => String(s.id) === String(c.serviceId)) : undefined;
-    const steps = c ? (c.steps ?? []).map((s) => ({ serviceId: String(s.serviceId), staffId: s.staffId ? String(s.staffId) : '', parallel: !!s.parallel })) : [];
+    const steps = c ? (c.steps ?? []).map((s) => ({ serviceId: String(s.serviceId), staffId: s.staffId ? String(s.staffId) : '', parallel: !!s.parallel, gap: s.gapAfterMinutes ? String(s.gapAfterMinutes) : '' })) : [];
     const sum = steps.reduce((n, s) => n + ((svc.data ?? []).find((v) => String(v.id) === s.serviceId)?.price ?? 0), 0);
     setD({ id: c ? String(c.serviceId) : null, name: c ? nameOf(c.serviceId) : '', party: c ? c.maxPartySize : 1, categoryId: sv?.categoryId != null ? String(sv.categoryId) : '', color: sv?.color ?? '#6f52ed', description: sv?.description ?? '', online: sv?.isVisible !== false, priceType: sv?.priceType === 'FROM' ? 'FROM' : 'FIXED', manualPrice: sv && sv.price != null && Math.abs(sv.price - sum) > 0.001 ? String(sv.price) : '', steps });
   };
   const total = (steps: Draft['steps']) => steps.reduce((n, s) => { const x = (svc.data ?? []).find((v) => String(v.id) === s.serviceId); return n + (x?.price ?? 0); }, 0);
-  const minutes = (steps: Draft['steps']) => { let gs = 0; let ge = 0; steps.forEach((s, i) => { const m = (svc.data ?? []).find((v) => String(v.id) === s.serviceId)?.durationMinutes ?? 60; if (!(i > 0 && s.parallel)) gs = ge; ge = Math.max(ge, gs + m); }); return ge; };
+  const gapOf = (g: string) => Math.min(720, Math.max(0, Math.round(num(g)) || 0));
+  // Same timeline as the backend (PackagePlanner.load): a sequential step starts after the previous group plus the previous step's wait.
+  const minutes = (steps: Draft['steps']) => { let gs = 0; let ge = 0; steps.forEach((s, i) => { const m = (svc.data ?? []).find((v) => String(v.id) === s.serviceId)?.durationMinutes ?? 60; if (!(i > 0 && s.parallel)) gs = ge + (i > 0 ? gapOf(steps[i - 1].gap) : 0); ge = Math.max(ge, gs + m); }); return ge; };
 
   async function save() {
     if (!d || !d.name.trim() || d.steps.length === 0) { toast(d && !d.name.trim() ? tr('sx.needName') : tr('ux.needTwo'), 'error'); return; }
@@ -50,7 +52,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
       const extra = { categoryId: d.categoryId || null, color: /^#[0-9A-Fa-f]{6}$/.test(d.color) ? d.color : undefined, description: d.description.trim(), isVisible: d.online, priceType: d.priceType };
       if (!id) { const c = await apiX.createService(sid, { name: d.name.trim(), price, durationMinutes: dur, ...extra }); id = String((c as ServiceFull).id); }
       else await apiX.updateServiceFull(sid, id, { name: d.name.trim(), price, durationMinutes: dur, ...extra });
-      await apiM.saveCombo(id, sid, d.party, d.steps.map((s) => ({ serviceId: s.serviceId, staffId: s.staffId || null, parallel: s.parallel })));
+      await apiM.saveCombo(id, sid, d.party, d.steps.map((s, i) => ({ serviceId: s.serviceId, staffId: s.staffId || null, parallel: s.parallel, gapAfterMinutes: i < d.steps.length - 1 && !d.steps[i + 1].parallel ? gapOf(s.gap) : 0 })));
       toast(tr('ux.comboSaved'), 'success'); setD(null); bump(); await list.reload(); await svc.reload();
     } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
@@ -100,7 +102,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
             </View>
             <Field label={`${tr('tv.comboManual')} (${salon?.currency ?? 'AZN'})`} value={d.manualPrice} onChangeText={(v) => setD({ ...d, manualPrice: v })} keyboardType="decimal-pad" placeholder={String(total(d.steps))} />
           </Section>
-          <Section title={tr('ux.steps')}>
+          <Section title={tr('ux.steps')} hint={d.steps.length > 1 ? tr('v8f.gapAfterHint') : undefined}>
             {d.steps.map((s, i) => {
               const sv = (svc.data ?? []).find((v) => String(v.id) === s.serviceId);
               const able = (staff.data ?? []).filter((m) => m.isActive !== false && (!sv?.staffIds?.length || sv.staffIds.map(String).includes(String(m.id))));
@@ -119,12 +121,20 @@ export function Combos({ onBack }: { onBack: () => void }) {
                     <Chip soft label={tr('ux.anyone')} active={!s.staffId} onPress={() => setD({ ...d, steps: d.steps.map((x, j) => (j === i ? { ...x, staffId: '' } : x)) })} />
                     {able.map((m) => <Chip key={m.id} soft label={m.name} avatar={<Avatar name={m.name} size={24} uri={m.avatarUrl} />} active={s.staffId === String(m.id)} onPress={() => setD({ ...d, steps: d.steps.map((x, j) => (j === i ? { ...x, staffId: String(m.id) } : x)) })} />)}
                   </ScrollView>
+                  {i < d.steps.length - 1 && !d.steps[i + 1].parallel ? (
+                    <View style={{ gap: 6 }}>
+                      <Field label={`${tr('v8f.gapAfter')} (${tr('common.min')})`} value={s.gap} onChangeText={(v) => setD({ ...d, steps: d.steps.map((x, j) => (j === i ? { ...x, gap: v.replace(/[^0-9]/g, '') } : x)) })} keyboardType="number-pad" placeholder="0" />
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                        {[0, 5, 10, 15, 20, 30, 45, 60].map((m) => <Chip key={m} soft label={`${m} ${tr('common.min')}`} active={gapOf(s.gap) === m} onPress={() => setD({ ...d, steps: d.steps.map((x, j) => (j === i ? { ...x, gap: m ? String(m) : '' } : x)) })} />)}
+                      </ScrollView>
+                    </View>
+                  ) : null}
                   {i > 0 ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ fontFamily: font.m, fontSize: 14.5, color: t.muted, flex: 1 }}>{tr('ux.parallelStep')}</Text><Toggle on={s.parallel} onChange={(v) => setD({ ...d, steps: d.steps.map((x, j) => (j === i ? { ...x, parallel: v } : x)) })} label={tr('ux.parallelStep')} /></View> : null}
                 </Card>
               );
             })}
             <Text style={{ fontFamily: font.b, fontSize: 14.5, color: t.muted }}>{tr('ux.addStep')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map((s) => <Chip key={String(s.id)} icon="plus" label={`${s.name} · ${money(s.price, salon?.currency)}`} onPress={() => setD({ ...d, steps: [...d.steps, { serviceId: String(s.id), staffId: '', parallel: false }] })} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map((s) => <Chip key={String(s.id)} icon="plus" label={`${s.name} · ${money(s.price, salon?.currency)}`} onPress={() => setD({ ...d, steps: [...d.steps, { serviceId: String(s.id), staffId: '', parallel: false, gap: '' }] })} />)}</View>
           </Section></>} />
           {d.id ? <Btn label={tr('ux.removeCombo')} variant="danger" loading={busy} onPress={() => void revert()} /> : null}
         </ScrollView>
@@ -147,7 +157,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
                 <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 19, letterSpacing: -0.4, color: t.ink }}>{nameOf(c.serviceId) || (c.steps ?? []).map((s) => s.serviceName).join(' + ')}</Text><Text style={{ fontFamily: font.m, fontSize: 14.5, color: t.muted }}>{c.totalDurationMinutes} {tr('common.min')} · {tr('ux.people', { n: c.maxPartySize })}</Text></View>
                 <Text style={{ fontFamily: font.x, fontSize: 20, color: t.ink }}>{money(c.totalPrice, salon?.currency)}</Text>
               </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{(c.steps ?? []).map((s: ComboStep, i) => <Pill key={i} text={`${i + 1}. ${s.serviceName}${s.parallel ? ' ∥' : ''}`} tone="violet" />)}</View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{(c.steps ?? []).map((s: ComboStep, i) => <Pill key={i} text={`${i + 1}. ${s.serviceName}${s.parallel ? ' ∥' : ''}${s.gapAfterMinutes ? ` · +${s.gapAfterMinutes} ${tr('common.min')}` : ''}`} tone="violet" />)}</View>
             </Card>
           )} />
       )}
