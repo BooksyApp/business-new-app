@@ -484,6 +484,8 @@ export const api = {
   /** POST /api/time-off (same body as the hub; owner/manager blocks are approved on creation). */
   createTimeOff: (body: { businessId: Id; staffId: Id; startDate: string; endDate: string; startTime?: string; endTime?: string; isFullDay: boolean; reason?: string }) =>
     request<TimeOff>('/time-off', { method: 'POST', body: { ...body, isRecurring: false, isApproved: true } }),
+  /** POST /api/time-off/{id}/approve?approvedBy=<businessId> (same call as salon-hub timeOffService.approveTimeOff). */
+  approveTimeOff: (id: Id, businessId: Id) => request<TimeOff>(`/time-off/${id}/approve?approvedBy=${businessId}`, { method: 'POST' }),
   deleteTimeOff: (id: Id) => request<void>(`/time-off/${id}`, { method: 'DELETE' }),
 
   /** GET /api/sales/business/{id}?date= */

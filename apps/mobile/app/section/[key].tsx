@@ -11,6 +11,7 @@ import { Payroll } from '@/screens/Payroll';
 import { Profile } from '@/screens/Profile';
 import { Roles } from '@/screens/Roles';
 import { OffersHub } from '@/screens/ServiceOffers';
+import { Help } from '@/screens/Help';
 import { Branches, OnlineShop, RotaView, Support } from '@/screens/More2';
 import { Combos } from '@/screens/Combos';
 import { Promotion } from '@/screens/Promotion';
@@ -57,6 +58,7 @@ export default function Section() {
     case 'custom': return <CustomReports onBack={back} />;
     case 'profile': return <Profile onBack={back} />;
     case 'support': return <Support onBack={back} />;
+    case 'help': return <Help onBack={back} onSupport={() => router.replace('/section/support' as never)} />;
     case 'offers': return <OffersHub onBack={back} />;
     case 'branches': return <Branches onBack={back} />;
     case 'shop': return <OnlineShop onBack={back} />;

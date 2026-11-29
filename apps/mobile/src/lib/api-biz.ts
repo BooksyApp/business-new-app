@@ -14,7 +14,7 @@ export interface Role { id: Id; memberIds?: Id[]; name: string; description?: st
 export interface Perm { key: string; group: string; label: string; description: string }
 export interface CommissionRule { id?: Id; businessId: Id; category: string; staffId?: Id; type: string; value: number; description?: string; isActive?: boolean }
 export interface TargetRow { staffId: Id; staffName: string; revenueTarget: number; bookingsTarget: number; revenueActual: number; bookingsActual: number }
-export interface PayrollRun { id: Id; period_start: string; period_end: string; status: 'DRAFT' | 'APPROVED' | 'PAID'; total_amount: number; lines?: { id: Id; staff_name: string | null; hours: number; base_pay: number; commission: number; tips: number; total: number }[] }
+export interface PayrollRun { id: Id; period_start: string; period_end: string; status: 'DRAFT' | 'APPROVED' | 'PAID'; total_amount: number; lines?: { id: Id; staff_name: string | null; hours: number; base_pay: number; commission: number; tips: number; total: number; adjustment?: number; note?: string | null }[] }
 export interface TipSummary { totals: { total: number; outstanding: number; cash: number; card: number; lines: number }; byStaff: { staff_id?: Id | null; staff_name: string | null; earned: number; outstanding: number }[] }
 export interface DrawerMove { id: Id; direction: 'IN' | 'OUT'; amount: number; reason: string | null }
 export interface Drawer { id: Id; opened_at: string; closed_at?: string | null; status: 'OPEN' | 'CLOSED'; opening_float: number; expected?: number; expected_cash?: number | null; counted_cash: number | null; variance: number | null; notes?: string | null; movements?: DrawerMove[] }
@@ -23,7 +23,8 @@ export interface Profit { months: { month: string; revenue: number | string; exp
 export interface Tax { totals: { count: number | string; net: number | string; tax: number | string; gross: number | string }; byRate: { rate: number | string; net: number | string; tax: number | string }[] }
 export interface ApiKey { id: string; name: string; prefix: string; scopes: string[]; revokedAt: string | null; lastUsedAt: string | null }
 export interface Webhook { id: string; url: string; events: string[]; active: boolean; failedDeliveries: number }
-export interface Addon { id: Id; name: string; price?: number; priceType?: string; duration?: number; isActive: boolean }
+export interface Addon { id: Id; name: string; description?: string | null; price?: number; priceType?: string; duration?: number; isActive: boolean; isVisible?: boolean }
+export interface AddonBody { name?: string; description?: string; price?: number; priceType?: string; duration?: number; isActive?: boolean; isVisible?: boolean }
 export interface PeakRule { weekday: number; startTime: string; endTime: string; percent: number }
 export interface Pkg { id: Id; name: string; service_id: Id | null; sessions_total: number; price: number; active: boolean }
 export interface GiftCard { id: Id; code: string; amount: number; balance: number; status?: string }
@@ -39,6 +40,8 @@ export interface BizProfile { id: Id; name: string; description?: string; phone?
 export interface Ticket { ref: string; category: string; subject: string; status: string; lastMessageAt: string }
 export interface Thread { ticket: Ticket; messages: { id: Id; authorType: string; authorName: string | null; body: string; createdAt: string }[] }
 export interface SlotOffer { kind: 'QUIET' | 'LAST_MINUTE'; weekday?: number | null; startTime?: string | null; endTime?: string | null; hoursAhead?: number | null; percent: number }
+export interface Location { id: Id; name: string; address?: string | null; city?: string | null; country?: string | null; phone?: string | null; email?: string | null }
+export interface TimeEntry { id: Id; staff_id: Id; staff_name: string | null; work_date: string; clock_in: string; clock_out: string | null; break_minutes: number; worked_minutes: number | null; note: string | null }
 export interface BranchRow { id: string; name: string; revenue: number | string | null; bookings: number | null; cancellations: number | null; noShows: number | null; newClients: number | null; averageTicket: number | string | null }
 export interface OnlineSales { giftCardsEnabled: boolean; giftCardMin: number; giftCardMax: number; walletEnabled: boolean; walletMin: number; walletMax: number }
 export interface Rota { weekStart: string; weekEnd: string; staff: { id: Id; name: string; position: string | null; days: { date: string; dayOfWeek: number; state: string; start?: string; end?: string }[] }[] }
@@ -69,6 +72,8 @@ export const apiB = {
   replyTicket: (ref: string, body: string) => request<Thread>(`/support/tickets/${encodeURIComponent(ref)}/replies`, { method: 'POST', body: { body } }),
   slotOffers: (b: Id) => requestList<SlotOffer>(`/bookings/business/${b}/slot-discounts`),
   saveSlotOffers: (b: Id, offers: SlotOffer[]) => requestList<SlotOffer>(`/bookings/business/${b}/slot-discounts`, { method: 'PUT', body: offers }),
+  locations: (b: Id) => requestList<Location>(`${B(b)}/branches`),
+  createLocation: (b: Id, body: { name: string; address?: string; city?: string; country?: string; phone?: string; email?: string }) => request<Location>(`${B(b)}/branches`, { method: 'POST', body: { businessId: b, ...body } }),
   branches: (from?: string, to?: string) => requestList<BranchRow>(`/analytics/owner/branch-comparison${rng(from, to).replace('from=', 'startDate=').replace('to=', 'endDate=')}`),
   /** GET/PUT /api/businesses/{b}/settings: booking rules. requireConfirmation = the salon confirms online bookings by hand. */
   bookingSettings: (b: Id) => request<{ requireConfirmation: boolean; allowOnlineBooking: boolean; slotIntervalMinutes?: number }>(`${B(b)}/settings`),
@@ -107,11 +112,16 @@ export const apiB = {
 
   roles: (b: Id) => requestList<Role>(`${B(b)}/roles`),
   perms: () => requestList<Perm>('/team-permissions'),
-  saveRole: (b: Id, id: Id | null, body: { name: string; description?: string; permissions: string[] }) => id == null ? request<Role>(`${B(b)}/roles`, { method: 'POST', body }) : request<Role>(`${B(b)}/roles/${id}`, { method: 'PUT', body }),
+  saveRole: (b: Id, id: Id | null, body: { name: string; description?: string; permissions: string[]; isDefault?: boolean }) => id == null ? request<Role>(`${B(b)}/roles`, { method: 'POST', body }) : request<Role>(`${B(b)}/roles/${id}`, { method: 'PUT', body }),
   deleteRole: (b: Id, id: Id) => request<void>(`${B(b)}/roles/${id}`, { method: 'DELETE' }),
 
   commissionRules: (b: Id) => requestList<CommissionRule>(`/commission-rules/business/${b}`),
   createCommissionRule: (body: CommissionRule) => request<CommissionRule>('/commission-rules', { method: 'POST', body }),
+  updateCommissionRule: (id: Id, body: Partial<CommissionRule>) => request<CommissionRule>(`/commission-rules/${id}`, { method: 'PUT', body }),
+  deactivateCommissionRule: (id: Id) => request<void>(`/commission-rules/${id}/deactivate`, { method: 'PUT', body: {} }),
+  pendingCommission: (b: Id, staffId: Id) => request<{ totalPending: number }>(`/commissions/business/${b}/staff/${staffId}/total-pending`),
+  pendingCommissions: (b: Id, staffId: Id) => requestList<{ id: Id }>(`/commissions/business/${b}/staff/${staffId}/pending`),
+  createPayout: (body: { businessId: Id; staffId: Id; amount: number; method: string; paymentDate: string; commissionIds?: Id[]; referenceNumber?: string; notes?: string }) => request<unknown>('/payments', { method: 'POST', body }),
   deleteCommissionRule: (id: Id) => request<void>(`/commission-rules/${id}`, { method: 'DELETE' }),
   targets: (b: Id, month: string) => requestList<TargetRow>(`${B(b)}/staff-targets?month=${encodeURIComponent(month)}`),
   setTarget: (b: Id, staffId: Id, month: string, body: { revenueTarget: number; bookingsTarget: number }) => request<void>(`${B(b)}/staff-targets/${staffId}?month=${encodeURIComponent(month)}`, { method: 'PUT', body }),
@@ -124,7 +134,9 @@ export const apiB = {
   clockedIn: (b: Id) => requestList<{ id: Id; staff_id: Id; staff_name: string; clock_in: string }>(`${B(b)}/timesheets/open`),
   clockIn: (b: Id, staffId: Id) => request<unknown>(`${B(b)}/timesheets/clock-in`, { method: 'POST', body: { staffId } }),
   clockOut: (b: Id, staffId: Id) => request<unknown>(`${B(b)}/timesheets/clock-out`, { method: 'POST', body: { staffId, breakMinutes: 0 } }),
-  timesheets: (b: Id, from: string, to: string) => request<{ byStaff: { staff_id: Id; staff_name: string | null; shifts: number; hours: number; pay: number }[] }>(`${B(b)}/timesheets?from=${from}&to=${to}`),
+  correctEntry: (b: Id, id: Id, body: { clockIn?: string; clockOut?: string; breakMinutes?: number; note?: string }) => request<TimeEntry>(`${B(b)}/timesheets/${id}`, { method: 'PUT', body }),
+  adjustPayrollLine: (b: Id, runId: Id, lineId: Id, amount: number, note?: string) => request<PayrollRun>(`${B(b)}/payroll/${runId}/lines/${lineId}`, { method: 'PUT', body: { amount, note } }),
+  timesheets: (b: Id, from: string, to: string) => request<{ byStaff: { staff_id: Id; staff_name: string | null; shifts: number; hours: number; pay: number }[]; entries?: TimeEntry[] }>(`${B(b)}/timesheets?from=${from}&to=${to}`),
   quickSale: (b: Id) => requestList<{ id: Id; serviceId: Id; serviceName: string; price?: number }>(`/quick-sale/business/${b}`),
   setQuickSale: (b: Id, serviceIds: Id[]) => request<unknown>(`/quick-sale/business/${b}`, { method: 'PUT', body: serviceIds }),
   automation: (b: Id) => request<Automation>(`${B(b)}/marketing-automation`),
@@ -153,7 +165,8 @@ export const apiB = {
   testWebhook: (b: Id, id: string) => request<void>(`${B(b)}/webhooks/${id}/test`, { method: 'POST', body: {} }),
 
   addons: (b: Id) => requestList<Addon>(`/addons/business/${b}`),
-  createAddon: (b: Id, body: { name: string; price?: number; priceType?: string; duration?: number }) => request<Addon>(`/addons/business/${b}`, { method: 'POST', body }),
+  createAddon: (b: Id, body: AddonBody) => request<Addon>(`/addons/business/${b}`, { method: 'POST', body }),
+  updateAddon: (b: Id, id: Id, body: AddonBody) => request<Addon>(`/addons/${id}/business/${b}`, { method: 'PUT', body }),
   deleteAddon: (b: Id, id: Id) => request<void>(`/addons/${id}/business/${b}`, { method: 'DELETE' }),
   peak: (b: Id, s: Id) => requestList<PeakRule>(`/bookings/business/${b}/services/${s}/peak-pricing`),
   savePeak: (b: Id, s: Id, rules: PeakRule[]) => requestList<PeakRule>(`/bookings/business/${b}/services/${s}/peak-pricing`, { method: 'PUT', body: rules }),

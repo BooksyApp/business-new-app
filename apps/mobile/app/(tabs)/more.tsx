@@ -104,6 +104,7 @@ export default function More() {
           { key: 'notif', icon: 'bell', title: tr('v2.notifications'), sub: badges.inbox ? String(badges.inbox) : undefined, on: () => router.push('/notifications') },
           { key: 'lang', icon: 'globe', title: tr('more.language'), sub: lang, on: () => setLangOpen(true) },
           ...(salons.length > 1 ? [{ key: 'switch', icon: 'store', title: tr('more.switchSalon'), sub: salon?.name, on: () => router.push('/salons') }] : []),
+          { key: 'help', icon: 'help', title: tr('tv.helpTitle'), on: () => go('help') },
           { key: 'support', icon: 'help', title: L('x2.support'), on: () => go('support') },
           ...(demo ? [{ key: 'demo', icon: 'eyeoff', title: tr('v2.demoExit'), sub: tr('v2.demoExitSub'), on: exitDemo }] : []),
           { key: 'out', icon: 'out', title: tr('more.signOut'), danger: true, on: () => setOut(true) },

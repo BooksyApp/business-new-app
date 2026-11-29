@@ -7,7 +7,7 @@ import { Choice, MultiChoice, SectionTitle, ToggleRow } from '@/components/form'
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { Avatar, Btn, Card, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
+import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
 import { BackBar, Card as KCard, EmptyState, IconBtn, LoadRing, Pill as KPill, Skeleton as KSkel, T, Title, Avatar as KAvatar } from '@/components/kit';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
@@ -94,6 +94,8 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
       toast((e as Error).message, 'error');
     } finally { setBusy(false); }
   }
+  /** Copy Monday's hours (or its closed state) onto the given days, like salon-hub's staff schedule shortcuts. */
+  const copyMonday = (days: readonly string[]) => { schedTouched.current = true; setSched((m) => Object.fromEntries(DAYS.map((d) => [d, days.includes(d) && d !== 'MONDAY' ? { ...m.MONDAY } : m[d]]))); };
   const setDay = (d: string, p: Partial<{ on: boolean; from: string; to: string }>) => { schedTouched.current = true; setSched((m) => ({ ...m, [d]: { ...m[d], ...p } })); };
   return (
     <Screen>
@@ -115,6 +117,11 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
         <SectionTitle>{tr('tm.services')}</SectionTitle>
         <MultiChoice value={ids} onChange={setIds} options={(svc.data ?? []).filter((s) => s.isActive).map((s) => ({ value: String(s.id), label: s.name }))} />
         <SectionTitle>{tr('tm.schedule')}</SectionTitle>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 10 }}>
+          <Chip soft icon="repeat" label={tr('tv.copyAll')} onPress={() => copyMonday(DAYS)} />
+          <Chip soft icon="repeat" label={tr('tv.copyWeekdays')} onPress={() => copyMonday(DAYS.slice(0, 5))} />
+          <Chip soft icon="repeat" label={tr('tv.copyWeekend')} onPress={() => copyMonday(DAYS.slice(5))} />
+        </ScrollView>
         {DAYS.map((d) => (
           <Card key={d} style={{ gap: 8, padding: 14, marginBottom: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -136,7 +143,10 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
               <Card key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, padding: 12 }}>
                 <Icon name="clock-alert" size={20} color={t.vtext} />
                 <Text style={{ flex: 1, fontFamily: font.s, fontSize: 14.5, color: t.ink }}>{dateLabel(fromIso(o.startDate))}{o.endDate !== o.startDate ? ` - ${dateLabel(fromIso(o.endDate))}` : ''}{!o.isFullDay && o.startTime ? ` · ${o.startTime.slice(0, 5)}-${(o.endTime ?? '').slice(0, 5)}` : ''}{o.reason ? ` · ${o.reason}` : ''}{o.recurrenceEndDate ? ` · ${tr('ux.repUntilDate', { d: dateLabel(fromIso(o.recurrenceEndDate)) })}` : ''}</Text>
-                <Pressable onPress={() => void api.deleteTimeOff(o.id).then(() => off.reload()).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable>
+                {o.isApproved === false ? (
+                  <Pressable onPress={() => void api.approveTimeOff(o.id, sid).then(() => { toast(tr('tv.toApproved'), 'success'); return off.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('tv.toApprove')}><Icon name="check" size={22} color={t.ok} /></Pressable>
+                ) : null}
+                <Pressable onPress={() => void api.deleteTimeOff(o.id).then(() => off.reload()).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={o.isApproved === false ? tr('tv.toReject') : tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable>
               </Card>
             ))}
             <Btn label={tr('tm.addTimeOff')} variant="secondary" icon="plus" onPress={() => setBlock(true)} style={{ marginBottom: 8 }} />

@@ -3,14 +3,14 @@ import { toast } from '@/lib/toast';
 import { Alert, FlatList, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { BottomSheet } from '@/components/BottomSheet';
-import { Choice, num } from '@/components/form';
+import { Choice, ToggleRow, num } from '@/components/form';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Btn, Card, Circ, ErrorState, Field, Header, Screen, ServiceThumb, Skeleton, StateView, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
-import { apiB } from '@/lib/api-biz';
+import { apiB, type Addon } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
@@ -77,24 +77,31 @@ export function Addons({ onBack }: { onBack: () => void }) {
   const list = useLoad(() => apiB.addons(sid), [sid]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [dur, setDur] = useState('');
+  const [desc, setDesc] = useState(''); const [ptype, setPtype] = useState<'FIXED' | 'FROM' | 'RANGE'>('FIXED'); const [active, setActive] = useState(true);
+  const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  function openNew() { setEditId(null); setName(''); setPrice(''); setDur(''); setDesc(''); setPtype('FIXED'); setActive(true); setOpen(true); }
+  function openEdit(a: Addon) { setEditId(String(a.id)); setName(a.name); setPrice(a.price != null ? String(a.price) : ''); setDur(a.duration ? String(a.duration) : ''); setDesc(a.description ?? ''); setPtype((a.priceType as 'FIXED') || 'FIXED'); setActive(a.isActive !== false); setOpen(true); }
+  async function toggle(a: Addon, v: boolean) { try { await apiB.updateAddon(sid, a.id, { isActive: v }); void list.reload(); } catch (e) { toast((e as Error).message, 'error'); } }
   async function save() {
     const p = num(price);
     if (!name.trim() || !(p >= 0)) { toast(tr('sx.needName'), 'error'); return; }
     setBusy(true);
-    try { await apiB.createAddon(sid, { name: name.trim(), price: p, priceType: 'FIXED', duration: Math.max(0, Math.round(num(dur)) || 0) }); setOpen(false); setName(''); setPrice(''); setDur(''); void list.reload(); }
+    const body = { name: name.trim(), description: desc.trim(), price: p, priceType: ptype, duration: Math.max(0, Math.round(num(dur)) || 0), isActive: active };
+    try { if (editId) await apiB.updateAddon(sid, editId, body); else await apiB.createAddon(sid, body); setOpen(false); void list.reload(); }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   return (
     <Screen>
-      <Header title={tr('ad.addons')} subtitle={salon?.name} onBack={onBack} right={plus(t, () => setOpen(true), tr('ad.addAddon'))} />
+      <Header title={tr('ad.addons')} subtitle={salon?.name} onBack={onBack} right={plus(t, openNew, tr('ad.addAddon'))} />
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={3} /> : (
         <FlatList data={list.data ?? []} keyExtractor={(p) => String(p.id)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 10 }}
-          ListEmptyComponent={<StateView icon="plus" title={tr('lk.empty')} actionLabel={tr('ad.addAddon')} onAction={() => setOpen(true)} />}
+          ListEmptyComponent={<StateView icon="plus" title={tr('lk.empty')} actionLabel={tr('ad.addAddon')} onAction={openNew} />}
           renderItem={({ item: a }) => (
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 84 }}>
+            <Card onPress={() => openEdit(a)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 84, opacity: a.isActive === false ? 0.55 : 1 }}>
               <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={22} color={t.vtext} /></View>
               <View style={{ flex: 1 }}><Text style={{ fontFamily: font.x, fontSize: 17, letterSpacing: -0.2, color: t.ink }}>{a.name}</Text><Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{money(a.price, salon?.currency)}{a.duration ? ` · ${a.duration} ${tr('common.min')}` : ''}</Text></View>
+              <Toggle on={a.isActive !== false} onChange={(v) => void toggle(a, v)} label={tr('tv.addonActive')} />
               <Pressable onPress={() => Alert.alert(tr('lk.confirmDelete'), a.name, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('lk.delete'), style: 'destructive', onPress: () => { void apiB.deleteAddon(sid, a.id).then(() => list.reload()).catch((e: Error) => toast(e.message, 'error')); } }])} accessibilityRole="button" accessibilityLabel={tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable>
             </Card>
           )} />
@@ -102,8 +109,11 @@ export function Addons({ onBack }: { onBack: () => void }) {
       <BottomSheet open={open} onClose={() => setOpen(false)}>
         <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('ad.addAddon')}</Text>
         <Field label={tr('sx.name')} value={name} onChangeText={setName} />
+        <Field label={tr('tv.addonDesc')} value={desc} onChangeText={setDesc} multiline />
+        <Choice value={ptype} onChange={setPtype} options={[{ value: 'FIXED', label: tr('tv.ptFixed') }, { value: 'FROM', label: tr('tv.ptFrom') }, { value: 'RANGE', label: tr('tv.ptRange') }]} />
         <Field label={tr('sl.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
         <Field label={tr('n4.addonDur')} value={dur} onChangeText={setDur} keyboardType="number-pad" />
+        <ToggleRow label={tr('tv.addonActive')} value={active} onChange={setActive} />
         <Btn label={tr('common.save')} loading={busy} onPress={() => void save()} />
         <View style={{ height: 16 }} />
       </BottomSheet>
