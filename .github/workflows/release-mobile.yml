@@ -13,6 +13,7 @@ on:
       android: { description: "Release Android (APK)", type: boolean, default: true }
       ios: { description: "Release iOS (macOS runner, 10x minutes)", type: boolean, default: false }
       distribute: { description: "Android: upload to Firebase App Distribution (group testers)", type: boolean, default: true }
+      store_screenshots: { description: "App Store: upload store/ios screenshots to the EDITABLE version (az/primary, 6.9\" + 6.5\"); never submits", type: boolean, default: false }
   push:
     tags: ["business-android-v*", "business-ios-v*"]
 concurrency: { group: release-mobile, cancel-in-progress: false }
@@ -276,3 +277,26 @@ jobs:
           if gh release view "$T" >/dev/null 2>&1; then { [ -z "$IOS_FILES" ] || gh release upload "$T" $IOS_FILES --clobber; }; gh release edit "$T" --notes-file notes.md
           else gh release create "$T" $IOS_FILES --target "$GITHUB_SHA" --title "booqi Business iOS $V" --notes-file notes.md --prerelease; fi
           { echo "### iOS → $T"; echo "- Release: $(gh release view "$T" --json url -q .url)"; echo "- $IOS_NOTE"; } >> "$GITHUB_STEP_SUMMARY"
+
+  store-screenshots:
+    name: App Store screenshots (booqi Business)
+    # Optional (input store_screenshots). Uploads store/ios/ios-6.9 + ios-6.5 to the EDITABLE App Store version only (az, else primary
+    # locale), replacing just those two screenshot sets, in file-name order. No editable version => changes nothing, ends green with a notice.
+    # Never submits for review, never touches version, metadata or build. Independent of the build jobs (Linux, ~1 min).
+    if: github.event_name == 'workflow_dispatch' && inputs.store_screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Validate screenshots (dry run, no network)
+        env: { BUNDLE_ID: az.booqi.business }
+        run: node apps/mobile/scripts/asc-screenshots.js --dry-run
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: az.booqi.business
+        run: node apps/mobile/scripts/asc-screenshots.js
