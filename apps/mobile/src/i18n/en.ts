@@ -13,6 +13,7 @@ import { v7ShareEn } from './v7share';
 import { forms2En } from './forms2';
 import { deskEn } from './desk';
 import { obEn } from './ob';
+import { pendingEn } from './pending';
 import { parEn } from './par';
 import { extraEn } from './extra';
 import { moreEn } from './more';
@@ -247,6 +248,7 @@ export const en = {
   ...forms2En,
   ...deskEn,
   ...obEn,
+  ...pendingEn,
   ...parEn,
 };
 

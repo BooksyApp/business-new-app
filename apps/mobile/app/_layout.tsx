@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +16,7 @@ import { CrashScreen, installGlobalHandler, RootErrorBoundary } from '@/lib/cras
 import { subscribeLocale, t as tr } from '@/i18n';
 import { AppProvider, useApp } from '@/lib/app';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
+import { PendingApproval, pendingPreviewFromUrl } from '@/screens/PendingApproval';
 import { DesktopAuthFrame, DesktopDrawer, DesktopShell } from '@/components/desktop/DesktopShell';
 import { useIsDesktop } from '@/lib/responsive';
 
@@ -63,6 +65,9 @@ function Shell() {
     } catch { return; }
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (status !== 'boot') SplashScreen.hideAsync().catch(() => {}); }, [status]);
+  // Dev-only visual QA of the approval screen (?preview=pending|rejected), see PendingApproval.tsx.
+  const pendingPreview = Platform.OS === 'web' ? pendingPreviewFromUrl() : null;
+  if (pendingPreview) return <PendingApproval {...pendingPreview} />;
   if (status === 'boot') return <Screen><Skeleton rows={6} /></Screen>;
   if (status === 'offline') return <Screen><StateView icon="wifioff" title={tr('state.offlineTitle')} body={tr('state.offlineBody')} actionLabel={tr('state.retry')} onAction={retryBoot} /></Screen>;
   const signedIn = status === 'in';
