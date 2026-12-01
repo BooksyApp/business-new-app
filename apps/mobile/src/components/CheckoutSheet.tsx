@@ -89,9 +89,9 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
       bump(); setDone(true);
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      // The server's own codes get a clear Azerbaijani sentence; anything else shows its message as before.
+      // The server's own codes get a clear sentence in the app language; anything else shows its message as before.
       const code = (e as { data?: { code?: string } })?.data?.code;
-      const coded = code === 'VISIT_NOT_TODAY' ? 'Ziyarət yalnız öz günündə ödənilə bilər.' : null;
+      const coded = code === 'VISIT_NOT_TODAY' ? tr('fx.visitNotToday') : null;
       setErr(coded || (e as Error).message || tr('common.error'));
     } finally { setBusy(false); }
   }

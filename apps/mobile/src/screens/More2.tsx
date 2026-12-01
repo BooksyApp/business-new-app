@@ -10,6 +10,7 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StatCard, StateView, StickyCta } from '@/components/ui';
 import { t as tr } from '@/i18n';
+import { statusLabel } from '@/i18n/fx';
 import { api, toDay } from '@/lib/api';
 import { apiB, type OnlineSales, type SlotOffer, type Thread } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
@@ -51,7 +52,7 @@ export function Support({ onBack }: { onBack: () => void }) {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 8 }}>
           {(th.data?.messages ?? []).map((m) => { const mine = m.authorType === 'USER'; return (
             <View key={String(m.id)} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', backgroundColor: mine ? t.violet : t.surface, borderRadius: 24, borderBottomRightRadius: mine ? 8 : 24, borderBottomLeftRadius: mine ? 24 : 8, paddingHorizontal: 16, paddingVertical: 12, gap: 2, boxShadow: mine ? '0 10px 20px -10px rgba(91,63,214,.6)' : '0 1px 2px rgba(29,23,48,.05)' } as any}>
-              <Text style={{ fontFamily: font.s, fontSize: 13, color: mine ? 'rgba(255,255,255,.8)' : t.muted }}>{mine ? tr('ux.me' as never) === 'ux.me' ? 'Siz' : tr('ux.me' as never) : m.authorName ?? 'booqi'}</Text>
+              <Text style={{ fontFamily: font.s, fontSize: 13, color: mine ? 'rgba(255,255,255,.8)' : t.muted }}>{mine ? tr('fx.me') : m.authorName ?? 'booqi'}</Text>
               <Text style={{ fontFamily: font.m, fontSize: 16, lineHeight: 22, color: mine ? '#fff' : t.ink }}>{m.body}</Text>
             </View>
           ); })}
@@ -74,7 +75,7 @@ export function Support({ onBack }: { onBack: () => void }) {
             <Card onPress={() => setView(x.ref)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 84 }}>
               <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: x.status === 'RESOLVED' || x.status === 'CLOSED' ? t.oksoft : t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={x.status === 'RESOLVED' || x.status === 'CLOSED' ? 'check' : 'chat'} size={22} color={x.status === 'RESOLVED' || x.status === 'CLOSED' ? t.ok : t.vtext} /></View>
               <View style={{ flex: 1, gap: 2 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 17, letterSpacing: -0.2, color: t.ink }}>{x.subject}</Text><Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{x.ref} · {x.category}</Text></View>
-              <Pill text={x.status} tone={x.status === 'RESOLVED' || x.status === 'CLOSED' ? 'ok' : 'violet'} />
+              <Pill text={statusLabel(tr as never, x.status)} tone={x.status === 'RESOLVED' || x.status === 'CLOSED' ? 'ok' : 'violet'} />
             </Card>
           )} />
       )}

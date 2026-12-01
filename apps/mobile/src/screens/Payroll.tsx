@@ -183,7 +183,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
                 );
               })}
               {(sheet.data?.byStaff ?? []).length ? <SecHead title={tr('pr.hours14')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
-              {(sheet.data?.byStaff ?? []).map((r, i) => <Row key={String(r.staff_id)} first={i === 0} label={r.staff_name ?? '-'} value={`${Number(r.hours).toFixed(1)} h · ${money(Number(r.pay), cur)}`} />)}
+              {(sheet.data?.byStaff ?? []).map((r, i) => <Row key={String(r.staff_id)} first={i === 0} label={r.staff_name ?? '-'} value={`${tr('x2.rotaHours', { n: Number(r.hours).toFixed(1) })} · ${money(Number(r.pay), cur)}`} />)}
             </>
           ) : null}
         </ScrollView>
@@ -204,7 +204,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
               <>
                 <Row label={tr('pr.commission')} value={money(selL.commission, cur)} />
                 <Row label={tr('pr.salary')} value={money(selL.base_pay, cur)} />
-                <Row label={tr('pr.hours')} value={`${Number(selL.hours).toFixed(1)} h`} />
+                <Row label={tr('pr.hours')} value={tr('x2.rotaHours', { n: Number(selL.hours).toFixed(1) })} />
                 <Row label={tr('pr.tips')} value={money(selL.tips, cur)} />
                 <Row bold label={tr('sl.total')} value={money(selL.total, cur)} />
               </>

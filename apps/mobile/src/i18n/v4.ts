@@ -54,7 +54,7 @@ export const v4Ru: typeof v4En = {
     newPending: 'Новая запись ждёт подтверждения', pendingTitle: 'Ждут подтверждения', reject: 'Отклонить', confirmedToast: 'подтверждено',
     finishPay: 'Завершить и принять оплату', finish: 'Завершить', finishFree: 'Завершить без оплаты', paid: 'Оплачено',
     checkoutTitle: 'Завершить и принять оплату', extras: 'Дополнительно', extraName: 'Позиция', extraPrice: 'Цена', payMethod: 'Способ оплаты',
-    payCash: 'Наличные', payCard: 'Карта', payGift: 'Подарочная карта', giftCode: 'Код подарочной карты', total: 'Итого', confirmPay: 'Подтвердить',
+    payCash: 'Наличные', payCard: 'Карта', payGift: 'Подарочный сертификат', giftCode: 'Код сертификата', total: 'Итого', confirmPay: 'Подтвердить',
     paidDone: 'Оплата принята', ready: 'Готово',
     walkIn: 'Клиент с улицы', walkInSub: 'Клиент не выбран', pickClientTitle: 'Клиент', clientSearch: 'Поиск по имени или телефону', newClient: 'Новый клиент', clientName: 'Имя', clientPhone: 'Телефон',
     saveClient: 'Добавить и выбрать', noClientFound: 'Клиент не найден', clearClient: 'Убрать клиента', tipCustom: 'Другая сумма', tomorrow: 'Завтра',

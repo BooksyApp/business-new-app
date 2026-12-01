@@ -7,7 +7,8 @@
     "start": "expo start --port 8083",
     "android": "expo start --android --port 8083",
     "ios": "expo start --ios --port 8083",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "i18n:audit": "node scripts/i18n-audit.js"
   },
   "dependencies": {
     "@booqi/business-shared": "*",

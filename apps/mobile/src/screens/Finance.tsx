@@ -6,6 +6,7 @@ import { Line, TabBar, num } from '@/components/form';
 import { Text } from '@/components/Text';
 import { Btn, Card, ErrorState, Field, Header, Hero, Pill, Screen, Skeleton, Spark, StateView } from '@/components/ui';
 import { t as tr } from '@/i18n';
+import { statusLabel } from '@/i18n/fx';
 import { toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
@@ -74,7 +75,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
             <>
               {(inv.data ?? []).map((x) => (
                 <Card key={String(x.id)} style={{ gap: 4 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{x.number}</Text><Pill text={x.status} tone={x.status === 'VOID' ? 'muted' : 'ok'} /></View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{x.number}</Text><Pill text={statusLabel(tr as never, x.status)} tone={x.status === 'VOID' ? 'muted' : 'ok'} /></View>
                   <Line label={`${dateLabel(fromIso(x.issued_on))} · ${x.buyer_name ?? '-'}`} value={m(x.gross_amount)} />
                   {x.status === 'ISSUED' ? <Btn label={tr('fn.void')} variant="danger" onPress={() => Alert.alert(tr('fn.voidConfirm'), x.number, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.void'), style: 'destructive', onPress: () => void run(() => apiB.voidInvoice(sid, x.id, 'mobile'), () => void inv.reload()) }])} /> : null}
                 </Card>

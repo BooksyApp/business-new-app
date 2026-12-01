@@ -249,8 +249,8 @@ export function PortfolioSheet({ staffId, name, open, onClose }: { staffId: stri
           <View key={String(p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
             {photoUrl(p.url) ? <Image source={{ uri: photoUrl(p.url)! }} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: t.fill }} /> : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: t.fill }} />}
             <Text numberOfLines={2} style={{ flex: 1, fontFamily: font.m, fontSize: 13.5, color: t.ink }}>{p.caption || tr('hx.portNoCaption')}</Text>
-            <Pressable onPress={() => void move(i, -1)} accessibilityRole="button" accessibilityLabel="up" style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevu" size={18} color={i ? t.ink : t.faint} /></Pressable>
-            <Pressable onPress={() => void move(i, 1)} accessibilityRole="button" accessibilityLabel="down" style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevd" size={18} color={i < list.length - 1 ? t.ink : t.faint} /></Pressable>
+            <Pressable onPress={() => void move(i, -1)} accessibilityRole="button" accessibilityLabel={tr('fx.moveUp')} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevu" size={18} color={i ? t.ink : t.faint} /></Pressable>
+            <Pressable onPress={() => void move(i, 1)} accessibilityRole="button" accessibilityLabel={tr('fx.moveDown')} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevd" size={18} color={i < list.length - 1 ? t.ink : t.faint} /></Pressable>
             <Pressable onPress={() => void apiH.removePortfolio(sid, staffId, p.id).then(() => q.reload()).catch(err)} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" size={18} color={t.gink} /></Pressable>
           </View>
         ))}

@@ -122,7 +122,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
       case 'contact': return (<>
         <Field label={tr('create.phone')} value={f.phone ?? ''} onChangeText={set('phone')} keyboardType="phone-pad" />
         <Field label={tr('cl.email')} value={f.email ?? ''} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" />
-        <Field label="Website" value={f.website ?? ''} onChangeText={set('website')} keyboardType="url" autoCapitalize="none" />
+        <Field label={tr('fx.website')} value={f.website ?? ''} onChangeText={set('website')} keyboardType="url" autoCapitalize="none" />
       </>);
       case 'address': return (<>
         <LocationField value={pin} error={pinMiss && !pin} query={[f.address, f.city].filter(Boolean).join(', ')} onChange={(r) => { setPin({ latitude: r.latitude, longitude: r.longitude }); setPinMiss(false); setErr(''); setF((o) => ({ ...o, ...(r.address ? { address: r.address } : {}), ...(r.city ? { city: r.city } : {}), ...(r.address ? { building: r.building ?? '' } : {}), ...(r.zip ? { zip: r.zip } : {}), ...(r.country ? { country: r.country } : {}) })); setPinSave(true); }} />

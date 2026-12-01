@@ -90,7 +90,7 @@ export function ImportSheet({ open, onClose, onDone }: { open: boolean; onClose:
           <>
             <Btn label={tr('ux.importPick')} icon="paper" onPress={() => void pickFile()} />
             <Text style={{ fontFamily: font.m, fontSize: 14.5, color: t.muted, textAlign: 'center' }}>{tr('ux.importPaste')}</Text>
-            <TextInput value={text} onChangeText={setText} multiline placeholder={'Ad;Telefon;E-poçt\nLeyla;+994501112233;leyla@mail.az'} placeholderTextColor={t.ink3} accessibilityLabel={tr('ux.import')} style={{ minHeight: 110, maxHeight: 180, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, padding: 14, fontFamily: font.m, fontSize: 15, color: t.ink, textAlignVertical: 'top', outlineStyle: 'none' } as any} />
+            <TextInput value={text} onChangeText={setText} multiline placeholder={tr('fx.importExample')} placeholderTextColor={t.ink3} accessibilityLabel={tr('ux.import')} style={{ minHeight: 110, maxHeight: 180, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, padding: 14, fontFamily: font.m, fontSize: 15, color: t.ink, textAlignVertical: 'top', outlineStyle: 'none' } as any} />
             <Btn label={tr('ux.rows', { n: body.length })} disabled={body.length === 0} onPress={toMap} />
           </>
         ) : null}

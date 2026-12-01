@@ -39,7 +39,7 @@ export function Integrations({ onBack }: { onBack: () => void }) {
       {q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : q.loading && !q.data ? <Skeleton rows={4} /> : tab === 'track' ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130 }}>
           <HeroCard dark icon="spark" title={tr('ig.title')} sub="Meta Pixel · Google Analytics" />
-          <Section title="Analytics">
+          <Section title={tr('fx.analytics')}>
             <Field label="Meta Pixel ID" value={pix} onChangeText={setPix} autoCapitalize="none" autoCorrect={false} />
             <Field label="Google Analytics ID (G-XXXX)" value={ga} onChangeText={setGa} autoCapitalize="none" autoCorrect={false} />
             <Btn label={tr('common.save')} loading={busy} onPress={() => void run(() => apiB.saveTracking(sid, pix.trim(), ga.trim()), () => toast(tr('ns.saved'), 'success'))} />
