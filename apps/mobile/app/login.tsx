@@ -42,7 +42,9 @@ export default function Login() {
     // Same role gate as the hub: only owners and their team.
     if (!['BUSINESS_OWNER', 'STAFF'].includes(u.role.toUpperCase())) throw new Error(tr('login.wrongApp'));
     await saveSession(u); // the token must be live before the first authenticated call
-    const salons = await api.salonsForUser(u);
+    // A salon still under review cannot load its data yet: the approval screen takes over (signedIn reads approvalStatus).
+    const waiting = u.approvalStatus === 'PENDING' || u.approvalStatus === 'REJECTED';
+    const salons = waiting ? [] : await api.salonsForUser(u);
     await signedIn(u, salons);
   }
 

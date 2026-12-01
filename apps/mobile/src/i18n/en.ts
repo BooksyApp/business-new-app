@@ -14,6 +14,7 @@ import { forms2En } from './forms2';
 import { deskEn } from './desk';
 import { csEn } from './cs';
 import { obEn } from './ob';
+import { pendingEn } from './pending';
 import { parEn } from './par';
 import { extraEn } from './extra';
 import { moreEn } from './more';
@@ -249,6 +250,7 @@ export const en = {
   ...deskEn,
   ...csEn,
   ...obEn,
+  ...pendingEn,
   ...parEn,
 };
 

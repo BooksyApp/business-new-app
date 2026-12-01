@@ -21,7 +21,12 @@ export interface AuthResponse {
   email: string;
   role: string;
   businessId: Id | null;
+  /** Salon approval (APPROVED | PENDING | REJECTED); null/absent = no salon or an older server. */
+  approvalStatus?: string | null;
 }
+
+/** GET /api/auth/salon-approval (always allowed, even while the salon is waiting). */
+export interface SalonApproval { status: 'PENDING' | 'APPROVED' | 'REJECTED' | null; rejectedReason: string | null; businessName: string | null; submittedAt: string | null; decidedAt: string | null }
 
 export interface Business {
   id: Id;
@@ -245,9 +250,15 @@ const K = { access: 'biz.access', refresh: 'biz.refresh', user: 'biz.user', salo
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let onSignedOut: (() => void) | null = null;
+let onApprovalBlocked: ((status: 'PENDING' | 'REJECTED', reason: string | null) => void) | null = null;
 
 export function setSignedOutHandler(fn: (() => void) | null) {
   onSignedOut = fn;
+}
+
+/** A 403 BUSINESS_PENDING_APPROVAL / BUSINESS_REJECTED anywhere routes the app to the approval screen (no sign-out). */
+export function setApprovalBlockedHandler(fn: typeof onApprovalBlocked) {
+  onApprovalBlocked = fn;
 }
 
 export async function loadSession(): Promise<{ user: AuthResponse | null; salonId: Id | null }> {
@@ -333,7 +344,17 @@ export async function request<T>(path: string, opts?: Parameters<typeof core.req
     setOnline(true);
     return r;
   } catch (e) {
-    if (e instanceof ApiError) setOnline(e.status !== 0);
+    if (e instanceof ApiError) {
+      setOnline(e.status !== 0);
+      // 403 BUSINESS_PENDING_APPROVAL / BUSINESS_REJECTED = salon approval gate (full-screen, no toast).
+      if (e.status === 403 && e.data && typeof e.data === 'object') {
+        const d = e.data as { code?: unknown; rejectedReason?: unknown };
+        if (d.code === 'BUSINESS_PENDING_APPROVAL' || d.code === 'BUSINESS_REJECTED') {
+          onApprovalBlocked?.(d.code === 'BUSINESS_REJECTED' ? 'REJECTED' : 'PENDING', typeof d.rejectedReason === 'string' ? d.rejectedReason : null);
+          throw e;
+        }
+      }
+    }
     // 403 ONLINE_PAYMENT_DISABLED / FEATURE_DISABLED = the "Tezliklə" state: localized sentence, and re-read the switches.
     const soon = comingSoonFor(e);
     if (soon) { void refreshPlatform(true); throw new ApiError(soon, 403, (e as ApiError).data); }
@@ -434,6 +455,8 @@ export const api = {
       auth: false,
       body: { emailOrPhone, password, app: businessAudience(Platform.OS) },
     }),
+  /** GET /api/auth/salon-approval: the owner's salon review status (Yenilə + 60 s refresh on the approval screen). */
+  salonApproval: () => request<SalonApproval>('/auth/salon-approval'),
   logout: () => request<void>('/auth/logout', { method: 'POST', body: { refreshToken } }),
 
 /** GET /api/businesses/owner/{userId} (owners) and /api/businesses/{id} (staff). */

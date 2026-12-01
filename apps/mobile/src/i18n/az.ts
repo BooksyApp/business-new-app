@@ -14,6 +14,7 @@ import { forms2Az } from './forms2';
 import { deskAz } from './desk';
 import { csAz } from './cs';
 import { obAz } from './ob';
+import { pendingAz } from './pending';
 import { parAz } from './par';
 import { extraAz } from './extra';
 import { moreAz } from './more';
@@ -264,5 +265,6 @@ export const az: DeepPartial<Strings> = {
   ...deskAz,
   ...csAz,
   ...obAz,
+  ...pendingAz,
   ...parAz,
 };

@@ -7,6 +7,7 @@ import { v5Ru } from './v5';
 import { v6Ru } from './v6';
 import { csRu } from './cs';
 import { obRu } from './ob';
+import { pendingRu } from './pending';
 import { parRu } from './par';
 import { extraRu } from './extra';
 import { moreRu } from './more';
@@ -186,5 +187,6 @@ export const ru: DeepPartial<Strings> = {
   ...v6Ru,
   ...csRu,
   ...obRu,
+  ...pendingRu,
   ...parRu,
 };
