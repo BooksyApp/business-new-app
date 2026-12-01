@@ -7,6 +7,8 @@ import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Btn, Chip, ErrorState, Field, Header, Pill, Screen, ServiceThumb, Skeleton, StateView, photoUrl } from '@/components/ui';
+import { ToggleRow } from '@/components/form';
+import { lookStatus } from '@/lib/lookStatus';
 import { BackBar, Chip as KChip, ChipRow, EmptyState, IconBtn, Photo as KPhoto, Pill as KPill, Skeleton as KSkel, Title } from '@/components/kit';
 import { useRouter } from 'expo-router';
 import { t as tr } from '@/i18n';
@@ -34,6 +36,14 @@ export function Looks({ onBack }: { onBack: () => void }) {
   const [err, setErr] = useState('');
   const [svcId, setSvcId] = useState<string | number | null>(null);
   const svcs = useLoad(() => api.services(sid).catch(() => []), [sid]);
+  // Auto-publish (GET/PUT /looks/settings): on = new posts go live at once, off = they wait for booqi review.
+  const cfg = useLoad(() => apiX.looksSettings(sid).catch(() => null), [sid]);
+  const [auto, setAuto] = useState<boolean | null>(null);
+  const autoOn = auto ?? cfg.data?.autoPublish ?? false;
+  async function toggleAuto(on: boolean) {
+    setAuto(on);
+    try { await apiX.setLooksSettings(sid, on); } catch { setAuto(!on); toast(tr('lk.settingsFail'), 'error'); }
+  }
   async function choose(src: 'library' | 'camera') {
     try { const p = await pickImage(src); if (p) setPick(p); }
     catch (e) { toast((e as Error).message === 'permission' ? tr('ad.permission') : (e as Error).message, 'error'); }
@@ -56,6 +66,7 @@ export function Looks({ onBack }: { onBack: () => void }) {
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} right={<IconBtn icon="plus" label={tab === 'photos' ? tr('ad.upload') : tr('ad.story')} onPress={() => { router.push('/story/create'); }} />} />
       <Title sub={salon?.name} style={{ paddingBottom: 12 }}>{tr('sections.views')}</Title>
+      {tab === 'photos' && cfg.data ? <View style={{ paddingHorizontal: 20 }}><ToggleRow label={tr('lk.autoPublish')} hint={tr('lk.autoPublishHint')} value={autoOn} onChange={(v) => void toggleAuto(v)} /></View> : null}
       <ChipRow style={{ marginBottom: 12 }}>
         <KChip label={tr('lk.photos')} on={tab === 'photos'} onPress={() => setTab('photos')} />
         <KChip label={tr('lk.stories')} on={tab === 'stories'} onPress={() => setTab('stories')} />
@@ -67,7 +78,7 @@ export function Looks({ onBack }: { onBack: () => void }) {
           renderItem={({ item: x, index }) => (
             <Pressable onPress={() => (tab === 'photos' ? router.push(`/post/${x.id}`) : router.push(`/story/view?mode=own&i=${index}`))} onLongPress={() => del(x.id)} noScale accessibilityRole="imagebutton" accessibilityLabel={x.cap || tr('lk.photos')} style={{ flex: 1 / 3 }}>
               <KPhoto src={x.url} w={480} style={{ width: '100%', aspectRatio: 0.8 }}>
-                {x.tag && tab === 'photos' ? (() => { const k = /approved|live|published/i.test(x.tag) ? 'approved' : /rejected|hidden/i.test(x.tag) ? 'rejected' : 'pending'; return <View style={{ position: 'absolute', left: 6, top: 6 }}><KPill tone={k === 'rejected' ? 'g' : 'wh'} text={tr(`lk.${k}` as 'lk.pending')} /></View>; })() : null}
+                {x.tag && tab === 'photos' ? (() => { const k = lookStatus(x.tag); return <View style={{ position: 'absolute', left: 6, top: 6 }}><KPill tone={k === 'rejected' || k === 'hidden' ? 'g' : k === 'approved' ? 'ok' : 'wh'} text={tr(`lk.${k}`)} /></View>; })() : null}
                 {x.views != null ? <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name={x.ico} size={14} color="#fff" /><Text style={{ fontFamily: font.b, fontSize: 12, color: '#fff' }}>{x.views}</Text></View> : null}
               </KPhoto>
             </Pressable>

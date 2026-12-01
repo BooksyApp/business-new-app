@@ -117,7 +117,7 @@ export function buildDemo(): { routes: Route[]; user: Record<string, unknown>; b
   const notif = { emailConfirmation: true, emailReminder: true, emailCancellation: true, emailReschedule: true, emailWaitlist: false, emailReviewRequest: true, salonAlerts: true, reminderHoursBefore: 24, smsEnabled: false, pushEnabled: true, smsAvailable: true, pushAvailable: true, senderName: 'Mirvari', replyTo: null };
   const prefs = { types: ['BOOKING_NEW', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'REVIEW_NEW', 'STOCK_LOW', 'WAITLIST', 'PAYMENT'], pushOff: ['STOCK_LOW'], inboxOff: [], emailOff: [], quietStart: '22:00', quietEnd: '08:00', staff: [], stockThreshold: 5 };
   const GRID = ['p7755215', 'p7755531', 'p3997381', 'p7755225', 'f04', 'p8558246', 'p7755211', 'p7447142', 'p7755650', 'f01', 'p7755520', 'p3998417', 'p7755235', 'f03', 'p7518700'];
-  const looks = GRID.map((g, i) => ({ id: i + 1, photoUrl: ph(g), title: ['Yumşaq qıvrımlar', '2D kirpik', 'Qırmızı klassika', 'Qısa bob', 'Gün makiyajı', 'Qaş laminasiyası'][i % 6], serviceName: services[i % services.length].name, status: 'PUBLISHED', saveCount: 212 - i * 9 }));
+  const looks = GRID.map((g, i) => ({ id: i + 1, photoUrl: ph(g), title: ['Yumşaq qıvrımlar', '2D kirpik', 'Qırmızı klassika', 'Qısa bob', 'Gün makiyajı', 'Qaş laminasiyası'][i % 6], serviceName: services[i % services.length].name, status: i === 1 ? 'PENDING' : i === 7 ? 'HIDDEN' : 'APPROVED', saveCount: 212 - i * 9 }));
   const user = { accessToken: 'demo', refreshToken: 'demo', userId: 'demo-owner', fullName: 'Sevinc Məmmədova', email: 'demo@booqi.az', role: 'BUSINESS_OWNER', businessId: null };
   const inRange = (q: URLSearchParams) => { const a = q.get('startDate') ?? q.get('date') ?? D(0); const b = q.get('endDate') ?? a; return appts.filter((x) => x.appointmentDate >= a && x.appointmentDate <= b); };
   const todayList = appts.filter((a) => a.appointmentDate === D(0) && a.status !== 'CANCELLED');
@@ -136,6 +136,7 @@ export function buildDemo(): { routes: Route[]; user: Record<string, unknown>; b
     [/^\/reviews\/business\/[^/]+\/summary/, { count: 312, average: 4.9 }],
     [/^\/businesses\/[^/]+\/favorites\/summary/, { favoriteCount: 128, newFavoritesThisMonth: 14 }],
     [/^\/businesses\/[^/]+\/settings$/, { requireConfirmation: false, allowOnlineBooking: true }],
+    [/^\/businesses\/[^/]+\/looks\/settings$/, { autoPublish: false }],
     [/^\/businesses\/[^/]+\/looks/, looks],
     [/^\/businesses\/[^/]+\/stories/, [{ id: 1, url: ph('f01'), caption: 'Kirpik artırma 2D · 60 ₼', viewCount: 318, expiresAt: iso(20) }, { id: 2, url: ph('f02'), caption: 'Bu səhər: yumşaq qıvrımlar', viewCount: 204, expiresAt: iso(22) }, { id: 3, url: ph('f03'), caption: '', viewCount: 96, expiresAt: iso(23) }]],
     [/^\/businesses\/demo[^/]*$/, biz],

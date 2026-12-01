@@ -71,6 +71,7 @@ export interface NotifSettings {
   senderName: string | null; replyTo: string | null;
 }
 /** saveCount: how many customers saved the look (saved_looks); the API sends no view count for looks. */
+/** status: PENDING (in review), APPROVED (public), HIDDEN (taken down by booqi), REJECTED. */
 export interface Look { id: Id; photoUrl: string; title?: string | null; serviceName?: string | null; staffName?: string | null; photoTags?: string | null; status: string; saveCount?: number }
 export interface Story { id: Id; url: string; caption?: string | null; photoTags?: string | null; viewCount: number; expiresAt: string }
 export interface ConsentForm { id: Id; name?: string; title?: string; isActive?: boolean }
@@ -162,6 +163,9 @@ export const apiX = {
   // looks & stories
   looks: (b: Id) => requestList<Look>(`/businesses/${b}/looks`),
   deleteLook: (b: Id, id: Id) => request<void>(`/businesses/${b}/looks/${id}`, { method: 'DELETE' }),
+  /** GET/PUT /businesses/{id}/looks/settings: autoPublish on = new posts go live at once (APPROVED), off = PENDING until booqi reviews. */
+  looksSettings: async (b: Id) => { const r = await request<{ autoPublish?: unknown } | null>(`/businesses/${b}/looks/settings`); return { autoPublish: !Array.isArray(r) && r?.autoPublish === true }; },
+  setLooksSettings: (b: Id, autoPublish: boolean) => request<{ autoPublish?: boolean }>(`/businesses/${b}/looks/settings`, { method: 'PUT', body: { autoPublish } }),
   stories: (b: Id) => requestList<Story>(`/businesses/${b}/stories`),
   deleteStory: (b: Id, id: Id) => request<void>(`/businesses/${b}/stories/${id}`, { method: 'DELETE' }),
 };
