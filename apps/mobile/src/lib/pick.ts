@@ -1,6 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
-import { askWithIntro } from '@/components/PermissionIntro';
+import { pickPhoto } from '@/lib/pick-photo';
 import { uploadForm } from '@/lib/api';
 import { t as tr } from '@/i18n';
 
@@ -22,17 +21,10 @@ const part = (a: Asset, fallback: string): Picked => {
   const uri = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `file://${raw}`;
   return { uri, name: png ? 'photo.png' : fallback, type: png ? 'image/png' : 'image/jpeg', width: a.width, height: a.height };
 };
-/** Library and camera both go through our own rationale sheet first (once; 'limited' counts as granted), then the OS prompt.
- *  The system library picker needs no permission, so a refusal never blocks it; only a dismissed sheet cancels. A refused camera cancels. */
+/** Camera / library with permissions handled in lib/pick-photo (OS prompt on first use, "Ayarlara keç" alert when refused). */
 async function launch(source: 'library' | 'camera', allowsEditing: boolean): Promise<Asset | null> {
-  const opts = { mediaTypes: ['images'] as ('images')[], quality: 1, allowsEditing }; // untouched here: toJpeg() below is the only compression
-  const ask = await askWithIntro(source === 'camera' ? 'camera' : 'photos');
-  if (ask === 'skipped') return null;
-  if (source === 'camera' && ask !== 'granted') return null;
-  let r: ImagePicker.ImagePickerResult;
-  try { r = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts); }
-  catch (e) { throw new Error(tr('ad.permission') + ((e as Error).message ? ` (${(e as Error).message})` : '')); }
-  return r.canceled || !r.assets?.[0] ? null : toJpeg(r.assets[0]);
+  const a = await pickPhoto(source, { mediaTypes: ['images'], quality: 1, allowsEditing }); // untouched here: toJpeg() below is the only compression
+  return a ? toJpeg(a) : null;
 }
 
 export type Uploaded = { id: string; url: string };
