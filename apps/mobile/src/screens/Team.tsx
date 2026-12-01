@@ -13,7 +13,7 @@ import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { ChairRentSheet, FeedSheet, PortfolioSheet } from '@/screens/HubExtras';
-import { apiX, type StaffBody, type StaffFull } from '@/lib/api-ext';
+import { apiX, type InviteStatus, type StaffBody, type StaffFull } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
 import { pickAndUpload } from '@/lib/pick';
 import { dateLabel, fromIso } from '@/lib/format';
@@ -24,6 +24,10 @@ import { font } from '@/theme/tokens';
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 const hm = (s?: string) => (s ?? '').slice(0, 5);
 /** The salon's built-in roles arrive from the server as English 'Manager' / 'Staff'; custom role names are shown as typed. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Invite badge text for a team member; null when there is nothing to show (no status from the server, e.g. Demo). */
+const inviteLabel = (st?: InviteStatus) => (st === 'SENT' ? tr('tm.stSent') : st === 'ACCEPTED' ? tr('tm.stAccepted') : st === 'EXPIRED' ? tr('tm.stExpired') : st === 'FAILED' ? tr('tm.stFailed') : null);
+const canResend = (st?: InviteStatus) => st === 'SENT' || st === 'EXPIRED' || st === 'FAILED' || st === 'NONE';
 const roleLabel = (n: string) => (/^manager$/i.test(n.trim()) ? tr('tm.roleManager') : /^staff$/i.test(n.trim()) ? tr('tm.roleStaff') : n);
 const okTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
@@ -77,6 +81,10 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
 
   async function save(invite: boolean) {
     if (!name.trim()) { toast(tr('tm.needName'), 'error'); return; }
+    // Founder rule: no silent team members. A new specialist is always invited by email (an old row without email may stay so).
+    const mail = email.trim();
+    if (!mail && (!staff || staff.email)) { toast(tr('tm.needEmail'), 'error'); return; }
+    if (mail && !EMAIL_RE.test(mail)) { toast(tr('tm.badEmail'), 'error'); return; }
     for (const d of DAYS) if (sched[d].on && (!okTime(sched[d].from) || !okTime(sched[d].to) || sched[d].to <= sched[d].from)) { toast(tr('hr.badTime'), 'error'); return; }
     const schedule: Record<string, string[]> = {};
     for (const d of DAYS) if (sched[d].on) schedule[d] = [sched[d].from, sched[d].to];
@@ -84,10 +92,14 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
     setBusy(true);
     try {
       let id = staff?.id;
-      if (staff) await apiX.updateStaff(sid, staff.id, body); else id = (await apiX.createStaff(sid, body)).id;
+      // The server invites on create and when the address of a member who has not joined changes.
+      const saved = staff ? await apiX.updateStaff(sid, staff.id, body) : await apiX.createStaff(sid, body);
+      if (!staff) id = saved?.id;
+      let st: InviteStatus | undefined = !staff || (mail && mail.toLowerCase() !== (staff.email ?? '').toLowerCase()) ? saved?.inviteStatus : undefined;
       if (id != null) await apiX.setStaffServiceIds(sid, id, ids);
       if (id != null && roleId && roleId !== roleInit) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
-      if (invite && id != null) { await apiX.inviteStaff(id); Alert.alert(tr('tm.invited')); }
+      if (invite && id != null && !st) { const r = await apiX.inviteStaff(id); st = (r && r.status) || 'SENT'; }
+      if (st === 'SENT') toast(tr('tm.invited'), 'success'); else if (st === 'FAILED') toast(tr('tm.inviteFailed'), 'error');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bump(); onSaved();
     } catch (e) {
@@ -108,7 +120,11 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
         </Section>
         <Section title={tr('ux.secContact')}>
           <Field label={tr('create.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-          <Field label={tr('cl.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+          <Field label={`${tr('cl.email')} *`} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4, marginBottom: 6, flexWrap: 'wrap' }}>
+            <Text style={{ flex: 1, fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('tm.emailHint')}</Text>
+            {inviteLabel(staff?.inviteStatus) ? <KPill text={inviteLabel(staff?.inviteStatus)!} /> : null}
+          </View>
         </Section>
         {staff ? <ToggleRow label={active ? tr('tm.deactivate') : tr('tm.activate')} value={active} onChange={setActive} /> : null}
         {(roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r.name) }))} /></>) : null}
@@ -147,7 +163,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
           </>
         ) : null}
       </ScrollView>
-      <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save(false)} secondary={staff && email.trim() ? { label: tr('tm.invite'), onPress: () => void save(true) } : undefined} />
+      <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save(false)} secondary={staff && email.trim() && staff.inviteStatus !== 'ACCEPTED' && (staff.inviteStatus == null || canResend(staff.inviteStatus)) ? { label: staff.inviteStatus && staff.inviteStatus !== 'NONE' ? tr('tm.resend') : tr('tm.invite'), onPress: () => void save(true) } : undefined} />
       {staff ? <PortfolioSheet staffId={String(staff.id)} name={staff.name} open={tool === 'port'} onClose={() => setTool(null)} /> : null}
       {staff ? <ChairRentSheet staffId={String(staff.id)} name={staff.name} open={tool === 'rent'} onClose={() => setTool(null)} /> : null}
       {staff ? <FeedSheet staffId={String(staff.id)} name={staff.name} open={tool === 'feed'} onClose={() => setTool(null)} /> : null}
@@ -185,9 +201,15 @@ export function Team({ onBack }: { onBack: () => void }) {
               <T k="h2" lines={1} style={{ marginTop: 8 }}>{s.name.split(' ')[0]}</T>
               <T k="sm" color={t.muted} lines={1}>{s.position || s.role || ''}</T>
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+                {inviteLabel(s.inviteStatus) ? <KPill text={inviteLabel(s.inviteStatus)!} /> : null}
                 {(s as { rating?: number }).rating ? <KPill icon="star" text={String((s as { rating?: number }).rating).replace('.', ',')} /> : null}
                 {s.isActive === false ? <KPill text={tr('team.inactive')} /> : (s as { load?: number }).load != null ? <KPill text={`${Math.round(((s as { load?: number }).load ?? 0) * 100)}%`} /> : null}
               </View>
+              {s.inviteStatus === 'EXPIRED' || s.inviteStatus === 'FAILED' ? (
+                <Pressable onPress={() => void apiX.inviteStaff(s.id).then((r) => { toast((r && r.status) === 'FAILED' ? tr('tm.inviteFailed') : tr('tm.invited'), (r && r.status) === 'FAILED' ? 'error' : 'success'); void list.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('tm.resend')} hitSlop={6} style={{ marginTop: 6 }}>
+                  <T k="sm" color={t.violet}>{tr('tm.resend')}</T>
+                </Pressable>
+              ) : null}
               </Pressable>
               {s.phone ? <Pressable onPress={() => void Linking.openURL(`tel:${s.phone!.replace(/\s+/g, '')}`).catch(() => {})} accessibilityRole="button" accessibilityLabel={tr('common.call')} hitSlop={6} style={{ position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={17} color={t.ink3} /></Pressable> : null}
             </KCard>

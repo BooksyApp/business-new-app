@@ -24,7 +24,10 @@ export interface StaffBody { avatarUrl?: string; name?: string; email?: string; 
 export interface StaffFull {
   id: Id; name: string; email?: string; phone?: string; position?: string; avatarUrl?: string; role?: string; isActive?: boolean;
   workingHoursStart?: Record<string, string>; workingHoursEnd?: Record<string, string>; serviceIds?: Id[];
+  /** Backend: every new member is invited by email. NONE | SENT | ACCEPTED | EXPIRED | FAILED. */
+  inviteStatus?: InviteStatus; inviteSentAt?: string; inviteExpiresAt?: string;
 }
+export type InviteStatus = 'NONE' | 'SENT' | 'ACCEPTED' | 'EXPIRED' | 'FAILED';
 export interface WaitlistAdd { serviceId: Id; staffId?: Id | null; clientName: string; clientPhone?: string; clientEmail?: string; preferredDate: string; preferredTime?: string }
 export interface Review {
   id: Id; rating: number; comment: string | null; createdAt: string; authorName: string | null; reply: string | null; repliedAt: string | null;
@@ -121,7 +124,7 @@ export const apiX = {
   /** GET/PUT /api/services/assignments/business/{b}/staff/{s}: the services a specialist performs (StaffCreateRequest has no serviceIds, the hub saves them here). */
   staffServiceIds: (b: Id, s: Id) => requestList<Id>(`/services/assignments/business/${b}/staff/${s}`),
   setStaffServiceIds: (b: Id, s: Id, serviceIds: Id[]) => requestList<Id>(`/services/assignments/business/${b}/staff/${s}`, { method: 'PUT', body: { serviceIds } }),
-  inviteStaff: (id: Id) => request<void>(`/staff/${id}/invite`, { method: 'POST', body: {} }),
+  inviteStaff: (id: Id) => request<{ status?: InviteStatus; sent?: boolean } | void>(`/staff/${id}/invite`, { method: 'POST', body: {} }),
   /** PUT /api/staff/{id}/role {roleId}: one of the salon's roles (what the hub does). The {role} tier form still works for OWNER / MANAGER / STAFF. */
   setStaffRoleId: (id: Id, roleId: Id) => request<unknown>(`/staff/${id}/role`, { method: 'PUT', body: { roleId } }),
   setStaffRole: (id: Id, role: string) => request<unknown>(`/staff/${id}/role`, { method: 'PUT', body: { role } }),
