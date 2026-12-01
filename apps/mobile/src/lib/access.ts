@@ -3,20 +3,33 @@ import { getLocale } from '@/i18n';
 
 /**
  * What the signed-in person may open in the current salon: the owner, or a team member's role (Business.myPermissions from GET /businesses/{id}).
- * Same table as salon-hub components/layout/navigation.ts PAGE_NEEDS; the server enforces the same keys (TeamPermissions.java),
+ * Granular keys (TeamPermission.java); same idea as salon-hub components/layout/navigation.ts PAGE_NEEDS; the server enforces the same keys (TeamPermissions.java),
  * this only HIDES what the role leaves out — nothing the member cannot use is shown, not even disabled.
  * null = owner only; a section not listed is open to the whole team. Any one of the listed keys opens it.
  */
 const NEEDS: Record<string, string[] | null> = {
-  sales: ['TILL', 'SALES_VIEW'], reports: ['ANALYTICS'], custom: ['ANALYTICS'], finance: ['MONEY'], payroll: ['PAYROLL'], expenses: ['MONEY'],
-  promotion: null, roles: ['ROLES_MANAGE'], integrations: null, branches: null, plan: ['ANALYTICS'],
-  marketing: ['MARKETING'], offers: ['MARKETING'], loyaltycards: ['MARKETING'],
-  inventory: ['INVENTORY'], suppliers: ['INVENTORY'], resources: ['CATALOG'], shop: ['TILL'],
-  team: ['TEAM', 'TEAM_INVITE', 'ROLES_MANAGE'], rota: ['TEAM'], giftcards: ['TILL', 'SALES_VIEW'],
-  texts: ['SETTINGS'], profile: ['SETTINGS'], settings: ['SETTINGS', 'ONLINE_BOOKING'], hours: ['HOURS'], clients: ['CLIENTS_VIEW'],
+  sales: ['sale.create', 'sale.view'], reports: ['report.dashboard', 'report.revenue', 'report.bookings', 'report.services', 'report.clients', 'report.team'],
+  custom: ['report.custom'], plan: ['report.revenue_plan'],
+  finance: ['finance.ledger', 'payout.view', 'tip.view', 'cash_drawer.view', 'cash_drawer.history', 'invoice.view', 'tax.view', 'pnl.view'],
+  payroll: ['payroll.view'], expenses: ['expense.view'],
+  promotion: null, integrations: null, branches: null,
+  roles: ['role.view'],
+  marketing: ['campaign.view', 'promo.view', 'loyalty.manage', 'referral.view', 'automation.manage'],
+  offers: ['booking.slot_discounts'], loyaltycards: ['loyalty.view', 'loyalty.manage'],
+  inventory: ['product.view'], suppliers: ['supplier.view', 'purchase_order.view'], resources: ['resource.manage'],
+  shop: ['business.online_sales', 'shop_order.view'],
+  team: ['staff.edit', 'staff.create', 'staff.schedule', 'timeoff.manage', 'role.view'], rota: ['rota.manage'],
+  giftcards: ['giftcard.sell', 'giftcard.view'],
+  texts: ['business.notifications'], profile: ['business.profile'], settings: ['business.profile', 'business.online_booking'],
+  hours: ['business.hours', 'business.closures'], clients: ['client.view'],
+  reviews: ['review.reply', 'review.reports_view'], messages: ['message.read'],
+  services: ['service.create', 'service.edit', 'category.manage', 'combo.manage'],
+  groups: ['service.create', 'service.edit', 'category.manage', 'combo.manage'],
+  combos: ['service.create', 'service.edit', 'category.manage', 'combo.manage'],
+  views: ['look.create', 'look.edit', 'look.delete'],
 };
 
-type WithAccess = Business & { isOwner?: boolean; myPermissions?: string[] };
+type WithAccess = Business & { isOwner?: boolean; myPermissions?: string[]; myStaffId?: string | number | null };
 
 export function canOpen(salon: Business | null | undefined, section: string): boolean {
   const s = salon as WithAccess | null | undefined;
@@ -33,9 +46,23 @@ export function can(salon: Business | null | undefined, permission: string): boo
   return s.myPermissions.includes(permission);
 }
 
+/** The owner, or a role holding at least one of the keys. */
+export function canAny(salon: Business | null | undefined, ...permissions: string[]): boolean {
+  return permissions.some((p) => can(salon, p));
+}
+
+/** A booking action: the key, and for someone else's appointment also booking.manage_all (owner, and entries without roles, may always). */
+export function canOnBooking(salon: Business | null | undefined, permission: string, staffId?: string | number | null): boolean {
+  if (!can(salon, permission)) return false;
+  const s = salon as WithAccess | null | undefined;
+  if (!s || s.isOwner || !Array.isArray(s.myPermissions)) return true;
+  if (staffId != null && s.myStaffId != null && String(staffId) === String(s.myStaffId)) return true;
+  return can(salon, 'booking.manage_all');
+}
+
 /** The owner, or a role with "Edit roles". */
 export function canEditRoles(salon: Business | null | undefined): boolean {
-  return can(salon, 'ROLES_MANAGE');
+  return can(salon, 'role.edit');
 }
 
 /** The backend's catalogue carries AZ / EN / RU text (the single source of truth); pick the app's language. */

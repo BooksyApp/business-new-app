@@ -13,6 +13,7 @@ import { Btn, Card, Circ, ErrorState, Field, Header, Hero, Pill, Screen, Skeleto
 import { t as tr, type StringKey } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { addDays, dateLabel, fromIso, hhmm, money, sameDay } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -49,8 +50,9 @@ export function Sales({ onBack }: { onBack: () => void }) {
     try { await apiX.refundSale(String(refund.id), { amount: a, reason: why.trim() || undefined }); setRefund(null); toast(tr('sl.refunded'), 'success'); void list.reload(); }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
-  if (adding) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
-  const addBtn = <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} />;
+  const maySell = can(salon, 'sale.create'); const mayRefund = can(salon, 'sale.refund');
+  if (adding && maySell) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
+  const addBtn = maySell ? <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} /> : undefined;
   return (
     <Screen>
       <Header title={tr('sections.sales')} subtitle={salon?.name} onBack={onBack} right={addBtn} />
@@ -68,10 +70,10 @@ export function Sales({ onBack }: { onBack: () => void }) {
               <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: t.ink }}>{money(total, salon?.currency)}</Text>
             </View>
           ) : null}
-          ListEmptyComponent={<EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
+          ListEmptyComponent={<EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={maySell ? { label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) } : undefined} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: s, index }) => (
             <KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={[hhmm(s.saleTime), s.staffName, (s.items ?? []).map((i) => i.name ?? i.itemName).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
-              onPress={() => { setRefund({ id: s.id, total: s.total ?? 0 }); setAmt(String(s.total ?? '')); setWhy(''); }}
+              onPress={mayRefund ? () => { setRefund({ id: s.id, total: s.total ?? 0 }); setAmt(String(s.total ?? '')); setWhy(''); } : undefined}
               right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{money(s.total, salon?.currency)}</Text><KPill text={(METHODS as readonly string[]).includes(s.paymentMethod) ? tr(`sales.m.${s.paymentMethod}` as StringKey) : s.paymentMethod} /></View>} />
           )} />
       )}

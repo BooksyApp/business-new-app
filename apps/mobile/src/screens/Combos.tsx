@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { apiX, type ServiceFull } from '@/lib/api-ext';
 import { apiM, type Combo, type ComboStep } from '@/lib/api-more';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { money } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
@@ -94,16 +95,16 @@ export function Combos({ onBack }: { onBack: () => void }) {
             <Text style={{ fontFamily: font.b, fontSize: 14.5, color: t.muted }}>{tr('ux.addStep')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{choices.map((s) => <Chip key={String(s.id)} icon="plus" label={`${s.name} · ${money(s.price, salon?.currency)}`} onPress={() => setD({ ...d, steps: [...d.steps, { serviceId: String(s.id), staffId: '', parallel: false }] })} />)}</View>
           </Section>
-          {d.id ? <Btn label={tr('ux.removeCombo')} variant="danger" loading={busy} onPress={() => void revert()} /> : null}
+          {d.id && can(salon, 'combo.manage') ? <Btn label={tr('ux.removeCombo')} variant="danger" loading={busy} onPress={() => void revert()} /> : null}
         </ScrollView>
-        <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} secondary={{ label: tr('common.cancel'), onPress: () => setD(null) }} />
+        <StickyCta label={can(salon, 'combo.manage') ? tr('common.save') : tr('common.cancel')} loading={busy} onPress={() => (can(salon, 'combo.manage') ? void save() : setD(null))} secondary={can(salon, 'combo.manage') ? { label: tr('common.cancel'), onPress: () => setD(null) } : undefined} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Header title={tr('ux.combos')} subtitle={salon?.name} onBack={onBack} right={<Circ icon="plus" violet label={tr('ux.comboNew')} onPress={() => open(null)} />} />
+      <Header title={tr('ux.combos')} subtitle={salon?.name} onBack={onBack} right={can(salon, 'combo.manage') ? <Circ icon="plus" violet label={tr('ux.comboNew')} onPress={() => open(null)} /> : undefined} />
       {list.error ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={3} height={150} /> : (
         <FlatList data={list.data ?? []} keyExtractor={(c) => String(c.serviceId)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 12 }} showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}

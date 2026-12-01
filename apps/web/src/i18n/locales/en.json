@@ -3930,6 +3930,7 @@
     "tokenInvalidOrExpired": "Token invalid or expired",
     "noAuthenticationToken": "No authentication token",
     "unauthorizedPleaseLoginAgain": "Unauthorized - Please login again",
+    "roleLacksPermission": "Your role does not include «{label}»",
     "httpErrorStatus": "HTTP error! status: {status}",
     "staffEmailExists": "A staff member with this email already exists",
     "staffPhoneExists": "A staff member with this phone number already exists",

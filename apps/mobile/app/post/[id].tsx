@@ -10,6 +10,7 @@ import { ErrorState, Screen } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { apiX } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -36,7 +37,7 @@ export default function PostView() {
   const del = () => Alert.alert(tr('lk.confirmDelete'), undefined, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('lk.delete'), style: 'destructive', onPress: () => { void apiX.deleteLook(sid, String(id)).then(() => { bump(); back(); }).catch((e: Error) => toast(e.message, 'error')); } }]);
   return (
     <Screen>
-      <BackBar label={tr('v2.looksTitle')} onBack={back} right={<IconBtn icon="dots" label={tr('lk.delete')} onPress={del} />} />
+      <BackBar label={tr('v2.looksTitle')} onBack={back} right={can(salon, 'look.delete') ? <IconBtn icon="dots" label={tr('lk.delete')} onPress={del} /> : undefined} />
       {looks.error && !looks.data ? <ErrorState error={looks.error} onRetry={() => void looks.reload()} /> : looks.loading && !looks.data ? <Skeleton blocks={[{ h: 50 }, { h: W * 1.2, r: 0 }]} /> : !l ? <ErrorState error={new Error(tr('state.errorTitle'))} onRetry={() => void looks.reload()} /> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 10 }}>

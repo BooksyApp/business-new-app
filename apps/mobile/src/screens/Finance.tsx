@@ -10,6 +10,7 @@ import { statusLabel } from '@/i18n/fx';
 import { toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { can, canAny } from '@/lib/access';
 import { addDays, dateLabel, fromIso, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -23,7 +24,9 @@ export function Finance({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
   const sid = salon?.id ?? ''; const cur = salon?.currency;
-  const [tab, setTab] = useState<Tab>('profit');
+  const TAB_KEY: Record<Tab, string[]> = { profit: ['pnl.view', 'finance.ledger'], tax: ['tax.view'], tips: ['tip.view', 'payout.view'], invoices: ['invoice.view'], drawer: ['cash_drawer.view', 'cash_drawer.history'] };
+  const allowed = (Object.keys(TAB_KEY) as Tab[]).filter((k) => canAny(salon, ...TAB_KEY[k]));
+  const [tab, setTab] = useState<Tab>(allowed[0] ?? 'profit');
   const from = toDay(addDays(new Date(), -29)); const to = toDay(new Date());
   const profit = useLoad(() => (tab === 'profit' ? apiB.profit(sid, 6) : Promise.resolve(null)), [sid, tab]);
   const tax = useLoad(() => (tab === 'tax' ? apiB.tax(sid, from, to) : Promise.resolve(null)), [sid, tab]);
@@ -40,7 +43,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <Header title={tr('fn.title')} subtitle={salon?.name} onBack={onBack} />
-      <TabBar value={tab} onChange={setTab} tabs={[{ k: 'profit', label: tr('fn.profit') }, { k: 'tax', label: tr('fn.tax') }, { k: 'tips', label: tr('fn.tips') }, { k: 'invoices', label: tr('fn.invoices') }, { k: 'drawer', label: tr('fn.drawer') }]} />
+      <TabBar value={tab} onChange={(k) => setTab(k as Tab)} tabs={[{ k: 'profit', label: tr('fn.profit') }, { k: 'tax', label: tr('fn.tax') }, { k: 'tips', label: tr('fn.tips') }, { k: 'invoices', label: tr('fn.invoices') }, { k: 'drawer', label: tr('fn.drawer') }].filter((x) => allowed.includes(x.k as Tab))} />
       {q && q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : q && q.loading && q.data == null ? <Skeleton rows={4} height={72} /> : (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 12 }} refreshControl={q ? <RefreshControl refreshing={q.refreshing} onRefresh={() => void q.reload()} tintColor={t.violet} /> : undefined}>
           {tab === 'profit' && profit.data ? (
@@ -68,7 +71,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
             <>
               <Card><Line label={tr('sl.total')} value={m(tips.data.totals.total)} /><Line label={tr('fn.outstanding')} value={m(tips.data.totals.outstanding)} bold /></Card>
               {tips.data.byStaff.map((s, i) => <Card key={i}><Line label={s.staff_name ?? '-'} value={`${m(s.earned)} (${m(s.outstanding)})`} /></Card>)}
-              {tips.data.totals.outstanding > 0 ? <Btn label={tr('fn.payOut')} loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), m(tips.data!.totals.outstanding), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid), () => void tips.reload()) }])} /> : null}
+              {tips.data.totals.outstanding > 0 && can(salon, 'tip.manage') ? <Btn label={tr('fn.payOut')} loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), m(tips.data!.totals.outstanding), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid), () => void tips.reload()) }])} /> : null}
             </>
           ) : null}
           {tab === 'invoices' ? (
@@ -77,7 +80,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
                 <Card key={String(x.id)} style={{ gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{x.number}</Text><Pill text={statusLabel(tr as never, x.status)} tone={x.status === 'VOID' ? 'muted' : 'ok'} /></View>
                   <Line label={`${dateLabel(fromIso(x.issued_on))} · ${x.buyer_name ?? '-'}`} value={m(x.gross_amount)} />
-                  {x.status === 'ISSUED' ? <Btn label={tr('fn.void')} variant="danger" onPress={() => Alert.alert(tr('fn.voidConfirm'), x.number, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.void'), style: 'destructive', onPress: () => void run(() => apiB.voidInvoice(sid, x.id, 'mobile'), () => void inv.reload()) }])} /> : null}
+                  {x.status === 'ISSUED' && can(salon, 'invoice.void') ? <Btn label={tr('fn.void')} variant="danger" onPress={() => Alert.alert(tr('fn.voidConfirm'), x.number, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.void'), style: 'destructive', onPress: () => void run(() => apiB.voidInvoice(sid, x.id, 'mobile'), () => void inv.reload()) }])} /> : null}
                 </Card>
               ))}
               {(inv.data ?? []).length === 0 ? <StateView icon="receipt" title={tr('fn.noInvoices')} body={tr('fn.noInvoicesBody')} /> : null}
@@ -87,14 +90,14 @@ export function Finance({ onBack }: { onBack: () => void }) {
             dr.data ? (
               <>
                 <Card><Line label={tr('fn.openingFloat')} value={m(dr.data.opening_float)} /><Line bold label={tr('fn.expected')} value={m(dr.data.expected)} /></Card>
-                <Field label={tr('fn.counted')} value={counted} onChangeText={setCounted} keyboardType="decimal-pad" />
-                <Btn label={tr('fn.closeDrawer')} loading={busy} disabled={!(num(counted) >= 0)} onPress={() => void run(() => apiB.closeDrawer(sid, dr.data!.id, num(counted)), () => { setCounted(''); void dr.reload(); })} />
+                {can(salon, 'cash_drawer.close') ? <Field label={tr('fn.counted')} value={counted} onChangeText={setCounted} keyboardType="decimal-pad" /> : null}
+                {can(salon, 'cash_drawer.close') ? <Btn label={tr('fn.closeDrawer')} loading={busy} disabled={!(num(counted) >= 0)} onPress={() => void run(() => apiB.closeDrawer(sid, dr.data!.id, num(counted)), () => { setCounted(''); void dr.reload(); })} /> : null}
               </>
             ) : (
               <>
                 <StateView icon="cash" title={tr('fn.drawerClosed')} />
-                <Field label={tr('fn.openingFloat')} value={float} onChangeText={setFloat} keyboardType="decimal-pad" />
-                <Btn label={tr('fn.openDrawer')} loading={busy} disabled={!(num(float) >= 0)} onPress={() => void run(() => apiB.openDrawer(sid, num(float)), () => { setFloat(''); void dr.reload(); })} />
+                {can(salon, 'cash_drawer.open') ? <Field label={tr('fn.openingFloat')} value={float} onChangeText={setFloat} keyboardType="decimal-pad" /> : null}
+                {can(salon, 'cash_drawer.open') ? <Btn label={tr('fn.openDrawer')} loading={busy} disabled={!(num(float) >= 0)} onPress={() => void run(() => apiB.openDrawer(sid, num(float)), () => { setFloat(''); void dr.reload(); })} /> : null}
               </>
             )
           ) : null}

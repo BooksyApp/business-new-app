@@ -5,6 +5,7 @@ import { v3En } from './v3';
 import { v4En } from './v4';
 import { v5En } from './v5';
 import { csEn } from './cs';
+import { v6En } from './v6';
 import { obEn } from './ob';
 import { pendingEn } from './pending';
 import { parEn } from './par';
@@ -234,6 +235,7 @@ export const en = {
   ...v4En,
   ...v5En,
   ...csEn,
+  ...v6En,
   ...obEn,
   ...pendingEn,
   ...parEn,

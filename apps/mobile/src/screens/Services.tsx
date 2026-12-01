@@ -17,6 +17,7 @@ import { apiH, type ResourceType } from '@/lib/api-hub';
 import { apiB, type PeakRule } from '@/lib/api-biz';
 import { apiX, type Category, type ServiceBody, type ServiceFull } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { money, servicePrice } from '@/lib/format';
 import { Addons, Packages } from '@/screens/ServiceExtras';
 import { useLoad } from '@/lib/useLoad';
@@ -34,6 +35,8 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
   const { salon, bump } = useApp();
   const payOff = !usePlatform().onlinePayments;
   const sid = salon?.id ?? '';
+  // Role keys: save needs service.create / service.edit, the price tab service.price, a new category category.manage, archiving service.delete.
+  const maySave = can(salon, service ? 'service.edit' : 'service.create'); const mayPrice = can(salon, 'service.price') || (!service && can(salon, 'service.create')); const mayCat = can(salon, 'category.manage');
   const staff = useLoad(() => api.staff(sid), [sid]);
   const [tab, setTab] = useState<Tab>('main');
   const [name, setName] = useState(service?.name ?? '');
@@ -143,10 +146,10 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
             <Field label={tr('sx.description')} value={desc} onChangeText={setDesc} multiline style={{ minHeight: 84, paddingTop: 14, textAlignVertical: 'top' }} />
             <SectionTitle>{tr('sx.category')}</SectionTitle>
             <Choice value={cat} onChange={setCat} options={[{ value: '', label: tr('sx.noCategory') }, ...cats.map((c) => ({ value: String(c.id), label: c.name }))]} />
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            {mayCat ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
               <View style={{ flex: 1 }}><Field label={tr('sx.newCategory')} value={newCat} onChangeText={setNewCat} autoCapitalize="sentences" /></View>
               <Btn label={tr('common.save')} loading={addingCat} disabled={!newCat.trim()} onPress={() => void addCategory()} />
-            </View>
+            </View> : null}
             <Field label={`${tr('svc.duration')} (${tr('common.min')})`} value={dur} onChangeText={setDur} keyboardType="number-pad" />
             <SectionTitle>{tr('pa.svcType')}</SectionTitle>
             <Choice value={stype} onChange={setStype} options={[{ value: 'standard', label: tr('pa.typeStandard') }, { value: 'package', label: tr('pa.typePackage') }, { value: 'course', label: tr('pa.typeCourse') }]} />
@@ -166,10 +169,10 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
             <Choice value={ptype} onChange={setPtype} options={pt} />
             {ptype === 'RANGE' ? (
               <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={{ flex: 1 }}><Field label={`${tr('n5.priceMin')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" /></View>
-                <View style={{ flex: 1 }}><Field label={`${tr('n5.priceMax')} (${salon?.currency ?? 'AZN'})`} value={priceMax} onChangeText={setPriceMax} keyboardType="decimal-pad" /></View>
+                <View style={{ flex: 1 }}><Field label={`${tr('n5.priceMin')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" editable={mayPrice} /></View>
+                <View style={{ flex: 1 }}><Field label={`${tr('n5.priceMax')} (${salon?.currency ?? 'AZN'})`} value={priceMax} onChangeText={setPriceMax} keyboardType="decimal-pad" editable={mayPrice} /></View>
               </View>
-            ) : <Field label={`${tr('appt.price')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />}
+            ) : <Field label={`${tr('appt.price')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" editable={mayPrice} />}
             {ptype === 'RANGE' && priceMax.trim() !== '' && num(priceMax) < num(price) ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: -6, marginBottom: 8 }}>{tr('n5.priceMaxBad')}</Text> : null}
             <ComingSoonGate off={payOff} kind="payment">
             <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />
@@ -250,11 +253,11 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
             <Field label={tr('pa.availTo')} value={availTo} onChangeText={setAvailTo} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} />
             <ToggleRow label={tr('ux.isClass')} value={isClass} onChange={setIsClass} />
             {isClass ? <Field label={tr('ux.maxP')} value={maxP} onChangeText={setMaxP} keyboardType="number-pad" /> : null}
-            {service ? <Btn label={tr('sx.archive')} variant="danger" icon="trash" style={{ marginTop: 14 }} onPress={archive} /> : null}
+            {service && can(salon, 'service.delete') ? <Btn label={tr('sx.archive')} variant="danger" icon="trash" style={{ marginTop: 14 }} onPress={archive} /> : null}
           </>
         ) : null}
       </ScrollView>
-      <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} secondary={{ label: tr('common.cancel'), onPress: onClose }} />
+      <StickyCta label={maySave ? tr('common.save') : tr('common.cancel')} loading={busy} onPress={() => (maySave ? void save() : onClose())} secondary={maySave ? { label: tr('common.cancel'), onPress: onClose } : undefined} />
     </Screen>
   );
 }
@@ -351,8 +354,8 @@ export function Services({ onBack }: { onBack: () => void }) {
       </Screen>
     );
   }
-  const addBtn = <IconBtn icon="plus" label={tr('sx.add')} onPress={() => { setEdit(null); setView('edit'); }} />;
-  const more: [string, string, () => void][] = [['gift', tr('ux.combos'), () => router.push('/section/combos')], ['edit', tr('sx.categories'), () => setView('cats')], ['gift', tr('sx.packages'), () => setView('packages')], ['plus', tr('ad.addons'), () => setView('addons')], ['box', tr('sx.archived'), () => setView('archived')]];
+  const addBtn = can(salon, 'service.create') ? <IconBtn icon="plus" label={tr('sx.add')} onPress={() => { setEdit(null); setView('edit'); }} /> : undefined;
+  const more = ([can(salon, 'combo.manage') && ['gift', tr('ux.combos'), () => router.push('/section/combos')], can(salon, 'category.manage') && ['edit', tr('sx.categories'), () => setView('cats')], (can(salon, 'package.view') || can(salon, 'package.manage')) && ['gift', tr('sx.packages'), () => setView('packages')], can(salon, 'addon.manage') && ['plus', tr('ad.addons'), () => setView('addons')], can(salon, 'service.delete') && ['box', tr('sx.archived'), () => setView('archived')]].filter(Boolean)) as [string, string, () => void][];
   return (
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} right={addBtn} />
@@ -364,7 +367,7 @@ export function Services({ onBack }: { onBack: () => void }) {
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <KSkel blocks={[{ h: 90 }, { h: 90 }, { h: 90 }, { h: 90 }]} /> : (
         <FlatList initialNumToRender={12} windowSize={9} data={rows} keyExtractor={(s) => String(s.id)} contentContainerStyle={{ paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => { void list.reload(); void cats.reload(); }} tintColor={t.violet} />}
-          ListEmptyComponent={<EmptyState photo={'demo:p3997381'} title={tr('create.noServices')} action={{ label: tr('sx.add'), icon: 'plus', onPress: () => { setEdit(null); setView('edit'); } }} />}
+          ListEmptyComponent={<EmptyState photo={'demo:p3997381'} title={tr('create.noServices')} action={!can(salon, 'service.create') ? undefined : { label: tr('sx.add'), icon: 'plus', onPress: () => { setEdit(null); setView('edit'); } }} />}
           ListFooterComponent={<View style={{ marginTop: 18, marginHorizontal: 20 }}><SecHead title={tr('v3.more')} style={{ marginHorizontal: 0, marginTop: 8 }} />{more.map(([ic, l, fn], i) => <ListItem key={l} first={i === 0} title={l} onPress={fn} lead={<Icon name={ic} size={20} color={t.ink} />} right={<Icon name="chev" size={16} color={t.ink3} />} />)}</View>}
           renderItem={({ item: s, index }) => {
             const on = local[s.id] ?? s.isActive;
@@ -372,7 +375,7 @@ export function Services({ onBack }: { onBack: () => void }) {
             const toggleQuick = () => { const ids = (quick.data ?? []).map((q) => String(q.serviceId)); const next = ids.includes(String(s.id)) ? ids.filter((x) => x !== String(s.id)) : [...ids, String(s.id)]; void apiB.setQuickSale(sid, next).then(() => quick.reload()).catch((e: Error) => toast(e.message, 'error')); };
             return (
               <View style={{ opacity: on ? 1 : 0.6 }}>
-                <PhotoRow first={index === 0} photo={(s as { imageUrl?: string }).imageUrl} title={s.name} onPress={() => { setEdit(s); setView('edit'); }}
+                <PhotoRow first={index === 0} photo={(s as { imageUrl?: string }).imageUrl} title={s.name} onPress={can(salon, 'service.edit') ? () => { setEdit(s); setView('edit'); } : undefined}
                   chips={<>
                     {s.durationMinutes ? <KPill icon="clock" text={`${s.durationMinutes} ${tr('common.min')}`} /> : null}
                     {s.categoryName ? <KPill text={s.categoryName} /> : null}
@@ -382,7 +385,7 @@ export function Services({ onBack }: { onBack: () => void }) {
                     <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{servicePrice(s, salon?.currency)}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Pressable onPress={toggleQuick} accessibilityRole="button" accessibilityLabel={tr('sl.quick')} accessibilityState={{ selected: isQuick }} hitSlop={10}><Icon name="star" size={20} color={isQuick ? t.star : t.faint} filled={isQuick} /></Pressable>
-                      <Toggle on={on} onChange={(v) => void toggle(s, v)} label={s.name} />
+                      {can(salon, 'service.edit') ? <Toggle on={on} onChange={(v) => void toggle(s, v)} label={s.name} /> : null}
                     </View>
                   </View>} />
               </View>
