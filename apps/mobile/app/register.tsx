@@ -127,7 +127,7 @@ export default function Register() {
         // A salon without staff is not bookable: a solo owner is the first specialist, working the salon hours (hub LR-03).
         const schedule: Record<string, string[]> = {};
         for (const d of DAYS) if (rows[d].on) schedule[d] = [rows[d].from, rows[d].to];
-        const st = await apiX.createStaff(bid, { name: `${first} ${last}`.trim(), schedule, isActive: true }).catch(() => null);
+        const st = await apiX.createStaff(bid, { name: `${first} ${last}`.trim(), email: email.trim().toLowerCase(), schedule, isActive: true }).catch(() => null);
         if (st?.id != null && svcId) await apiX.setStaffServiceIds(bid, st.id, [svcId]).catch(() => undefined);
       }
       const salons = await api.salonsForUser(auth).catch(() => []);
