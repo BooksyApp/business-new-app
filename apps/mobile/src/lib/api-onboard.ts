@@ -14,10 +14,14 @@ export interface InvitePreview { salonName: string; staffName: string; email: st
 export interface AccountDeleted { deleted: boolean; businessesClosed: number; appointmentsCancelled: number; billingNote?: string }
 export interface PlatformFlags { businessSignupsOpen?: boolean; appMaintenance?: boolean; appMaintenanceMessage?: string }
 
+/** Sign-up answered "prove the address first" (email OTP): no tokens yet, a six-digit code is in the inbox. */
+export interface VerifyNeeded { verificationRequired: true; email: string; resendAfterSeconds?: number }
+export const isVerifyNeeded = (r: AuthResponse | VerifyNeeded): r is VerifyNeeded => (r as VerifyNeeded).verificationRequired === true;
+
 export const apiO = {
-  /** POST /api/auth/register/business: owner + first salon (named by businessName), 201 + AuthResponse. 409 = email taken. */
+  /** POST /api/auth/register/business: owner + first salon (named by businessName). 201 + AuthResponse, or (email OTP on) {verificationRequired}. 409 = email taken. */
   register: (b: RegisterBody) =>
-    request<AuthResponse>('/auth/register/business', {
+    request<AuthResponse | VerifyNeeded>('/auth/register/business', {
       method: 'POST', auth: false,
       body: { firstName: b.firstName, lastName: b.lastName, email: b.email, password: b.password, phone: b.phone || undefined, businessName: b.businessName, referralCode: b.referralCode || undefined,
         consent: { acceptTerms: true, termsVersion: TERMS_VERSION, marketingOptIn: b.marketingOptIn, source: Platform.OS === 'ios' ? 'ios_business_register' : Platform.OS === 'web' ? 'web_business_register' : 'android_business_register' } },
@@ -26,6 +30,13 @@ export const apiO = {
   login: (emailOrPhone: string, password: string) => request<AuthResponse>('/public/auth/login', { method: 'POST', auth: false, body: { emailOrPhone, password, app: businessAudience(Platform.OS) } }),
   /** POST /api/public/auth/password/forgot: always 200 {sent:true}, never says whether the address exists. */
   forgot: (email: string) => request<{ sent: boolean }>('/public/auth/password/forgot', { method: 'POST', auth: false, body: { email } }),
+  /** Email OTP: the sign-up code -> tokens. 400 OTP_INVALID (attemptsLeft) / OTP_EXPIRED, 429 OTP_TOO_MANY_ATTEMPTS. */
+  verifyEmail: (email: string, code: string) => request<AuthResponse>('/public/auth/email/verify', { method: 'POST', auth: false, body: { email, code, app: businessAudience(Platform.OS) } }),
+  /** Another sign-up code; 429 OTP_RESEND_COOLDOWN carries retryAfterSeconds. */
+  resendCode: (email: string) => request<{ resendAfterSeconds?: number }>('/public/auth/email/resend', { method: 'POST', auth: false, body: { email } }).then((r) => r?.resendAfterSeconds ?? 60),
+  /** Password reset by six-digit code (the app path; the emailed link still works on the web). */
+  forgotCode: (email: string) => request<{ resendAfterSeconds?: number }>('/public/auth/password/forgot', { method: 'POST', auth: false, body: { email, method: 'code' } }).then((r) => r?.resendAfterSeconds ?? 60),
+  resetWithCode: (email: string, code: string, newPassword: string) => request<{ reset: boolean }>('/public/auth/password/reset-code', { method: 'POST', auth: false, body: { email, code, newPassword } }),
   /** POST /api/public/auth/password/reset with the emailed token. */
   reset: (token: string, newPassword: string) => request<{ reset: boolean }>('/public/auth/password/reset', { method: 'POST', auth: false, body: { token, newPassword } }),
   /** POST /api/auth/change-password (signed in). Other devices are signed out by the server. */
@@ -56,6 +67,14 @@ export function inviteTokenFrom(input: string): string {
 }
 
 /** Server reasons (login 403 codes) the app turns into its own words: returns a string key, or null to show the server text. */
+/** Email OTP error codes -> the app's words (key + params), or null when it is not an OTP error. */
+export function otpErrorCode(e: unknown): string | null {
+  if (!(e instanceof Error) || !('data' in e)) return null;
+  const d = (e as { data?: unknown }).data as Record<string, unknown> | null;
+  const c = d && typeof d === 'object' ? (typeof d.code === 'string' ? d.code : typeof d.detail === 'string' && /^[A-Z_]+$/.test(d.detail) ? d.detail : null) : null;
+  return c;
+}
+
 export function authErrorKey(e: unknown): 'ob.errCustomer' | 'login.wrongApp' | null {
   const code = (e instanceof Error ? e.message : '').toUpperCase();
   if (code.includes('ACCOUNT_IS_CUSTOMER')) return 'ob.errCustomer';
