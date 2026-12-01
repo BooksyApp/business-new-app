@@ -4,6 +4,7 @@ import { ApiError, businessAudience, createApi, type Id } from '@booqi/business-
 import { API_BASE } from './config';
 import { setOnline } from './net';
 import * as storage from './secureStorage';
+import { onSuccess } from './rate';
 
 export { ApiError };
 export type { Id };
@@ -434,7 +435,7 @@ export const api = {
         // appointments.idempotency_key is VARCHAR(100): ids are UUIDs, so never concatenate them (that was ~107 chars and every booking failed)
         idempotencyKey: `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       },
-    }),
+    }).then(onSuccess<Appointment>('created')),
   /** PUT /api/bookings/{id} — full body (reschedule). */
   updateAppointment: (id: string, body: CreateAppointmentBody, override?: boolean) =>
     request<Appointment>(`/bookings/${id}`, {
@@ -444,7 +445,7 @@ export const api = {
   confirmAppointment: (id: string) =>
     request<Appointment>(`/bookings/${id}/confirm`, { method: 'PUT', body: {} }),
   completeAppointment: (id: string) =>
-    request<Appointment>(`/bookings/${id}/complete`, { method: 'PUT', body: {} }),
+    request<Appointment>(`/bookings/${id}/complete`, { method: 'PUT', body: {} }).then(onSuccess<Appointment>('completed')),
   noShow: (id: string) =>
     request<Appointment>(`/bookings/${id}/no-show`, { method: 'PUT', body: {} }),
   cancelAppointment: (id: string, reason: string) =>

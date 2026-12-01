@@ -16,6 +16,7 @@ import { AppProvider, useApp } from '@/lib/app';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 
 import { installDemoFetch } from '@/demo';
+import { noteFirstOpen } from '@/lib/rate';
 
 // Demo mode ("Demo-ya bax") answers API calls locally while it is on; a pass-through otherwise. Works in release builds.
 installDemoFetch();
@@ -90,6 +91,7 @@ export default function Root() {
   const [loaded, fontError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   const [locale, setLocale] = useState(0);
   useEffect(() => subscribeLocale(() => setLocale((n) => n + 1)), []);
+  useEffect(() => { void noteFirstOpen(); }, []);
   // Fonts failing or taking >3s must not hold the app hostage: fall back to system fonts.
   const [fontWait, setFontWait] = useState(true);
   useEffect(() => { const id = setTimeout(() => setFontWait(false), 3000); return () => clearTimeout(id); }, []);

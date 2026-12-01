@@ -1,5 +1,6 @@
 import type { Id } from '@booqi/business-shared';
 import { request, requestList, toDay } from '@/lib/api';
+import { onSuccess } from '@/lib/rate';
 
 /** Endpoints beyond the calendar core, same paths and bodies as the web hub (old-web-before-reset services). */
 
@@ -133,7 +134,7 @@ export const apiX = {
   clientConsents: (id: Id) => requestList<{ id: Id; formName?: string; signedAt?: string; createdAt?: string }>(`/clients/${id}/consent-submissions`),
   // sales
   /** POST /api/payment-confirmation: what the hub till calls (spends the gift card, covers lines by membership / package, settles the booking, books commissions). POST /sales does none of that. */
-  confirmPayment: (body: SaleBody) => request<{ saleId: Id; totalAmount: number; appointmentUpdated: boolean }>('/payment-confirmation', { method: 'POST', body }),
+  confirmPayment: (body: SaleBody) => request<{ saleId: Id; totalAmount: number; appointmentUpdated: boolean }>('/payment-confirmation', { method: 'POST', body }).then(onSuccess('completed', (r) => r.appointmentUpdated)),
   refundSummary: (id: Id) => request<SaleRefund>(`/sales/${id}/refunds`),
   refundSale: (id: Id, body: { amount: number; reason?: string }) => request<unknown>(`/sales/${id}/refunds`, { method: 'POST', body }),
   salesRange: (b: Id, from: Date, to: Date) => requestList<{ total: number; tipAmount?: number; paymentMethod: string }>(`/sales/business/${b}?${q({ startDate: toDay(from), endDate: toDay(to) })}`),
