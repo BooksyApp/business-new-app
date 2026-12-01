@@ -59,7 +59,7 @@ export default function PostView() {
           {l.title ? <T k="body" style={{ paddingHorizontal: 20, marginTop: 4 }}><Text style={{ fontFamily: font.b }}>{(salon?.name ?? '').split(' ')[0].toLowerCase()}</Text> {l.title}</T> : null}
           <Card style={{ marginHorizontal: 20, marginTop: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}><T k="xs" color={t.ink3}>{tr('v3.clientsSee')}</T><T k="h3">{tr('v3.bookThisLook')}</T></View>
-            <Button size="sm" label={tr('v3.bookCta')} onPress={() => router.push('/booking/new')} />
+            {can(salon, 'booking.create') ? <Button size="sm" label={tr('v3.bookCta')} onPress={() => router.push('/booking/new')} /> : null}
           </Card>
         </ScrollView>
       )}

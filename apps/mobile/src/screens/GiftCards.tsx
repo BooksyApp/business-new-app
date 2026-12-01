@@ -1,3 +1,4 @@
+import { can, canAny } from '@/lib/access';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { num } from '@/components/form';
@@ -45,7 +46,8 @@ export function GiftCards({ onBack }: { onBack: () => void }) {
     <Screen>
       <Header title={tr('fn.gift')} subtitle={salon?.name} onBack={onBack} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 12 }}>
-        <ComingSoonGate off={!pf.flag('gift_cards')} kind="feature">
+        {/* PERMS-2026-12: selling is giftcard.sell, the balance check giftcard.view / giftcard.redeem */}
+        {can(salon, 'giftcard.sell') ? <ComingSoonGate off={!pf.flag('gift_cards')} kind="feature">
         <Card style={{ gap: 10, padding: 16 }}>
           {head(tr('fn.sellGift'))}
           <Field label={`${tr('ex.amount')} (${cur ?? 'AZN'})`} value={amt} onChangeText={setAmt} keyboardType="decimal-pad" />
@@ -53,13 +55,13 @@ export function GiftCards({ onBack }: { onBack: () => void }) {
           <Btn label={tr('fn.issue')} loading={busy === 'sell'} disabled={!(num(amt) > 0)} onPress={() => void sell()} />
           {sold ? <View style={{ backgroundColor: t.vsoft, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>{row(tr('fn.giftCode'), sold.code)}{row(tr('ex.amount'), money(sold.amount, cur))}</View> : null}
         </Card>
-        </ComingSoonGate>
-        <Card style={{ gap: 10, padding: 16 }}>
+        </ComingSoonGate> : null}
+        {canAny(salon, 'giftcard.view', 'giftcard.redeem') ? <Card style={{ gap: 10, padding: 16 }}>
           {head(tr('fn.lookup'))}
           <Field label={tr('sl.giftCode')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />
           <Btn label={tr('fn.check')} variant="secondary" loading={busy === 'check'} disabled={!code.trim()} onPress={() => void check()} />
           {found ? <View style={{ backgroundColor: t.fill, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>{row(tr('fn.giftCode'), found.code)}{row(tr('fn.balance'), `${money(found.balance, cur)} / ${money(found.amount, cur)}`)}</View> : null}
-        </Card>
+        </Card> : null}
         {err ? <Text style={{ fontFamily: font.s, fontSize: 13.5, color: t.gink, textAlign: 'center' }}>{err}</Text> : null}
       </ScrollView>
     </Screen>

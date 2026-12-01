@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import { useEffect, useState } from 'react';
 import { Alert, Image, Linking, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -17,6 +18,14 @@ import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: resource.manage (ResourceTypes: section resources)
+// perm-guard: report.revenue_plan (RevenuePlan: section plan)
+// perm-guard: business.notifications (NotifTextsEditor: Settings row)
+// perm-guard: portfolio.manage (PortfolioSheet: Team opener)
+// perm-guard: calendar.sync, calendar.sync_all (FeedSheet: Team mayFeed)
+// perm-guard: business.photos (GallerySheet: Profile opener)
+// perm-guard: loyalty.view (StampCards: Loyalty view inside loyalty sections)
+// perm-guard: chair_rent.view (ChairRentSheet: Team opener)
 
 const err = (e: unknown) => toast((e as Error).message, 'error');
 
@@ -109,7 +118,9 @@ export function StampCards() {
   const [busy, setBusy] = useState(false);
   const [serr, setSerr] = useState<string | null>(null);
   const [name, setName] = useState(''); const [visits, setVisits] = useState('10'); const [reward, setReward] = useState(''); const [until, setUntil] = useState('');
-  const holders = useLoad(() => (open ? apiH.cardHolders(sid, open) : Promise.resolve([])), [sid, open]);
+  // PERMS-2026-12: new / end card (loyalty.manage), stamps (loyalty.stamp), enrol (loyalty.enroll), holder list (client.view).
+  const mayManage = can(salon, 'loyalty.manage'); const mayStamp = can(salon, 'loyalty.stamp'); const mayEnroll = can(salon, 'loyalty.enroll'); const seeHolders = can(salon, 'client.view');
+  const holders = useLoad(() => (open && seeHolders ? apiH.cardHolders(sid, open) : Promise.resolve([])), [sid, open]);
   const clients = useLoad(() => api.clientsWithStats(sid).catch(() => []), [sid]);
   const [find, setFind] = useState('');
   const n = Math.round(num(visits));
@@ -129,7 +140,7 @@ export function StampCards() {
   return (
     <View style={{ gap: 10 }}>
       <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{tr('mk.lyStampsHint')}</Text>
-      <Btn label={tr('hx.cardNew')} icon="plus" variant="secondary" onPress={openAdd} />
+      {mayManage ? <Btn label={tr('hx.cardNew')} icon="plus" variant="secondary" onPress={openAdd} /> : null}
       {q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : q.loading && !q.data ? <Skeleton rows={2} height={56} /> : (q.data ?? []).length === 0 ? (
         <StateView icon="heart" title={tr('hx.cardsEmpty')} body={tr('hx.cardsEmptyBody')} />
       ) : (q.data ?? []).map((c) => (
@@ -145,14 +156,14 @@ export function StampCards() {
             {holders.loading && !holders.data ? <Skeleton rows={2} height={44} /> : (holders.data ?? []).map((h) => (
               <View key={String(h.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
                 <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 15, color: t.ink }}>{h.client_name}</Text><Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{h.stamps}/{c.visits_required} · {tr('hx.cardWaiting', { n: h.rewards_available })}</Text></View>
-                <Btn small label="-1" variant="secondary" onPress={() => void apiH.stamp(sid, c.id, h.client_id, -1).then(() => { void holders.reload(); void q.reload(); }).catch(err)} />
-                <Btn small label="+1" icon="plus" onPress={() => void apiH.stamp(sid, c.id, h.client_id, 1).then(() => { void holders.reload(); void q.reload(); }).catch(err)} />
+                {mayStamp ? <Btn small label="-1" variant="secondary" onPress={() => void apiH.stamp(sid, c.id, h.client_id, -1).then(() => { void holders.reload(); void q.reload(); }).catch(err)} /> : null}
+                {mayStamp ? <Btn small label="+1" icon="plus" onPress={() => void apiH.stamp(sid, c.id, h.client_id, 1).then(() => { void holders.reload(); void q.reload(); }).catch(err)} /> : null}
               </View>
             ))}
             {c.active ? (<>
-              <Field label={tr('hx.cardAddHolder')} value={find} onChangeText={setFind} autoCorrect={false} />
-              {found.map((cl) => <Btn key={String(cl.id)} small variant="secondary" icon="plus" label={`${cl.firstName} ${cl.lastName ?? ''}`.trim()} onPress={() => void apiH.addHolder(sid, c.id, cl.id).then(() => { setFind(''); void holders.reload(); void q.reload(); }).catch(err)} />)}
-              <Btn label={tr('hx.cardEnd')} variant="danger" icon="trash" onPress={() => Alert.alert(tr('hx.cardEnd'), tr('hx.cardEndBody'), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('hx.cardEnd'), style: 'destructive', onPress: () => void apiH.endCard(sid, c.id).then(() => q.reload()).catch(err) }])} />
+              {mayEnroll ? <Field label={tr('hx.cardAddHolder')} value={find} onChangeText={setFind} autoCorrect={false} /> : null}
+              {!mayEnroll ? null : found.map((cl) => <Btn key={String(cl.id)} small variant="secondary" icon="plus" label={`${cl.firstName} ${cl.lastName ?? ''}`.trim()} onPress={() => void apiH.addHolder(sid, c.id, cl.id).then(() => { setFind(''); void holders.reload(); void q.reload(); }).catch(err)} />)}
+              {mayManage ? <Btn label={tr('hx.cardEnd')} variant="danger" icon="trash" onPress={() => Alert.alert(tr('hx.cardEnd'), tr('hx.cardEndBody'), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('hx.cardEnd'), style: 'destructive', onPress: () => void apiH.endCard(sid, c.id).then(() => q.reload()).catch(err) }])} /> : null}
             </>) : null}
           </>) : null}
         </Card>
@@ -286,14 +297,15 @@ export function ChairRentSheet({ staffId, name, open, onClose }: { staffId: stri
         {(q.data?.rows ?? []).slice(0, 12).map((r) => (
           <View key={r.dueOn} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: 1, borderTopColor: t.hair }}>
             <Text style={{ flex: 1, fontFamily: font.s, fontSize: 14.5, color: t.ink }}>{r.dueOn} · {money(r.amount, salon?.currency)}</Text>
-            {r.status === 'PAID' ? <Pill text={tr('hx.rentPaid')} tone="ok" /> : (<><Pill text={r.status === 'OVERDUE' ? tr('hx.rentOver') : tr('hx.rentDue')} tone={r.status === 'OVERDUE' ? 'guava' : 'muted'} /><Btn small label={tr('hx.rentMark')} onPress={() => void apiH.payChairRent(sid, staffId, { dueOn: r.dueOn, paidOn: toDay(new Date()), method: 'CASH' }).then(() => q.reload()).catch(err)} /></>)}
+            {r.status === 'PAID' ? <Pill text={tr('hx.rentPaid')} tone="ok" /> : (<><Pill text={r.status === 'OVERDUE' ? tr('hx.rentOver') : tr('hx.rentDue')} tone={r.status === 'OVERDUE' ? 'guava' : 'muted'} />{can(salon, 'chair_rent.manage') ? <Btn small label={tr('hx.rentMark')} onPress={() => void apiH.payChairRent(sid, staffId, { dueOn: r.dueOn, paidOn: toDay(new Date()), method: 'CASH' }).then(() => q.reload()).catch(err)} /> : null}</>)}
           </View>
         ))}
       </ScrollView>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 14 }}>
+      {/* PERMS-2026-12: changing the rent or marking it paid is chair_rent.manage */}
+      {can(salon, 'chair_rent.manage') ? <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 14 }}>
         {act ? <Btn label={tr('hx.rentStop')} variant="secondary" style={{ flex: 1 }} onPress={() => void save(false)} /> : null}
         <Btn label={act ? tr('common.save') : tr('hx.rentStart')} style={{ flex: 1.4 }} onPress={() => void save(true)} />
-      </View>
+      </View> : null}
     </BottomSheet>
   );
 }

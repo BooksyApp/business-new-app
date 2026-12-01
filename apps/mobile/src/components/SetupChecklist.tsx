@@ -1,3 +1,4 @@
+import { can, canOpen } from '@/lib/access';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { shareAfterSheet } from '@/lib/share';
@@ -43,7 +44,8 @@ export function SetupChecklist() {
   const mark = (k: 'shared' | 'invited' | 'hidden') => { setFlags((f) => ({ ...f, [k]: true })); if (!demo) void storage.setItem(`biz.setup.${k}.${sid}`, '1').catch(() => undefined); };
 
   const r = q.data;
-  if (!r || flags.hidden) return null;
+  // PERMS-2026-12: the setup guide edits the salon (business.profile); a member without it does not see it.
+  if (!r || flags.hidden || !can(salon, 'business.profile')) return null;
   const miss = new Set<string>(r.missing);
   const steps: Step[] = [];
   if (miss.has('category')) steps.push({ k: 'category', done: false, title: tr('ob.stCategory'), on: () => router.push('/section/profile') });
@@ -57,6 +59,9 @@ export function SetupChecklist() {
   });
   steps.push({ k: 'share', done: flags.shared, title: tr('ob.stShare'), sub: tr('ob.stShareSub'), on: () => { mark('shared'); shareAfterSheet(`${salon?.name ?? 'booqi'} · ${salonShareLink(salon)}`); } });
   steps.push({ k: 'invite', done: flags.invited, title: tr('ob.stInvite'), sub: tr('ob.stInviteSub'), on: () => { mark('invited'); router.push('/section/team'); } });
+  // PERMS-2026-12: a step shows only when the role may open where it leads.
+  const STEP_OK: Record<string, boolean> = { services: canOpen(salon, 'services'), staff: canOpen(salon, 'team'), invite: canOpen(salon, 'team'), hours: canOpen(salon, 'hours'), online: can(salon, 'business.online_booking') };
+  for (let i = steps.length - 1; i >= 0; i--) if (STEP_OK[steps[i].k] === false) steps.splice(i, 1);
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
   const nextStep = steps.find((s) => !s.done);

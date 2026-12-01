@@ -16,6 +16,7 @@ import { useApp } from '@/lib/app';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: waitlist.manage, waitlist.offer (openers in notifications)
 
 /** Put a client on the waitlist by hand (phone call, walk-in): name, phone, service, date, optional time. */
 export function WaitlistSheet({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: () => void }) {

@@ -1,3 +1,4 @@
+import { canOpen } from '@/lib/access';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -42,7 +43,7 @@ export default function PostStats() {
           <Pill icon="tag" text={tr('v3.paidOptional')} />
           <T k="h3" style={{ marginTop: 4 }}>{tr('v3.promoteTitle')}</T>
           <T k="sm" color={t.muted}>{tr('v3.promoteBody')}</T>
-          <Button kind="dk" label={tr('v3.adTitle')} onPress={() => setPromo(true)} style={{ marginTop: 6 }} />
+          {canOpen(salon, 'promotion') ? <Button kind="dk" label={tr('v3.adTitle')} onPress={() => setPromo(true)} style={{ marginTop: 6 }} /> : null}
         </Card>
       </ScrollView>
       <PromoteSheet open={promo} onClose={() => setPromo(false)} />

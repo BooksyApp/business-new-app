@@ -13,12 +13,19 @@ import { apiM } from '@/lib/api-more';
 import { useApp } from '@/lib/app';
 import { dateLabel, fromIso, money } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { can } from '@/lib/access';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
 /** Client card: prepaid session packages with a remaining-sessions ring, "sell a package" and "plan a session". */
-export function ClientPackages({ clientId, clientName }: { clientId: string | number; clientName: string }) {
+export function ClientPackages(p: { clientId: string | number; clientName: string }) {
+  const { salon } = useApp();
+  // PERMS-2026-12: the whole block needs package.view; selling needs package.sell.
+  return can(salon, 'package.view') ? <ClientPackagesBody {...p} /> : null;
+}
+
+function ClientPackagesBody({ clientId, clientName }: { clientId: string | number; clientName: string }) {
   const { t } = useTheme();
   const router = useRouter();
   const { salon, bump } = useApp();
@@ -49,12 +56,12 @@ export function ClientPackages({ clientId, clientName }: { clientId: string | nu
                 {p.expires_at ? <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('ux.expires', { d: dateLabel(fromIso(p.expires_at)) })}</Text> : null}
               </View>
             </View>
-            {left > 0 ? <Btn small label={tr('ux.planSession')} icon="cal" variant="secondary" onPress={() => router.push({ pathname: '/booking/new', params: { clientId: String(clientId), clientName } })} /> : null}
+            {left > 0 && can(salon, 'booking.create') ? <Btn small label={tr('ux.planSession')} icon="cal" variant="secondary" onPress={() => router.push({ pathname: '/booking/new', params: { clientId: String(clientId), clientName } })} /> : null}
           </Card>
         );
       })}
       {pkgOff ? <ComingSoonNote kind="feature" /> : null}
-      <Btn label={tr('ux.sellPackage')} icon="gift" variant="secondary" disabled={pkgOff} onPress={() => setSheet(true)} />
+      {can(salon, 'package.sell') ? <Btn label={tr('ux.sellPackage')} icon="gift" variant="secondary" disabled={pkgOff} onPress={() => setSheet(true)} /> : null}
       <BottomSheet open={sheet} onClose={() => setSheet(false)}>
         <View style={{ paddingBottom: 18, gap: 10 }}>
           <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 4 }}>{tr('ux.sellPackage')}</Text>

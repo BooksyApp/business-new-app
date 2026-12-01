@@ -8,7 +8,7 @@ import { getLocale } from '@/i18n';
  * null = owner only; a section not listed is open to the whole team. Any one of the listed keys opens it.
  */
 const NEEDS: Record<string, string[] | null> = {
-  sales: ['sale.create', 'sale.view'], reports: ['report.dashboard', 'report.revenue', 'report.bookings', 'report.services', 'report.clients', 'report.team'],
+  sales: ['sale.create', 'sale.view'], reports: ['report.dashboard'], // this line's Reports screen is the KPI dashboard only (GET /analytics/.../dashboard)
   custom: ['report.custom'], plan: ['report.revenue_plan'],
   finance: ['finance.ledger', 'payout.view', 'tip.view', 'cash_drawer.view', 'cash_drawer.history', 'invoice.view', 'tax.view', 'pnl.view'],
   payroll: ['payroll.view'], expenses: ['expense.view'],
@@ -17,16 +17,18 @@ const NEEDS: Record<string, string[] | null> = {
   marketing: ['campaign.view', 'promo.view', 'loyalty.manage', 'referral.view', 'automation.manage'],
   offers: ['booking.slot_discounts'], loyaltycards: ['loyalty.view', 'loyalty.manage'],
   inventory: ['product.view'], suppliers: ['supplier.view', 'purchase_order.view'], resources: ['resource.manage'],
-  shop: ['business.online_sales', 'shop_order.view'],
+  shop: ['business.online_sales'],
   team: ['staff.edit', 'staff.create', 'staff.schedule', 'timeoff.manage', 'role.view'], rota: ['rota.manage'],
-  giftcards: ['giftcard.sell', 'giftcard.view'],
-  texts: ['business.notifications'], profile: ['business.profile'], settings: ['business.profile', 'business.online_booking'],
+  giftcards: ['giftcard.sell', 'giftcard.view', 'giftcard.redeem'],
+  texts: ['business.notifications'], profile: ['business.profile'], // settings: open to every member (language, theme, password); its salon rows check their own keys
   hours: ['business.hours', 'business.closures'], clients: ['client.view'],
   reviews: ['review.reply', 'review.reports_view'], messages: ['message.read'],
   services: ['service.create', 'service.edit', 'category.manage', 'combo.manage'],
   groups: ['service.create', 'service.edit', 'category.manage', 'combo.manage'],
   combos: ['service.create', 'service.edit', 'category.manage', 'combo.manage'],
   views: ['look.create', 'look.edit', 'look.delete'],
+  // routes outside the sections (deep links): new booking, story/look composer
+  newbooking: ['booking.create'], story: ['story.create'],
 };
 
 type WithAccess = Business & { isOwner?: boolean; myPermissions?: string[]; myStaffId?: string | number | null };
@@ -58,6 +60,18 @@ export function canOnBooking(salon: Business | null | undefined, permission: str
   if (!s || s.isOwner || !Array.isArray(s.myPermissions)) return true;
   if (staffId != null && s.myStaffId != null && String(staffId) === String(s.myStaffId)) return true;
   return can(salon, 'booking.manage_all');
+}
+
+/** This staff id is the signed-in member's own (owners and entries without roles count as everyone's). */
+export function isOwn(salon: Business | null | undefined, staffId?: string | number | null): boolean {
+  const s = salon as WithAccess | null | undefined;
+  if (!s || s.isOwner || !Array.isArray(s.myPermissions)) return true;
+  return staffId != null && s.myStaffId != null && String(staffId) === String(s.myStaffId);
+}
+
+/** Someone's time off: one's own with timeoff.request, anyone's with timeoff.manage (the server's column rule). */
+export function canOnTimeOff(salon: Business | null | undefined, staffId?: string | number | null): boolean {
+  return can(salon, 'timeoff.manage') || (can(salon, 'timeoff.request') && isOwn(salon, staffId));
 }
 
 /** The owner, or a role with "Edit roles". */

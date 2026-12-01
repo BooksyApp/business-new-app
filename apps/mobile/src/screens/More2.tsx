@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import { useEffect, useState } from 'react';
 import { toast } from '@/lib/toast';
 import { FlatList, TextInput, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -20,6 +21,9 @@ import { addDays, dateLabel, fromIso, money, sameDay, startOfWeek, weekdayShort 
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: booking.slot_discounts (Offers: OffersHub / ServiceOffers row)
+// perm-guard: owner.branches (Branches: owner-only section)
+// perm-guard: rota.manage (RotaView: section rota)
 
 const CATS = ['BOOKING', 'PAYMENT', 'ACCOUNT', 'SALON_PROFILE', 'BUG', 'FEEDBACK', 'OTHER'] as const;
 const N = (v: number | string | null | undefined) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -231,7 +235,8 @@ export function OnlineShop({ onBack }: { onBack: () => void }) {
           </ComingSoonGate>
         </ScrollView>
       )}
-      {s ? <StickyCta label={tr('common.save')} loading={busy} disabled={!pf.onlinePayments} onPress={() => void save()} /> : null}
+      {/* PERMS-2026-12: changing online sales is business.online_sales */}
+      {s && can(salon, 'business.online_sales') ? <StickyCta label={tr('common.save')} loading={busy} disabled={!pf.onlinePayments} onPress={() => void save()} /> : null}
     </Screen>
   );
 }

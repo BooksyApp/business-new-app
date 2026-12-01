@@ -1,3 +1,5 @@
+import { can } from '@/lib/access';
+import { useApp } from '@/lib/app';
 import { useMemo, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -127,6 +129,7 @@ export function ClientSheet({ open, onClose, sid, clients, value, onChange, onCr
   const { t } = useTheme();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const { salon } = useApp();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -186,7 +189,7 @@ export function ClientSheet({ open, onClose, sid, clients, value, onChange, onCr
             })}
             {!list.length ? <T k="sm" color={t.muted} lines={1} style={{ textAlign: 'center', paddingVertical: 18 }}>{tr('n4.noClientFound')}</T> : null}
           </ScrollView>
-          <Button kind="fl" icon="plus" label={tr('n4.newClient')} onPress={() => { setName(q.trim()); setAdding(true); }} />
+          {can(salon, 'client.create') ? <Button kind="fl" icon="plus" label={tr('n4.newClient')} onPress={() => { setName(q.trim()); setAdding(true); }} /> : null}
         </View>
       )}
     </BottomSheet>

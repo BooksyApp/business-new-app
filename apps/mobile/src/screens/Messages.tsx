@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import React, { useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, RefreshControl, TextInput, View } from 'react-native';
@@ -50,6 +51,9 @@ function Thread({ sid, c, onBack }: { sid: string; c: InboxSummary; onBack: () =
   const { t } = useTheme();
   const ins = useSafeAreaInsets();
   const th = useLoad(() => api.conversation(sid, c.conversationId), [c.conversationId]);
+  const { salon } = useApp();
+  // PERMS-2026-12: the reply box only for a role with message.send.
+  const maySend = can(salon, 'message.send');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef<FlatList>(null);
@@ -84,14 +88,14 @@ function Thread({ sid, c, onBack }: { sid: string; c: InboxSummary; onBack: () =
               </View>
             )} />
         )}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 12, paddingBottom: Math.max(18, ins.bottom + 6) }}>
+        {maySend ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 12, paddingBottom: Math.max(18, ins.bottom + 6) }}>
           <TextInput value={text} onChangeText={setText} placeholder={tr('msg.reply')} placeholderTextColor={t.ink3} multiline accessibilityLabel={tr('msg.reply')}
             style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 24, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, fontFamily: font.m, fontSize: 15, color: t.ink }} />
           <Pressable onPress={() => void send()} disabled={busy || !text.trim()} haptic accessibilityRole="button" accessibilityLabel={tr('msg.send')}
             style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.violet, alignItems: 'center', justifyContent: 'center', opacity: busy || !text.trim() ? 0.5 : 1 }}>
             <Icon name="send" size={22} color="#fff" />
           </Pressable>
-        </View>
+        </View> : <View style={{ height: Math.max(18, ins.bottom + 6) }} />}
       </KeyboardAvoidingView>
     </Screen>
   );

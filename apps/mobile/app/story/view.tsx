@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, PanResponder, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -88,7 +89,7 @@ export default function StoryView() {
         <Avatar uri={own ? (salon as { logoUrl?: string } | null)?.logoUrl : avatar} name={who} size={34} />
         <Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: '#fff', flexShrink: 1 }}>{who} <Text style={{ fontFamily: font.r, color: 'rgba(255,255,255,.8)' }}>{tr('v3.hourAgo')}</Text></Text>
         <View style={{ flex: 1 }} />
-        {own ? <Pressable onPress={del} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={8} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Icon name="dots" size={22} color="#fff" /></Pressable> : null}
+        {own && can(salon, 'story.delete') ? <Pressable onPress={del} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={8} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Icon name="dots" size={22} color="#fff" /></Pressable> : null}
         <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={tr('v2.close')} hitSlop={8} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Icon name="x" size={22} color="#fff" /></Pressable>
       </View>
       <TagLayer tags={parseTags(cur?.photoTags)} w={SW} h={SH} ar={ar || null} top={ins.top + 84} bottom={Math.max(ins.bottom, 12) + 70} />

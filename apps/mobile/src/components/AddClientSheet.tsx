@@ -9,6 +9,7 @@ import { api, type Client } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: client.create (opener in clients tab)
 
 /** "Müştəri əlavə et" sheet (BF48-3): name is required, e-mail or phone, two consents recorded on create. */
 export function AddClientSheet({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (c: Client) => void }) {

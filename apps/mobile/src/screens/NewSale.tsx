@@ -21,6 +21,7 @@ import { dateLabel, fromIso, hhmm, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: sale.create (rendered by Sales only when sale.create)
 
 type Line = { key: number; serviceId?: string | number; productId?: string | number; name: string; price: number; qty: number };
 type Tender = { key: number; method: 'CASH' | 'CARD_TERMINAL' | 'GIFT_CARD'; amount: string; code: string };
@@ -166,11 +167,13 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const [pct, setPct] = useState(0);
   const setTipPct = (p: number) => { setPct(p); setTip(p ? String(Math.round(sub * p) / 100) : ''); };
   const ICON: Record<string, string> = { CASH: 'cash', CARD_TERMINAL: 'card', SPLIT: 'wallet', GIFT_CARD: 'gift', MEMBERSHIP: 'crown', PACKAGE: 'box' };
-  const kinds: { k: Kind; label: string }[] = [{ k: 'items', label: tr('sp.kItems') }, { k: 'package', label: tr('sp.kPackage') }, { k: 'membership', label: tr('sp.kMembership') }, { k: 'gift', label: tr('sp.kGift') }];
+  // PERMS-2026-12: each sale kind only for a role that may sell it (packages: package.sell, plans: package.view, gift cards: giftcard.sell).
+  const KIND_KEY: Record<Kind, string | null> = { items: null, package: 'package.sell', membership: 'package.view', gift: 'giftcard.sell' };
+  const kinds: { k: Kind; label: string }[] = ([{ k: 'items', label: tr('sp.kItems') }, { k: 'package', label: tr('sp.kPackage') }, { k: 'membership', label: tr('sp.kMembership') }, { k: 'gift', label: tr('sp.kGift') }] as { k: Kind; label: string }[]).filter((x) => !KIND_KEY[x.k] || can(salon, KIND_KEY[x.k]!));
   const pickHead = (<>
     <BackBar label={tr('v2.back')} onBack={onClose} />
     <Title sub={salon?.name} style={{ paddingBottom: 10 }}>{tr('sl.title')}</Title>
-    <ChipRow style={{ marginBottom: 10 }}>{kinds.map((x) => <KChip key={x.k} label={x.label} on={kind === x.k} onPress={() => switchKind(x.k)} />)}</ChipRow>
+    {kinds.length > 1 ? <ChipRow style={{ marginBottom: 10 }}>{kinds.map((x) => <KChip key={x.k} label={x.label} on={kind === x.k} onPress={() => switchKind(x.k)} />)}</ChipRow> : null}
   </>);
   const bar = (label: string, enabled: boolean, onPress: () => void, sub?: string) => (
     <CtaBar>

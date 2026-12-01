@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -23,8 +24,13 @@ export function Suppliers({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';
-  const [tab, setTab] = useState<'suppliers' | 'count' | 'orders'>('suppliers');
-  const sup = useLoad(() => apiM.suppliers(sid), [sid]);
+  // PERMS-2026-12: tabs by key (suppliers: supplier.view, orders: purchase_order.view, count: stock.count); edits by their manage keys.
+  type Tab = 'suppliers' | 'count' | 'orders';
+  const TAB_OK: Record<Tab, boolean> = { suppliers: can(salon, 'supplier.view'), orders: can(salon, 'purchase_order.view'), count: can(salon, 'stock.count') && can(salon, 'stock.view') };
+  const tabs = (['suppliers', 'orders', 'count'] as Tab[]).filter((k) => TAB_OK[k]);
+  const [tab, setTab] = useState<Tab>(tabs[0] ?? 'suppliers');
+  const supMan = can(salon, 'supplier.manage'); const poMan = can(salon, 'purchase_order.manage'); const poRecv = can(salon, 'purchase_order.receive');
+  const sup = useLoad(() => (TAB_OK.suppliers || TAB_OK.orders ? apiM.suppliers(sid).catch(() => []) : Promise.resolve([])), [sid]);
   const lv = useLoad(() => (tab === 'count' ? apiM.stockLevels(sid) : Promise.resolve([] as StockLevel[])), [sid, tab]);
   const ord = useLoad(() => (tab === 'orders' ? apiM.orders(sid) : Promise.resolve([] as PurchaseOrder[])), [sid, tab]);
   const [oSheet, setOSheet] = useState<'new' | string | null>(null);
@@ -76,11 +82,11 @@ export function Suppliers({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <Header title={tab === 'suppliers' ? tr('ux.suppliers') : tab === 'orders' ? tr('ux.orders') : tr('ux.stockCount')} subtitle={salon?.name} onBack={onBack} right={tab === 'suppliers' ? <Circ icon="plus" violet label={tr('ux.supplierNew')} onPress={() => setD({ ...blank })} /> : tab === 'orders' ? <Circ icon="plus" violet label={tr('ux.orderNew')} onPress={() => { setOQty({}); setOSup(''); setOSheet('new'); }} /> : undefined} />
+      <Header title={tab === 'suppliers' ? tr('ux.suppliers') : tab === 'orders' ? tr('ux.orders') : tr('ux.stockCount')} subtitle={salon?.name} onBack={onBack} right={tab === 'suppliers' && supMan ? <Circ icon="plus" violet label={tr('ux.supplierNew')} onPress={() => setD({ ...blank })} /> : tab === 'orders' && poMan ? <Circ icon="plus" violet label={tr('ux.orderNew')} onPress={() => { setOQty({}); setOSup(''); setOSheet('new'); }} /> : undefined} />
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 14 }}>
-        <Chip label={tr('ux.suppliers')} active={tab === 'suppliers'} onPress={() => setTab('suppliers')} />
-        <Chip label={tr('ux.orders')} active={tab === 'orders'} onPress={() => setTab('orders')} />
-        <Chip label={tr('ux.stockCount')} active={tab === 'count'} onPress={() => setTab('count')} />
+        {TAB_OK.suppliers ? <Chip label={tr('ux.suppliers')} active={tab === 'suppliers'} onPress={() => setTab('suppliers')} /> : null}
+        {TAB_OK.orders ? <Chip label={tr('ux.orders')} active={tab === 'orders'} onPress={() => setTab('orders')} /> : null}
+        {TAB_OK.count ? <Chip label={tr('ux.stockCount')} active={tab === 'count'} onPress={() => setTab('count')} /> : null}
       </View>
       {tab === 'suppliers' ? (
         sup.error ? <ErrorState error={sup.error} onRetry={() => void sup.reload()} /> : sup.loading && !sup.data ? <Skeleton rows={3} height={96} /> : (
@@ -89,7 +95,7 @@ export function Suppliers({ onBack }: { onBack: () => void }) {
             ListEmptyComponent={<StateView icon="store" title={tr('ux.noSuppliers')} body={tr('ux.noSuppliersBody')} actionLabel={tr('ux.supplierNew')} onAction={() => setD({ ...blank })} />}
             renderItem={({ item: s }: { item: Supplier }) => (
               <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 92, opacity: s.is_active === false ? 0.6 : 1 }}>
-                <Pressable onPress={() => setD({ id: String(s.id), name: s.name, contact: s.contact_name ?? '', email: s.email ?? '', phone: s.phone ?? '', account: s.account_number ?? '', notes: s.notes ?? '', active: s.is_active !== false })} accessibilityRole="button" accessibilityLabel={s.name} noScale style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <Pressable onPress={!supMan ? undefined : () => setD({ id: String(s.id), name: s.name, contact: s.contact_name ?? '', email: s.email ?? '', phone: s.phone ?? '', account: s.account_number ?? '', notes: s.notes ?? '', active: s.is_active !== false })} accessibilityRole="button" accessibilityLabel={s.name} noScale style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                   <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 22, color: t.vtext }}>{s.name.slice(0, 1).toUpperCase()}</Text></View>
                   <View style={{ flex: 1, gap: 2 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 18, letterSpacing: -0.3, color: t.ink }}>{s.name}</Text><Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 14.5, color: t.muted }}>{[s.contact_name, s.phone].filter(Boolean).join(' · ') || s.email || '—'}</Text>{s.is_active === false ? <Pill text={tr('team.inactive')} tone="muted" /> : null}</View>
                 </Pressable>
@@ -170,8 +176,8 @@ export function Suppliers({ onBack }: { onBack: () => void }) {
                 </View>
               ))}
             </ScrollView>
-            {oDetail.status === 'DRAFT' ? <Btn label={tr('ux.markOrdered')} loading={busy} onPress={() => { setBusy(true); void apiM.orderMark(sid, oDetail.id).then(() => { setODetail(null); void ord.reload(); }).catch((e: Error) => toast(e.message, 'error')).finally(() => setBusy(false)); }} /> : null}
-            {oDetail.status === 'ORDERED' ? <Btn label={tr('ux.receiveAll')} icon="check" loading={busy} onPress={() => { setBusy(true); void apiM.orderReceive(sid, oDetail.id, oDetail.lines.filter((l) => Number(l.quantity) - Number(l.received) > 0).map((l) => ({ lineId: l.id, quantity: Number(l.quantity) - Number(l.received) }))).then(() => { toast(tr('ux.orderReceived'), 'success'); setODetail(null); void ord.reload(); bump(); }).catch((e: Error) => toast(e.message, 'error')).finally(() => setBusy(false)); }} /> : null}
+            {oDetail.status === 'DRAFT' && poMan ? <Btn label={tr('ux.markOrdered')} loading={busy} onPress={() => { setBusy(true); void apiM.orderMark(sid, oDetail.id).then(() => { setODetail(null); void ord.reload(); }).catch((e: Error) => toast(e.message, 'error')).finally(() => setBusy(false)); }} /> : null}
+            {oDetail.status === 'ORDERED' && poRecv ? <Btn label={tr('ux.receiveAll')} icon="check" loading={busy} onPress={() => { setBusy(true); void apiM.orderReceive(sid, oDetail.id, oDetail.lines.filter((l) => Number(l.quantity) - Number(l.received) > 0).map((l) => ({ lineId: l.id, quantity: Number(l.quantity) - Number(l.received) }))).then(() => { toast(tr('ux.orderReceived'), 'success'); setODetail(null); void ord.reload(); bump(); }).catch((e: Error) => toast(e.message, 'error')).finally(() => setBusy(false)); }} /> : null}
           </View>
         ) : null}
       </BottomSheet>

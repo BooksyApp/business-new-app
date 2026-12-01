@@ -1,3 +1,4 @@
+import { can, canOnBooking, canOpen } from '@/lib/access';
 import React, { useState } from 'react';
 import { toast } from '@/lib/toast';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
@@ -31,6 +32,8 @@ export default function Notifications() {
   const { t } = useTheme();
   const router = useRouter();
   const { salon, user, version, bump } = useApp();
+  // PERMS-2026-12: every action below only for a role holding its key.
+  const wlManage = can(salon, 'waitlist.manage'); const wlOffer = can(salon, 'waitlist.offer'); const mayBook = can(salon, 'booking.create');
   const [busyId, setBusyId] = useState<string | null>(null);
   const inset = useDockInset(16);
   const { perm: pushPerm, enable: enableNow } = usePushPerm(user?.userId);
@@ -113,8 +116,8 @@ export default function Notifications() {
                   <Text style={{ fontFamily: font.r, fontSize: 14.5, lineHeight: 20, color: t.ink }}><Text style={{ fontFamily: font.b }}>{a.clientName || '-'}</Text> {tr('v3.bookedOnline')}: {a.serviceName}, {hhmm(a.startTime)}</Text>
                   <T k="sm" color={t.muted}>{dateLabel(fromIso(a.appointmentDate))}{a.staffName ? ` · ${a.staffName}` : ''}</T>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                    <Button size="sm" label={tr('v2.confirm')} loading={busyId === a.id} onPress={() => void confirm(a.id)} />
-                    <Button size="sm" kind="fl" label={tr('n4.reject')} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), reject: '1' } })} />
+                    {canOnBooking(salon, 'booking.confirm', a.staffId) ? <Button size="sm" label={tr('v2.confirm')} loading={busyId === a.id} onPress={() => void confirm(a.id)} /> : null}
+                    {canOnBooking(salon, 'booking.cancel', a.staffId) ? <Button size="sm" kind="fl" label={tr('n4.reject')} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), reject: '1' } })} /> : null}
                   </View>
                 </View>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.violet, marginTop: 6 }} />
@@ -134,8 +137,8 @@ export default function Notifications() {
                       <T k="t1" style={{ fontFamily: font.b }}>{readableServerText(n.title)}</T>
                       {n.body ? <T k="body" color={t.ink}>{readableServerText(n.body)}</T> : null}
                       <T k="sm" color={t.muted}>{when(at(n))}</T>
-                      {ty === 'reviews' ? <Button size="sm" kind="fl" label={tr('v3.reply')} style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => router.push('/section/reviews')} /> : null}
-                      {ty === 'stock' ? <Button size="sm" kind="fl" label={tr('v3.orderNote')} style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => router.push('/section/inventory')} /> : null}
+                      {ty === 'reviews' && can(salon, 'review.reply') ? <Button size="sm" kind="fl" label={tr('v3.reply')} style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => router.push('/section/reviews')} /> : null}
+                      {ty === 'stock' && canOpen(salon, 'inventory') ? <Button size="sm" kind="fl" label={tr('v3.orderNote')} style={{ alignSelf: 'flex-start', marginTop: 8 }} onPress={() => router.push('/section/inventory')} /> : null}
                     </View>
                     {!n.readAt ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.violet, marginTop: 6 }} /> : null}
                   </Card>
@@ -157,8 +160,8 @@ export default function Notifications() {
               ))}
             </>
           ) : null}
-          {filter === 'all' ? <Group label={tr('notifications.waitlist')} /> : null}
-          {filter === 'all' ? waitlist.map((w) => (
+          {filter === 'all' && can(salon, 'waitlist.view') && (waitlist.length > 0 || wlManage) ? <Group label={tr('notifications.waitlist')} /> : null}
+          {filter === 'all' && can(salon, 'waitlist.view') ? waitlist.map((w) => (
             <Card key={w.id} style={{ padding: 14, gap: 10 }}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 {lead('user-plus')}
@@ -166,15 +169,15 @@ export default function Notifications() {
                   <T k="t1" lines={1}>{w.clientName || '-'}</T>
                   <T k="sm" color={t.muted} lines={2}>{tr('notifications.waitingFor', { service: w.serviceName ?? '-' })}{w.preferredDate ? ` · ${dateLabel(fromIso(w.preferredDate))}` : ''}</T>
                 </View>
-                <IconBtn icon="trash" label={tr('wl.remove')} color={t.gink} onPress={() => void apiX.removeWaitlist(salon?.id ?? '', w.id).then(() => { bump(); }).catch((e: Error) => toast(e.message, 'error'))} />
+                {wlManage ? <IconBtn icon="trash" label={tr('wl.remove')} color={t.gink} onPress={() => void apiX.removeWaitlist(salon?.id ?? '', w.id).then(() => { bump(); }).catch((e: Error) => toast(e.message, 'error'))} /> : null}
               </View>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button size="sm" label={tr('wl.book')} onPress={() => { const c = findClient(w.clientName, w.clientPhone); router.push({ pathname: '/booking/new', params: { ...(c ? { clientId: String(c.id), clientName: `${c.firstName} ${c.lastName ?? ''}`.trim() } : {}), date: w.preferredDate ?? undefined } }); }} />
-                <Button size="sm" kind="fl" label={tr('ad.offer')} onPress={() => setOfferId(String(w.id))} />
-              </View>
+              {mayBook || wlOffer ? <View style={{ flexDirection: 'row', gap: 8 }}>
+                {mayBook ? <Button size="sm" label={tr('wl.book')} onPress={() => { const c = findClient(w.clientName, w.clientPhone); router.push({ pathname: '/booking/new', params: { ...(c ? { clientId: String(c.id), clientName: `${c.firstName} ${c.lastName ?? ''}`.trim() } : {}), date: w.preferredDate ?? undefined } }); }} /> : null}
+                {wlOffer ? <Button size="sm" kind="fl" label={tr('ad.offer')} onPress={() => setOfferId(String(w.id))} /> : null}
+              </View> : null}
             </Card>
           )) : null}
-          {filter === 'all' ? <Button kind="ghost" size="sm" icon="plus" label={tr('wl.add')} onPress={() => setWlOpen(true)} style={{ alignSelf: 'flex-start' }} /> : null}
+          {filter === 'all' && wlManage ? <Button kind="ghost" size="sm" icon="plus" label={tr('wl.add')} onPress={() => setWlOpen(true)} style={{ alignSelf: 'flex-start' }} /> : null}
           {empty ? <EmptyState photo={'demo:f03'} title={tr('v2.allRead')} body={tr('v2.allReadBody')} /> : null}
         </ScrollView>
       )}

@@ -1,5 +1,6 @@
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { myAccess, pageAllowed } from "@/components/layout/navigation";
 import { staticFrames, staticFrameComponents } from "@/bz-static";
 import Sprite from "@/bz-static/Sprite";
 import { NAV, ROUTES, GATES } from "./routes";
@@ -63,6 +64,18 @@ export default function FrameShell({ route }: { route: string }) {
   const meta = staticFrames.find((f) => f.id === id);
   const Comp = id ? staticFrameComponents[id] : undefined;
   const base = salonKey ? `/${salonKey}` : "";
+  // PERMS-2026-12: the frames' sidebar / dock entries a role leaves out are hidden (same PAGE_NEEDS map as the panel),
+  // and a frame route opened directly without the permission goes back to the calendar.
+  const access = myAccess();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = box.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>(".sbx .sb, .tab").forEach((el) => {
+      const to = NAV[(el.textContent ?? "").trim()];
+      el.style.display = to && !pageAllowed(access, `/${to}`) ? "none" : "";
+    });
+  });
 
   const onClick = (e: React.MouseEvent) => {
     const el = e.target as HTMLElement;
@@ -77,13 +90,14 @@ export default function FrameShell({ route }: { route: string }) {
     if (nav.classList.contains("swt")) return navigate("/");
     const label = (nav.textContent ?? "").trim();
     const to = NAV[label];
-    if (to) navigate(`${base}/${to}`);
+    if (to && pageAllowed(access, `/${to}`)) navigate(`${base}/${to}`);
   };
 
+  if (!pageAllowed(access, `/${route.replace(/\/:.*$/, "")}`)) return <Navigate to={`${base}/calendar`} replace />;
   if (!Comp || !meta) return <div className="bzw-empty">—</div>;
   const zoom = meta.kind === "d" && width < meta.w ? width / meta.w : 1;
   return (
-    <div className={"bzw bzw-" + meta.kind + (gated && gate.disable ? " bzw-gated" : "")} onClick={onClick} style={{ zoom }} aria-disabled={gated && gate.disable ? true : undefined}>
+    <div ref={box} className={"bzw bzw-" + meta.kind + (gated && gate.disable ? " bzw-gated" : "")} onClick={onClick} style={{ zoom }} aria-disabled={gated && gate.disable ? true : undefined}>
       {gated && (
         <div className="bzw-soon" style={{ zoom: 1 / zoom }}>
           <ComingSoonNote kind={gate.kind} />

@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from '@/components/Icon';
@@ -28,7 +29,8 @@ export function LocationCard() {
   const { salon, bump } = useApp();
   const { known, hasPin } = useSalonPin();
   const [open, setOpen] = useState(false);
-  if (!known || hasPin || !salon) return null;
+  // PERMS-2026-12: setting the salon's map pin is business.profile.
+  if (!known || hasPin || !salon || !can(salon, 'business.profile')) return null;
   async function save(r: PinResult) {
     setOpen(false);
     try { await apiB.updateBusiness(salon!.id, { latitude: r.latitude, longitude: r.longitude }); toast(tr('lp.saved'), 'success'); bump(); }

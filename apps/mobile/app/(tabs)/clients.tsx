@@ -1,3 +1,5 @@
+import { guarded } from '@/components/RouteGuard';
+import { can } from '@/lib/access';
 import React, { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -28,7 +30,9 @@ const inSeg = (c: ClientWithStats, s: Seg) =>
   s === 'all' ? true : s === 'vip' ? isVip(c) : s === 'new' ? isNew(c) : s === 'lapsed' ? isLapsed(c) : s === 'regular' ? visitsOf(c) >= 3 : visitsOf(c) === 0;
 
 /** Müştərilər (artifact "Müştərilər"): like an Instagram follower list. Search, segment chips with counts, photo, one line, last visit. */
-export default function Clients() {
+export default guarded('clients', Clients);
+
+function Clients() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
@@ -38,6 +42,8 @@ export default function Clients() {
   const [seg, setSeg] = useState<Seg>('all');
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  // PERMS-2026-12: import / add need their keys (hidden, not disabled).
+  const mayAdd = can(salon, 'client.create'); const mayImport = can(salon, 'client.import');
   const list = useLoad(async () => { const r = await api.clientsWithStats(salon?.id ?? ''); rememberClients(r); return r; }, [salon?.id, version]);
   const all = list.data ?? [];
   const rows = useMemo(() => {
@@ -52,13 +58,13 @@ export default function Clients() {
 
   return (
     <Screen style={{ paddingTop: ins.top }}>
-      <TopBar title={tr('v2.clientsTitle')} right={<><IconBtn icon="sliders" label={tr('ux.import')} onPress={() => setImporting(true)} /><IconBtn icon="plus" label={tr('v2.addClient')} onPress={() => setAdding(true)} /></>} />
+      <TopBar title={tr('v2.clientsTitle')} right={<>{mayImport ? <IconBtn icon="sliders" label={tr('ux.import')} onPress={() => setImporting(true)} /> : null}{mayAdd ? <IconBtn icon="plus" label={tr('v2.addClient')} onPress={() => setAdding(true)} /> : null}</>} />
       <View style={{ paddingHorizontal: 20, marginTop: 4 }}>
         <SearchBar value={q} onChangeText={setQ} placeholder={tr('v2.searchClient')} />
       </View>
       {empty ? (
         <EmptyState photo="demo:p7755235" title={tr('v2.emptyClientsTitle')} body={tr('v2.emptyClientsBody')}
-          action={{ label: tr('v2.addClient'), icon: 'plus', onPress: () => setAdding(true) }} secondary={{ label: tr('ux.import'), icon: 'users', onPress: () => setImporting(true) }} />
+          action={mayAdd ? { label: tr('v2.addClient'), icon: 'plus', onPress: () => setAdding(true) } : undefined} secondary={mayImport ? { label: tr('ux.import'), icon: 'users', onPress: () => setImporting(true) } : undefined} />
       ) : (
         <>
           <ChipRow style={{ marginTop: 14, marginBottom: 6 }}>
@@ -93,8 +99,8 @@ export default function Clients() {
           )}
         </>
       )}
-      <ImportSheet open={importing} onClose={() => setImporting(false)} onDone={() => { void list.reload(); }} />
-      <AddClientSheet open={adding} onClose={() => setAdding(false)} onCreated={(c) => { setAdding(false); router.push(`/client/${encodeURIComponent(String(c.id))}`); }} />
+      {mayImport ? <ImportSheet open={importing} onClose={() => setImporting(false)} onDone={() => { void list.reload(); }} /> : null}
+      {mayAdd ? <AddClientSheet open={adding} onClose={() => setAdding(false)} onCreated={(c) => { setAdding(false); router.push(`/client/${encodeURIComponent(String(c.id))}`); }} /> : null}
     </Screen>
   );
 }

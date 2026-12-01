@@ -13,7 +13,7 @@ import { t as tr } from '@/i18n';
 import { api, toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
-import { can } from '@/lib/access';
+import { can, canAny } from '@/lib/access';
 import { addDays, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -45,11 +45,13 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const [view, setView] = useState<PayView>('main');
   const [mo, setMo] = useState(0);
   const month = toDay(new Date(new Date().getFullYear(), new Date().getMonth() - mo, 1)).slice(0, 7);
-  const rules = useLoad(() => apiB.commissionRules(sid), [sid]);
+  // PERMS-2026-12: commission rules (commission.view), timesheets (timesheet.view), targets (staff.targets).
+  const seeRules = can(salon, 'commission.view'); const seeTime = canAny(salon, 'timesheet.view', 'timesheet.clock');
+  const rules = useLoad(() => (seeRules ? apiB.commissionRules(sid) : Promise.resolve([] as Awaited<ReturnType<typeof apiB.commissionRules>>)), [sid, seeRules]);
   const staff = useLoad(() => api.staff(sid), [sid]);
   const targets = useLoad(() => apiB.targets(sid, month).catch(() => []), [sid, month]);
   const clocks = useLoad(() => (view === 'time' ? apiB.clockedIn(sid).catch(() => []) : Promise.resolve([])), [sid, view]);
-  const sheet = useLoad(() => (view === 'time' ? apiB.timesheets(sid, toDay(addDays(new Date(), -13)), toDay(new Date())).catch(() => null) : Promise.resolve(null)), [sid, view]);
+  const sheet = useLoad(() => (view === 'time' && can(salon, 'timesheet.view') ? apiB.timesheets(sid, toDay(addDays(new Date(), -13)), toDay(new Date())).catch(() => null) : Promise.resolve(null)), [sid, view]);
   const runs = useLoad(() => apiB.payrollRuns(sid).catch(() => []), [sid]);
   const [rc, setRc] = useState<(typeof CATS)[number]>('DEFAULT'); const [rt, setRt] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE'); const [rv, setRv] = useState(''); const [rs, setRs] = useState('');
   const [sp, setSp] = useState<string | null>(null); const [rev, setRev] = useState(''); const [bk, setBk] = useState('');
@@ -134,9 +136,9 @@ export function Payroll({ onBack }: { onBack: () => void }) {
                 );
               })}
               <View style={{ marginTop: 18 }}>
-                <ListItem first title={tr('pr.rulesRow')} onPress={() => setView('rules')} right={chev} />
-                <ListItem title={tr('pr.runsRow')} onPress={() => setView('runs')} right={chev} />
-                <ListItem title={tr('pr.time')} onPress={() => setView('time')} right={chev} />
+                {seeRules ? <ListItem first title={tr('pr.rulesRow')} onPress={() => setView('rules')} right={chev} /> : null}
+                <ListItem first={!seeRules} title={tr('pr.runsRow')} onPress={() => setView('runs')} right={chev} />
+                {seeTime ? <ListItem title={tr('pr.time')} onPress={() => setView('time')} right={chev} /> : null}
               </View>
             </>
           ) : null}
@@ -210,9 +212,11 @@ export function Payroll({ onBack }: { onBack: () => void }) {
                 <Row bold label={tr('sl.total')} value={money(selL.total, cur)} />
               </>
             ) : <T k="t2" color={t.muted} style={{ marginVertical: 8 }}>{tr('pr.noRunMonth')}</T>}
+            {can(salon, 'staff.targets') ? <>
             <SecHead title={tr('pr.monthTarget')} style={{ marginHorizontal: 0, marginTop: 18, marginBottom: 10 }} />
             <Field label={`${tr('pr.revTarget')} (${cur ?? 'AZN'})`} value={rev} onChangeText={setRev} keyboardType="decimal-pad" />
             <Field label={tr('pr.bkTarget')} value={bk} onChangeText={setBk} keyboardType="number-pad" />
+            </> : null}
             {err ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{err}</T> : null}
             {can(salon, 'staff.targets') ? <Button block label={tr('common.save')} loading={busy} onPress={() => sp != null && void run(() => apiB.setTarget(sid, sp, month, { revenueTarget: num(rev) || 0, bookingsTarget: Math.round(num(bk)) || 0 }), () => { setSp(null); void targets.reload(); }, setErr)} /> : null}
             <View style={{ height: 16 }} />

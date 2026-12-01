@@ -1,3 +1,4 @@
+import { guarded } from '@/components/RouteGuard';
 import React, { useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
 import { Alert, Linking, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -25,7 +26,9 @@ import { font } from '@/theme/tokens';
 const TONE = { PENDING: 'violet', CONFIRMED: 'violet', COMPLETED: 'ok', CANCELLED: 'muted', NO_SHOW: 'guava' } as const;
 
 /** Client card (BF49 mobile): contact actions, stats, next visit and favourites, notes (add only), visit history, "new appointment" for this client. */
-export default function ClientCard() {
+export default guarded('clients', ClientCard);
+
+function ClientCard() {
   const { t } = useTheme();
   const router = useRouter();
   const { salon, bump } = useApp();

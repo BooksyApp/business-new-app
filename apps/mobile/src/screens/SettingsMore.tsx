@@ -21,6 +21,7 @@ import { WEB_BASE } from '@/lib/config';
 import { usePushPerm } from '@/lib/push';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
+// perm-guard: owner.billing (SubscriptionCard: Settings row for owner.billing)
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 const hm = (s?: string | null) => (s ?? '').slice(0, 5);
@@ -125,10 +126,10 @@ export function HoursEditor({ onBack }: { onBack: () => void }) {
                 {can(salon, 'business.closures') ? <Pressable onPress={() => void apiX.removeHoursException(sid, x.id).then(() => { bump(); return ex.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" size={20} color={t.ink3} /></Pressable> : null}
               </View>
             ))}
-            <Pressable onPress={() => { setXerr(''); setExOpen(true); }} accessibilityRole="button" noScale style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: (ex.data ?? []).length ? 1 : 0, borderTopColor: t.hair }}>
+            {can(salon, 'business.closures') ? <Pressable onPress={() => { setXerr(''); setExOpen(true); }} accessibilityRole="button" noScale style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: (ex.data ?? []).length ? 1 : 0, borderTopColor: t.hair }}>
               <Icon name="plus" size={18} color={t.vtext} />
               <T k="t1" lines={1} color={t.vtext}>{tr('hr.addException')}</T>
-            </Pressable>
+            </Pressable> : null}
           </SetGroup>
           {err ? <T k="t2" color={t.gink} style={{ marginTop: 12, marginLeft: 4 }}>{err}</T> : null}
         </ScrollView>

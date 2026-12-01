@@ -29,7 +29,9 @@ export function Sales({ onBack }: { onBack: () => void }) {
   const { appt, date: dateParam, time: timeParam } = useLocalSearchParams<{ appt?: string; date?: string; time?: string }>();
   // opened from a booking: show that booking's day, not today
   const [date, setDate] = useState(() => (typeof dateParam === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateParam) ? fromIso(dateParam) : new Date()));
-  const list = useLoad(() => api.sales(salon?.id ?? '', date), [salon?.id, date.toDateString(), version]);
+  // PERMS-2026-12: the sales list and its total need sale.view; a till-only role (sale.create) goes straight to the till.
+  const mayView = can(salon, 'sale.view');
+  const list = useLoad(() => (mayView ? api.sales(salon?.id ?? '', date) : Promise.resolve([] as Awaited<ReturnType<typeof api.sales>>)), [salon?.id, date.toDateString(), version]);
   const [adding, setAdding] = useState(typeof appt === 'string' && !!appt);
   const [refund, setRefund] = useState<{ id: string | number; total: number } | null>(null);
   const [amt, setAmt] = useState('');
@@ -51,7 +53,7 @@ export function Sales({ onBack }: { onBack: () => void }) {
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   const maySell = can(salon, 'sale.create'); const mayRefund = can(salon, 'sale.refund');
-  if (adding && maySell) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
+  if ((adding || !mayView) && maySell) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => (mayView ? setAdding(false) : onBack())} onDone={() => { if (mayView) { setAdding(false); void list.reload(); } else onBack(); }} />;
   const addBtn = maySell ? <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} /> : undefined;
   return (
     <Screen>

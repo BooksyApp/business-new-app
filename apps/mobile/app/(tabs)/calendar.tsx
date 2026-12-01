@@ -70,6 +70,8 @@ export default function Calendar() {
   const dayKey = toDay(date);
   const dayList = useMemo(() => all.filter((a) => a.appointmentDate.slice(0, 10) === dayKey && live(a)).sort((a, b) => toMin(a.startTime) - toMin(b.startTime)), [all, dayKey]);
   const focused = team.find((s) => String(s.id) === focus) ?? null;
+  // PERMS-2026-12: new bookings (booking.create) and blocked time (timeoff.request) only for roles holding them.
+  const mayBook = can(salon, 'booking.create'); const mayBlock = can(salon, 'timeoff.request');
   const newBooking = (d = date) => router.push({ pathname: '/booking/new', params: { date: toDay(d), ...(focus ? { staff: focus } : {}) } });
   const open = (a: Appointment) => router.push(`/booking/${a.id}`);
   const err = (staff.error || q.error) as Error | null;
@@ -134,7 +136,7 @@ export default function Calendar() {
                 onOpen={open} onPickDay={(d) => { setDate(d); setLayout('summary'); }} />
             </View>
           ) : dayList.length === 0 && !(focus && (off.data ?? []).some((b) => String(b.staffId) === focus)) ? (
-            <EmptyState photo="demo:p7518700" artHeight={170} style={{ marginTop: 14 }} title={sameDay(date, salonNow()) ? tr('v2.dayEmptyTitle') : tr('n5.emptyDay')} body={tr('v2.dayEmptyBody')} action={{ label: tr('v2.addBooking'), icon: 'plus', onPress: () => newBooking() }} />
+            <EmptyState photo="demo:p7518700" artHeight={170} style={{ marginTop: 14 }} title={sameDay(date, salonNow()) ? tr('v2.dayEmptyTitle') : tr('n5.emptyDay')} body={tr('v2.dayEmptyBody')} action={mayBook ? { label: tr('v2.addBooking'), icon: 'plus', onPress: () => newBooking() } : undefined} />
           ) : focused ? (
             <DayColumn tint={Math.max(0, team.findIndex((s) => String(s.id) === focus))} date={date} list={dayList.filter((a) => String(a.staffId) === focus)} blocks={(off.data ?? []).filter((b) => String(b.staffId) === focus)} hourPx={dense ? 84 : 116}
               avatarOf={avatarOf} onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} />
@@ -159,12 +161,12 @@ export default function Calendar() {
         <View style={{ paddingBottom: 12 }}>
           <T k="h2" style={{ fontSize: 18, marginBottom: 12 }}>{tr('calendar.title')}</T>
           <Segmented items={[{ k: 'comfy', label: tr('v2.comfy') }, { k: 'compact', label: tr('v2.compact') }]} value={dense ? 'compact' : 'comfy'} onChange={(k) => setDense(k === 'compact')} />
-          {([
+          {(([
             ['users', tr('calendar.day') + ' · ' + tr('v2.all'), () => { setMode('day'); setFocus(null); setLayout('grid'); }],
             ['cal', tr('calendar.week'), () => { setMode('day'); setLayout('week'); }],
             ['lock', tr('v2.block'), () => { setBlock(null); setBlockOpen(true); }],
             ['search', tr('ux.bookingsTitle'), () => router.push('/bookings')],
-          ] as const).map(([i, l, go], k) => (
+          ] as const).filter(([i]) => i !== 'lock' || mayBlock)).map(([i, l, go], k) => (
             <Pressable key={l} onPress={() => { setMenu(false); go(); }} accessibilityRole="button" noScale
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, borderTopWidth: k ? 1 : 0, borderTopColor: t.hair, marginTop: k ? 0 : 10 }}>
               <Icon name={i} size={21} color={t.ink} /><Text style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: t.ink }}>{l}</Text><Icon name="chev" size={16} color={t.ink3} />

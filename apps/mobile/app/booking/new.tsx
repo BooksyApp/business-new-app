@@ -1,3 +1,6 @@
+import { guarded } from '@/components/RouteGuard';
+import { can as canDo } from '@/lib/access';
+// perm-guard: booking.create (route guarded(newbooking)); client.create, booking.conflict_override checked via canDo
 import React, { useMemo, useState } from 'react';
 import { Alert, FlatList, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -35,7 +38,9 @@ const askOverride = (msg: string) => new Promise<boolean>((res) => Alert.alert(t
  * "İlk boş"), Vaxt (week strip + slot pills, taken times crossed out), Təsdiq (service photo card, client, salonda ödəniş).
  * Combos with a party, group classes, several services and repeats keep the full form at /booking/classic.
  */
-export default function NewBooking() {
+export default guarded('newbooking', NewBooking);
+
+function NewBooking() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
@@ -100,7 +105,7 @@ export default function NewBooking() {
       try { await api.createAppointment(body); }
       catch (e) {
         const data = e instanceof ApiError ? (e.data as { code?: string; canOverride?: boolean } | null) : null;
-        if (data?.code === 'BOOKING_CONFLICTS' && data.canOverride && (await askOverride(`${dayMonth(date)} · ${slot}\n${(e as Error).message}`))) await api.createAppointment(body, true);
+        if (data?.code === 'BOOKING_CONFLICTS' && data.canOverride && canDo(salon, 'booking.conflict_override') && (await askOverride(`${dayMonth(date)} · ${slot}\n${(e as Error).message}`))) await api.createAppointment(body, true);
         else throw e;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -296,6 +301,7 @@ function Big({ on, uri, name, label, sub, onPress }: { on: boolean; uri?: string
 
 /** Client picker sheet: search, list, quick "new client" (first name, phone). */
 function ClientPicker({ open, sid, list, onClose, onPick, onCreated }: { open: boolean; sid: string; list: ClientWithStats[]; onClose: () => void; onPick: (c: NonNullable<Who>) => void; onCreated: () => void }) {
+  const { salon } = useApp();
   const { t } = useTheme();
   const { height: H } = useWindowDimensions();
   const [q, setQ] = useState('');
@@ -317,7 +323,7 @@ function ClientPicker({ open, sid, list, onClose, onPick, onCreated }: { open: b
       <View style={{ height: H * 0.68 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <T k="h2" style={{ fontSize: 18 }}>{tr('v2.pickClient')}</T>
-          <Button size="sm" kind="fl" icon={adding ? 'x' : 'plus'} label={adding ? tr('common.cancel') : tr('v2.newClient')} onPress={() => setAdding((v) => !v)} />
+          {canDo(salon, 'client.create') ? <Button size="sm" kind="fl" icon={adding ? 'x' : 'plus'} label={adding ? tr('common.cancel') : tr('v2.newClient')} onPress={() => setAdding((v) => !v)} /> : null}
         </View>
         {adding ? (
           <View style={{ gap: 10 }}>

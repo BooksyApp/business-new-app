@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -15,6 +16,8 @@ import { useApp } from '@/lib/app';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
+// perm-guard: sale.create (every opener checks sale.create)
+// perm-guard: product.view (products list loads with a catch; empty without the key)
 
 type Method = 'CASH' | 'CARD_TERMINAL' | 'SPLIT' | 'GIFT_CARD';
 type Extra = { key: number; name: string; price: number; productId?: string };
@@ -57,7 +60,7 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
   const svc = useLoad(() => (open && sid && a.price == null ? api.services(sid).catch(() => []) : Promise.resolve([])), [open, sid, a.id]);
   const base = a.price ?? (Number((svc.data ?? []).find((x) => String(x.id) === String(a.serviceId))?.price) || 0);
   const sub = base + extras.reduce((n, x) => n + x.price, 0);
-  const disc = Math.min(sub, Math.max(0, num(discount) || 0));
+  const disc = can(salon, 'sale.discount') ? Math.min(sub, Math.max(0, num(discount) || 0)) : 0;
   const tip = tipCustom ? Math.max(0, num(tipCustom) || 0) : Math.round((sub - disc) * tipPct) / 100;
   const total = useMemo(() => Math.max(0, sub - disc) + tip, [sub, disc, tip]);
 
@@ -135,7 +138,8 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
               <View style={{ flex: 1 }}><Field placeholder={tr('n4.extraPrice')} value={ePrice} onChangeText={setEPrice} keyboardType="decimal-pad" /></View>
               <Button kind="fl" icon="plus" label="" onPress={addExtra} disabled={!eName.trim() || !(num(ePrice) > 0)} style={{ width: 48 }} />
             </View>
-            <Field label={tr('sl.discount')} value={discount} onChangeText={setDiscount} keyboardType="decimal-pad" />
+            {/* PERMS-2026-12: a till discount needs sale.discount (hidden otherwise) */}
+            {can(salon, 'sale.discount') ? <Field label={tr('sl.discount')} value={discount} onChangeText={setDiscount} keyboardType="decimal-pad" /> : null}
             <T k="h2">{tr('sl.tip')}</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {[0, 5, 10, 15].map((p) => <Chip key={p} label={p ? `${p}%` : tr('v3.none')} on={!tipCustom && tipPct === p} onPress={() => { setTipCustom(''); setTipPct(p); }} style={{ flex: 1, justifyContent: 'center' }} />)}

@@ -23,6 +23,7 @@ export function Reports({ onBack }: { onBack: () => void }) {
   const [range, setRange] = useState<Range>('week');
   const to = new Date();
   const from = range === 'today' ? to : addDays(to, range === 'week' ? -6 : -29);
+  // perm-guard: report.dashboard (section reports needs it on this line)
   const d = useLoad(() => apiX.dashboard(salon?.id ?? '', from, to), [salon?.id, range, version]);
   // the API sends percent KPIs already as 0-100 (round1), never as a 0-1 ratio
   const fmt = (k: string, v: number) => (MONEY.has(k) ? money(v, salon?.currency) : PCT.has(k) ? `${Math.round(Math.max(0, Math.min(100, v)))}%` : String(Math.round(v)));
