@@ -162,7 +162,7 @@ export default function BookingDetail() {
       <BottomSheet open={panel === 'more'} onClose={() => setPanel(null)}>
         <View style={{ paddingBottom: Math.max(ins.bottom, 12) }}>
           {([
-            open && canOnBooking(salon, 'booking.move', a.staffId) && ['clock', tr('v2.changeTime'), () => setPanel('move')],
+            open && canOnBooking(salon, 'booking.move', a.staffId) && mayEdit && ['clock', tr('v2.changeTime'), () => setPanel('move')],
             open && mayEdit && ['edit', tr('p6.editBooking'), () => setPanel('edit')],
             canOnBooking(salon, 'booking.create') && ['repeat', tr('v2.repeat'), () => { setPanel(null); repeat(); }],
             a.clientId != null && can(salon, 'client.view') && ['users', tr('v2.clientProfile'), () => { setPanel(null); router.push(`/client/${a.clientId}`); }],

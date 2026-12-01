@@ -148,7 +148,7 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
             {([
               phone ? ['phone', tr('n4.aCall'), () => void Linking.openURL(`tel:${phone}`), false] : null,
               phone && can(salon, 'booking.reminders') ? ['chat', tr('n4.aMsg'), () => setStep('wa'), false] : null,
-              open && may('booking.move') ? ['clock', tr('n4.aMove'), () => setStep('reschedule'), false] : null,
+              open && may('booking.move') && may('booking.edit') ? ['clock', tr('n4.aMove'), () => setStep('reschedule'), false] : null,
               open && may('booking.edit') ? ['edit', tr('p6.editBooking'), () => setStep('edit'), false] : null,
               open && a.status === 'CONFIRMED' && may('booking.no_show') ? ['user', tr('n4.aNoShow'), () => void run(() => api.noShow(a.id)), false] : null,
               open && a.status === 'CONFIRMED' && may('booking.cancel') ? ['x', tr('n4.aCancel'), () => setStep('cancel'), true] : null,
