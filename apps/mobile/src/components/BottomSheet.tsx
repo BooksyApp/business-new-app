@@ -28,6 +28,8 @@ const SPRING = { damping: 26, stiffness: 260, mass: 0.9 };
  */
 type SheetProps = {
   open: boolean; onClose: () => void; children: React.ReactNode; snaps?: number[]; radius?: number; contentStyle?: StyleProp<ViewStyle>; handle?: boolean;
+  /** Fires when iOS/Android has actually put the sheet on screen (a Modal that iOS refused to present never fires it). */
+  onShow?: () => void;
 };
 export function BottomSheet(p: SheetProps) {
   const desk = useIsDesktop();
@@ -58,7 +60,7 @@ function DesktopDialog({ open, onClose, children, snaps, contentStyle }: SheetPr
   );
 }
 
-function PhoneSheet({ open, onClose, children, snaps, radius = 30, contentStyle, handle = true }: SheetProps) {
+function PhoneSheet({ open, onClose, children, snaps, radius = 30, contentStyle, handle = true, onShow }: SheetProps) {
   const { t } = useTheme(); const { height: H } = useWindowDimensions();
   const [mounted, setMounted] = useState(open);
   const id = React.useRef(nextId++).current;
@@ -117,7 +119,7 @@ function PhoneSheet({ open, onClose, children, snaps, radius = 30, contentStyle,
 
   if (!mounted) return null;
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType="none" onRequestClose={onClose} onShow={onShow} statusBarTranslucent>
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,14,34,.38)' }, dim]}>
           <RNPressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('common.close')} />
