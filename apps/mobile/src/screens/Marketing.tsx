@@ -15,6 +15,7 @@ import { t as tr } from '@/i18n';
 import { statusLabel } from '@/i18n/fx';
 import { apiB, type Automation } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { can, canAny } from '@/lib/access';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -66,7 +67,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   const activePromos = (promos.data ?? []).filter((p) => p.active).length;
   const pad = { paddingHorizontal: 20, paddingBottom: 40, gap: 10 } as const;
   const sub15 = { fontFamily: font.s, fontSize: 15, color: t.ink } as const;
-  const newBtn = (label: string, onPress: () => void) => <Button kind="pr" icon="plus" label={label} onPress={onPress} block style={{ marginBottom: 6 }} />;
+  const newBtn = (label: string, onPress: () => void, key = 'campaign.create') => !can(salon, key) ? null : <Button kind="pr" icon="plus" label={label} onPress={onPress} block style={{ marginBottom: 6 }} />;
   const errLine = err ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginBottom: 8 }}>{err}</Text> : null;
   const lbl = (s: string) => <Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 15, color: t.ink, marginBottom: 6 }}>{s}</Text>;
   const sendCampaign = () => {
@@ -83,7 +84,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
 
   let content: ReactNode;
   if (view === 'home') {
-    const rows: { k: View_ | 'ads'; icon: string; title: string; sub: string }[] = [
+    const rows = ([
       { k: 'campaigns', icon: 'mail', title: tr('mk.campaigns'), sub: camps.data ? tr('mk.sumCamps', { n: camps.data.length }) : tr('mk.campsSub') },
       { k: 'promos', icon: 'tag', title: tr('mk.promos'), sub: promos.data ? tr('mk.sumPromos', { n: activePromos }) : tr('mk.promosSub') },
       { k: 'auto', icon: 'spark', title: tr('mk.auto'), sub: tr('mk.autoSub') },
@@ -91,7 +92,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
       { k: 'loyalty', icon: 'star', title: tr('x3.loyalty'), sub: tr('mk.loySub') },
       { k: 'refs', icon: 'share', title: tr('x3.referrals'), sub: tr('mk.refsSub') },
       { k: 'ads', icon: 'send', title: tr('v3.adsRow'), sub: tr('v3.adsRowSub') },
-    ];
+    ] as { k: View_ | 'ads'; icon: string; title: string; sub: string }[]).filter((r) => ({ campaigns: canAny(salon, 'campaign.view', 'campaign.create'), promos: canAny(salon, 'promo.view', 'promo.manage'), auto: can(salon, 'automation.manage'), members: canAny(salon, 'membership.manage', 'membership.members'), loyalty: canAny(salon, 'loyalty.view', 'loyalty.manage'), refs: canAny(salon, 'referral.view', 'referral.manage'), ads: can(salon, 'campaign.create') } as Record<string, boolean>)[r.k]);
     content = (
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {rows.map((r, i) => (
@@ -114,18 +115,18 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
         renderItem={({ item: c, index }) => (
           <ListItem first={index === 0} title={c.name} sub={`${tr(`mk.seg.${c.segment}` as 'mk.seg.ALL_CLIENTS')} · ${c.channel} · ${c.status === 'SENT' ? (c.sentCount ?? c.recipientCount) : c.recipientCount}`}
             lead={tile(c.channel === 'SMS' ? 'chat' : 'mail')}
-            right={c.status === 'DRAFT' ? <Button size="sm" kind="fl" label={tr('mk.send')} loading={busy} onPress={() => confirmSend(c)} /> : <KPill text={c.status === 'SENT' ? tr('v3.sent') : statusLabel(tr as never, c.status)} tone={c.status === 'SENT' ? 'ok' : c.status === 'FAILED' ? 'g' : 'fl'} />} />
+            right={c.status === 'DRAFT' && can(salon, 'campaign.send') ? <Button size="sm" kind="fl" label={tr('mk.send')} loading={busy} onPress={() => confirmSend(c)} /> : <KPill text={c.status === 'SENT' ? tr('v3.sent') : statusLabel(tr as never, c.status)} tone={c.status === 'SENT' ? 'ok' : c.status === 'FAILED' ? 'g' : 'fl'} />} />
         )} />
     );
   } else if (view === 'promos') {
     content = (
       <FlatList data={promos.data ?? []} keyExtractor={(c) => String(c.id)} contentContainerStyle={pad}
         refreshControl={<RefreshControl refreshing={promos.refreshing} onRefresh={() => void promos.reload()} tintColor={t.violet} />}
-        ListHeaderComponent={newBtn(tr('mk.addPromo'), () => openSheet('promo'))}
+        ListHeaderComponent={newBtn(tr('mk.addPromo'), () => openSheet('promo'), 'promo.manage')}
         ListEmptyComponent={<StateView icon="tag" title={tr('mk.noPromos')} />}
         renderItem={({ item: c, index }) => (
           <ListItem first={index === 0} title={c.code} sub={`${c.type === 'PERCENT' ? `${c.value}%` : money(c.value, salon?.currency)} · ${c.uses}${c.max_uses ? ` / ${c.max_uses}` : ''}`} lead={tile('tag')}
-            right={c.active ? <Pressable onPress={() => void run(() => apiB.deactivatePromo(sid, c.id), () => void promos.reload())} accessibilityRole="button" accessibilityLabel={tr('mk.deactivate')}><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13, color: t.gink }}>{tr('mk.deactivate')}</Text></Pressable> : <KPill text="—" />} />
+            right={c.active && can(salon, 'promo.manage') ? <Pressable onPress={() => void run(() => apiB.deactivatePromo(sid, c.id), () => void promos.reload())} accessibilityRole="button" accessibilityLabel={tr('mk.deactivate')}><Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13, color: t.gink }}>{tr('mk.deactivate')}</Text></Pressable> : <KPill text="—" />} />
         )} />
     );
   } else if (view === 'auto') {
@@ -142,7 +143,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
               <ToggleRow label={tr('mk.winback')} hint={tr('mk.winbackHint')} value={au.winbackEnabled} onChange={(v) => setAu({ ...au, winbackEnabled: v })} />
               {au.winbackEnabled ? <Field label={tr('mk.daysAfter')} value={String(au.winbackDaysAfter)} onChangeText={(v) => setAu({ ...au, winbackDaysAfter: Math.max(1, Math.round(num(v)) || 1) })} keyboardType="number-pad" /> : null}
             </Card>
-            <Btn label={tr('common.save')} loading={busy} onPress={() => void run(() => { const { sentLast30Days: _s, ...rest } = au; return apiB.saveAutomation(sid, rest); }, () => void auto.reload())} />
+            {can(salon, 'automation.manage') ? <Btn label={tr('common.save')} loading={busy} onPress={() => void run(() => { const { sentLast30Days: _s, ...rest } = au; return apiB.saveAutomation(sid, rest); }, () => void auto.reload())} /> : null}
           </View>
         ) : null}
       </ScrollView>
@@ -150,12 +151,12 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   } else if (view === 'members') {
     content = (
       <FlatList data={mem.data ?? []} keyExtractor={(m) => String(m.id)} contentContainerStyle={pad}
-        ListHeaderComponent={newBtn(tr('mk.newMem'), () => openSheet('member'))}
+        ListHeaderComponent={newBtn(tr('mk.newMem'), () => openSheet('member'), 'membership.manage')}
         ListEmptyComponent={<StateView icon="crown" title={tr('x3.noMemberships')} />}
         renderItem={({ item: m, index }) => (
           <View style={{ opacity: m.active ? 1 : 0.6 }}>
             <ListItem first={index === 0} title={m.name} sub={`${money(m.price, salon?.currency)} / ${m.billing_period_months} · -${m.discount_percent}% · ${tr('sx.sessions', { n: m.included_sessions })}`} lead={tile('crown')}
-              right={<Toggle on={m.active} onChange={(v) => void run(() => apiB.setMembershipActive(sid, m, v), () => void mem.reload())} label={m.name} />} />
+              right={can(salon, 'membership.manage') ? <Toggle on={m.active} onChange={(v) => void run(() => apiB.setMembershipActive(sid, m, v), () => void mem.reload())} label={m.name} /> : undefined} />
           </View>
         )} />
     );

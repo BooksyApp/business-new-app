@@ -39,7 +39,7 @@ export const getCurrentBusinessId = (): Id => {
 
 import { getAccessToken, isTokenValid, clearAuthData } from '@/utils/authUtils';
 import { takeEarly } from '@/lib/authPrefetch';
-import { t } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 
 // Helper function to clear auth data and redirect to login
 /**
@@ -171,7 +171,13 @@ class ApiClient {
           STAFF_PHONE_EXISTS: "utils.staffPhoneExists",
         };
         const localized = response.status === 409 && errorData.code ? codeKey[String(errorData.code)] : undefined;
+        // A role-limit 403 names the missing permission: "Your role does not include «…»" in the panel's language.
+        const loc = getLocale();
+        const missingLabel = response.status === 403 && errorData.missingPermission
+          ? (loc === "az" ? errorData.permissionLabelAz : loc === "ru" ? errorData.permissionLabelRu : undefined) || errorData.permissionLabel
+          : undefined;
         const error = new Error(
+          (typeof missingLabel === "string" && missingLabel ? t("utils.roleLacksPermission", { label: missingLabel }) : undefined) ||
           (localized ? t(localized) : undefined) || errorData.detail || errorData.message || errorData.error || t("utils.httpErrorStatus", { status: response.status })
         );
         (error as Error & { response?: unknown }).response = { data: errorData, status: response.status };

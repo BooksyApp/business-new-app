@@ -82,7 +82,7 @@ export default function Calendar() {
           <Pressable onPress={() => setOverview(true)} accessibilityRole="button" accessibilityLabel={tr('n4.overview')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.vsoft }}>
             <Icon name="grid" size={18} color={t.vtext} /><Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: t.vtext }}>{tr('n4.overviewShort')}</Text>
           </Pressable>
-          {can(salon, 'BOOKINGS_CREATE') ? <IconBtn icon="plus" label={tr('v2.newBooking')} onPress={() => newBooking()} /> : null}
+          {can(salon, 'booking.create') ? <IconBtn icon="plus" label={tr('v2.newBooking')} onPress={() => newBooking()} /> : null}
           <IconBtn icon="dots" label={tr('v2.tabMore')} onPress={() => setMenu(true)} />
         </>} />
       {phoneZoneDiffers() ? (
@@ -96,7 +96,7 @@ export default function Calendar() {
 
       {err ? <ErrorState error={err} onRetry={() => { void staff.reload(); void q.reload(); }} /> : mode === 'month' ? (
         <Month date={date} appts={all} loading={loading} avatarOf={avatarOf}
-          onMonth={(d) => setDate(d)} onPick={(d) => setDate(d)} onOpenDay={(d) => { setDate(d); setMode('day'); }} onOpen={open} onNew={can(salon, 'BOOKINGS_CREATE') ? newBooking : () => {}} />
+          onMonth={(d) => setDate(d)} onPick={(d) => setDate(d)} onOpenDay={(d) => { setDate(d); setMode('day'); }} onOpen={open} onNew={can(salon, 'booking.create') ? newBooking : () => {}} />
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={q.refreshing} onRefresh={() => { void q.reload(); void off.reload(); }} tintColor={t.violet} />}>

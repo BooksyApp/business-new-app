@@ -11,7 +11,8 @@ export interface Promo { id: Id; code: string; type: string; value: number; max_
 export interface Campaign { id: Id; name: string; channel: string; segment: string; subject: string | null; body: string; status: string; recipientCount: number; sentCount?: number }
 export interface Expense { id: Id; category: string; description: string | null; amount: number; spent_on: string; recurs_monthly: boolean }
 export interface Role { id: Id; memberIds?: Id[]; name: string; description?: string | null; isOwner: boolean; isDefault: boolean; systemKey?: string | null; permissions: string[]; memberCount: number }
-export interface Perm { key: string; group: string; label: string; description: string; groupAz?: string; labelAz?: string; descriptionAz?: string; groupRu?: string; labelRu?: string; descriptionRu?: string }
+export interface Perm { key: string; module?: string; group: string; groupAz?: string; groupRu?: string; label: string; labelAz?: string; labelRu?: string; description: string; descriptionAz?: string; descriptionRu?: string; sensitive?: boolean; ownerOnly?: boolean }
+export type Presets = Record<string, string[]>
 export interface CommissionRule { id?: Id; businessId: Id; category: string; staffId?: Id; type: string; value: number; description?: string; isActive?: boolean }
 export interface TargetRow { staffId: Id; staffName: string; revenueTarget: number; bookingsTarget: number; revenueActual: number; bookingsActual: number }
 export interface PayrollRun { id: Id; period_start: string; period_end: string; status: 'DRAFT' | 'APPROVED' | 'PAID'; total_amount: number; lines?: { id: Id; staff_name: string | null; hours: number; base_pay: number; commission: number; tips: number; total: number }[] }
@@ -106,6 +107,7 @@ export const apiB = {
 
   roles: (b: Id) => requestList<Role>(`${B(b)}/roles`),
   perms: () => requestList<Perm>('/team-permissions'),
+  presets: () => request<Presets>('/team-permissions/presets'),
   saveRole: (b: Id, id: Id | null, body: { name: string; description?: string; permissions: string[] }) => id == null ? request<Role>(`${B(b)}/roles`, { method: 'POST', body }) : request<Role>(`${B(b)}/roles/${id}`, { method: 'PUT', body }),
   deleteRole: (b: Id, id: Id) => request<void>(`${B(b)}/roles/${id}`, { method: 'DELETE' }),
 

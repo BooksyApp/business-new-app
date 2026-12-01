@@ -1,4 +1,4 @@
-import { canEditRoles, presetKey } from '@/lib/access';
+import { can, presetKey } from '@/lib/access';
 import type { StringKey } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
@@ -38,6 +38,7 @@ const okTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
+  const maySave = can(salon, staff ? 'staff.edit' : 'staff.create'); const mayInvite = can(salon, 'staff.invite'); const mayTimeOff = can(salon, 'timeoff.manage');
   const sid = salon?.id ?? '';
   const svc = useLoad(() => api.services(sid), [sid]);
   const off = useLoad(() => (staff ? apiX.timeOffForStaff(sid, staff.id).catch(() => []) : Promise.resolve([])), [staff?.id]);
@@ -100,7 +101,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
       if (!staff) id = saved?.id;
       let st: InviteStatus | undefined = !staff || (mail && mail.toLowerCase() !== (staff.email ?? '').toLowerCase()) ? saved?.inviteStatus : undefined;
       if (id != null) await apiX.setStaffServiceIds(sid, id, ids);
-      if (id != null && roleId && roleId !== roleInit && canEditRoles(salon)) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
+      if (id != null && roleId && roleId !== roleInit && can(salon, 'role.assign')) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
       if (invite && id != null && !st) { const r = await apiX.inviteStaff(id); st = (r && r.status) || 'SENT'; }
       if (st === 'SENT') toast(tr('tm.invited'), 'success'); else if (st === 'FAILED') toast(tr('tm.inviteFailed'), 'error');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -129,8 +130,8 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
             {inviteLabel(staff?.inviteStatus) ? <KPill text={inviteLabel(staff?.inviteStatus)!} /> : null}
           </View>
         </Section>
-        {staff ? <ToggleRow label={active ? tr('tm.deactivate') : tr('tm.activate')} value={active} onChange={setActive} /> : null}
-        {canEditRoles(salon) && (roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r) }))} /></>) : null}
+        {staff && can(salon, 'staff.deactivate') ? <ToggleRow label={active ? tr('tm.deactivate') : tr('tm.activate')} value={active} onChange={setActive} /> : null}
+        {can(salon, 'role.assign') && (roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r) }))} /></>) : null}
         <SectionTitle>{tr('tm.services')}</SectionTitle>
         <MultiChoice value={ids} onChange={setIds} options={(svc.data ?? []).filter((s) => s.isActive).map((s) => ({ value: String(s.id), label: s.name }))} />
         <SectionTitle>{tr('tm.schedule')}</SectionTitle>
@@ -155,18 +156,18 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
               <Card key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, padding: 12 }}>
                 <Icon name="clock-alert" size={20} color={t.vtext} />
                 <Text style={{ flex: 1, fontFamily: font.s, fontSize: 14.5, color: t.ink }}>{dateLabel(fromIso(o.startDate))}{o.endDate !== o.startDate ? ` - ${dateLabel(fromIso(o.endDate))}` : ''}{!o.isFullDay && o.startTime ? ` · ${o.startTime.slice(0, 5)}-${(o.endTime ?? '').slice(0, 5)}` : ''}{o.reason ? ` · ${o.reason}` : ''}{o.recurrenceEndDate ? ` · ${tr('ux.repUntilDate', { d: dateLabel(fromIso(o.recurrenceEndDate)) })}` : ''}</Text>
-                <Pressable onPress={() => void api.deleteTimeOff(o.id).then(() => off.reload()).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable>
+                {mayTimeOff ? <Pressable onPress={() => void api.deleteTimeOff(o.id).then(() => off.reload()).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable> : null}
               </Card>
             ))}
-            <Btn label={tr('tm.addTimeOff')} variant="secondary" icon="plus" onPress={() => setBlock(true)} style={{ marginBottom: 8 }} />
+            {mayTimeOff ? <Btn label={tr('tm.addTimeOff')} variant="secondary" icon="plus" onPress={() => setBlock(true)} style={{ marginBottom: 8 }} /> : null}
             <SectionTitle>{tr('hx.toolsPortfolio')}</SectionTitle>
-            <Btn label={tr('hx.toolsPortfolio')} variant="secondary" icon="img" onPress={() => setTool('port')} style={{ marginBottom: 8 }} />
-            <Btn label={tr('hx.toolsRent')} variant="secondary" icon="cash" onPress={() => setTool('rent')} style={{ marginBottom: 8 }} />
-            <Btn label={tr('hx.toolsFeed')} variant="secondary" icon="cal" onPress={() => setTool('feed')} style={{ marginBottom: 8 }} />
+            {can(salon, 'portfolio.manage') ? <Btn label={tr('hx.toolsPortfolio')} variant="secondary" icon="img" onPress={() => setTool('port')} style={{ marginBottom: 8 }} /> : null}
+            {can(salon, 'chair_rent.view') ? <Btn label={tr('hx.toolsRent')} variant="secondary" icon="cash" onPress={() => setTool('rent')} style={{ marginBottom: 8 }} /> : null}
+            {can(salon, 'calendar.sync') ? <Btn label={tr('hx.toolsFeed')} variant="secondary" icon="cal" onPress={() => setTool('feed')} style={{ marginBottom: 8 }} /> : null}
           </>
         ) : null}
       </ScrollView>
-      <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save(false)} secondary={staff && email.trim() && staff.inviteStatus !== 'ACCEPTED' && (staff.inviteStatus == null || canResend(staff.inviteStatus)) ? { label: staff.inviteStatus && staff.inviteStatus !== 'NONE' ? tr('tm.resend') : tr('tm.invite'), onPress: () => void save(true) } : undefined} />
+      <StickyCta label={maySave ? tr('common.save') : tr('common.cancel')} loading={busy} onPress={() => (maySave ? void save(false) : onClose())} secondary={maySave && mayInvite && staff && email.trim() && staff.inviteStatus !== 'ACCEPTED' && (staff.inviteStatus == null || canResend(staff.inviteStatus)) ? { label: staff.inviteStatus && staff.inviteStatus !== 'NONE' ? tr('tm.resend') : tr('tm.invite'), onPress: () => void save(true) } : undefined} />
       {staff ? <PortfolioSheet staffId={String(staff.id)} name={staff.name} open={tool === 'port'} onClose={() => setTool(null)} /> : null}
       {staff ? <ChairRentSheet staffId={String(staff.id)} name={staff.name} open={tool === 'rent'} onClose={() => setTool(null)} /> : null}
       {staff ? <FeedSheet staffId={String(staff.id)} name={staff.name} open={tool === 'feed'} onClose={() => setTool(null)} /> : null}
@@ -182,7 +183,7 @@ export function Team({ onBack }: { onBack: () => void }) {
   const list = useLoad(() => apiX.staffFull(salon?.id ?? ''), [salon?.id]);
   const [sel, setSel] = useState<StaffFull | null | 'new'>(null);
   if (sel) return <Editor staff={sel === 'new' ? null : sel} onClose={() => setSel(null)} onSaved={() => { setSel(null); void list.reload(); }} />;
-  const addBtn = <IconBtn icon="plus" label={tr('tm.add')} onPress={() => setSel('new')} />;
+  const addBtn = can(salon, 'staff.create') ? <IconBtn icon="plus" label={tr('tm.add')} onPress={() => setSel('new')} /> : undefined;
   const rows = list.data ?? [];
   const cells: (StaffFull | 'invite')[] = [...rows, 'invite'];
   return (
@@ -193,13 +194,13 @@ export function Team({ onBack }: { onBack: () => void }) {
         <FlatList numColumns={2} initialNumToRender={12} windowSize={9} data={cells} keyExtractor={(s) => (s === 'invite' ? 'invite' : String(s.id))} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 12 }} columnWrapperStyle={{ gap: 12 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
           renderItem={({ item: s }) => s === 'invite' ? (
-            <Pressable onPress={() => setSel('new')} accessibilityRole="button" accessibilityLabel={tr('tm.add')} style={{ flex: 1, minHeight: 190, borderRadius: 22, borderWidth: 1.5, borderColor: t.hair, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <Pressable onPress={can(salon, 'staff.create') ? () => setSel('new') : undefined} accessibilityRole="button" accessibilityLabel={tr('tm.add')} style={{ flex: 1, minHeight: 190, borderRadius: 22, borderWidth: 1.5, borderColor: t.hair, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={24} color={t.ink} /></View>
               <T k="h3">{tr('tm.add')}</T>
             </Pressable>
           ) : (
             <KCard style={{ flex: 1, minHeight: 190, opacity: s.isActive === false ? 0.6 : 1 }}>
-              <Pressable onPress={() => setSel(s)} accessibilityRole="button" accessibilityLabel={s.name} noScale style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 10, gap: 4 }}>
+              <Pressable onPress={can(salon, 'staff.edit') ? () => setSel(s) : undefined} accessibilityRole="button" accessibilityLabel={s.name} noScale style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 10, gap: 4 }}>
               <LoadRing value={((s as { load?: number }).load ?? 0.6)} size={84}><KAvatar name={s.name} uri={s.avatarUrl} size={70} /></LoadRing>
               <T k="h2" lines={1} style={{ marginTop: 8 }}>{s.name.split(' ')[0]}</T>
               <T k="sm" color={t.muted} lines={1}>{s.position || s.role || ''}</T>
@@ -208,7 +209,7 @@ export function Team({ onBack }: { onBack: () => void }) {
                 {(s as { rating?: number }).rating ? <KPill icon="star" text={String((s as { rating?: number }).rating).replace('.', ',')} /> : null}
                 {s.isActive === false ? <KPill text={tr('team.inactive')} /> : (s as { load?: number }).load != null ? <KPill text={`${Math.round(((s as { load?: number }).load ?? 0) * 100)}%`} /> : null}
               </View>
-              {s.inviteStatus === 'EXPIRED' || s.inviteStatus === 'FAILED' ? (
+              {(s.inviteStatus === 'EXPIRED' || s.inviteStatus === 'FAILED') && can(salon, 'staff.invite') ? (
                 <Pressable onPress={() => void apiX.inviteStaff(s.id).then((r) => { toast((r && r.status) === 'FAILED' ? tr('tm.inviteFailed') : tr('tm.invited'), (r && r.status) === 'FAILED' ? 'error' : 'success'); void list.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('tm.resend')} hitSlop={6} style={{ marginTop: 6 }}>
                   <T k="sm" color={t.violet}>{tr('tm.resend')}</T>
                 </Pressable>

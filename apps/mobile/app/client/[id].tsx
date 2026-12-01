@@ -15,6 +15,7 @@ import { Avatar as KAvatar, BackBar, Button as KButton, Card as KCard, EmptyStat
 import { t as tr } from '@/i18n';
 import { api, type Client, type ClientWithStats } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { recallClient, rememberClients } from '@/lib/client-cache';
 import { calDaysAgo, dateLabel, digits, fromIso, hhmm, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
@@ -118,7 +119,7 @@ export default function ClientCard() {
             {stats.favouriteService ? <T k="sm" color={t.ink}>{tr('v3.fav')}: {[stats.favouriteMaster, stats.favouriteService].filter(Boolean).join(', ').toLowerCase()}</T> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 14 }}>
-            <KButton label={tr('v3.bookBtn')} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/booking/new', params: { clientId: String(client.id), clientName: name } })} />
+            {can(salon, 'booking.create') ? <KButton label={tr('v3.bookBtn')} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/booking/new', params: { clientId: String(client.id), clientName: name } })} /> : null}
             {client.phone ? <KButton kind="fl" label={tr('common.call')} style={{ flex: 1 }} onPress={() => void Linking.openURL(`tel:${(client.phone ?? '').replace(/\s+/g, '')}`).catch(() => {})} /> : null}
             {client.phone ? <Pressable onPress={() => void Linking.openURL(`https://wa.me/${digits(client.phone)}`).catch(() => {})} accessibilityRole="button" accessibilityLabel={tr('common.whatsapp')} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name="chat" size={22} color={t.ink} /></Pressable> : null}
           </View>
@@ -153,16 +154,18 @@ export default function ClientCard() {
                       <T k="body">{n.body}</T>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                         <T k="xs" color={t.muted} style={{ flex: 1 }}>{[n.author_name, n.created_at?.slice(0, 10)].filter(Boolean).join(' · ')}</T>
-                        <Pressable onPress={() => { setEditId(String(n.id)); setEditBody(n.body); }} accessibilityRole="button"><T k="sm" color={t.vtext}>{tr('n4.edit')}</T></Pressable>
-                        <Pressable onPress={() => void delNote(n.id)} accessibilityRole="button"><T k="sm" color={t.gink}>{tr('lk.delete')}</T></Pressable>
+                        {can(salon, 'client.notes') ? <Pressable onPress={() => { setEditId(String(n.id)); setEditBody(n.body); }} accessibilityRole="button"><T k="sm" color={t.vtext}>{tr('n4.edit')}</T></Pressable> : null}
+                        {can(salon, 'client.notes') ? <Pressable onPress={() => void delNote(n.id)} accessibilityRole="button"><T k="sm" color={t.gink}>{tr('lk.delete')}</T></Pressable> : null}
                       </View>
                     </>
                   )}
                 </KCard>
               ))}
               {!client.notes && !(rec.data?.notes ?? []).length ? <T k="body" color={t.muted} style={{ textAlign: 'center', paddingVertical: 14 }}>{tr('clients.noNotes')}</T> : null}
-              <Field placeholder={tr('clients.noteHint')} value={note} onChangeText={setNote} multiline style={{ minHeight: 70, paddingTop: 14, textAlignVertical: 'top' }} />
-              <KButton label={tr('clients.addNote')} disabled={!note.trim()} loading={busy} onPress={() => void addNote()} />
+              {can(salon, 'client.notes') ? <>
+                <Field placeholder={tr('clients.noteHint')} value={note} onChangeText={setNote} multiline style={{ minHeight: 70, paddingTop: 14, textAlignVertical: 'top' }} />
+                <KButton label={tr('clients.addNote')} disabled={!note.trim()} loading={busy} onPress={() => void addNote()} />
+              </> : null}
             </View>
           ) : null}
           {ctab === 'overview' && client.id ? (
@@ -179,13 +182,13 @@ export default function ClientCard() {
               <KCard style={{ padding: 16, gap: 4 }}>
                 {pts.data ? <Row label={tr('ad.points')} value={String(pts.data.pointsBalance ?? pts.data.points_balance ?? 0)} /> : null}
                 {bal.data ? <Row label={bal.data.outstanding > 0 ? tr('ad.owes') : tr('ad.credit')} value={money(bal.data.outstanding > 0 ? bal.data.outstanding : bal.data.credit, salon?.currency)} /> : null}
-                {bal.data && bal.data.outstanding > 0 ? (
+                {bal.data && bal.data.outstanding > 0 && can(salon, 'client.balance') ? (
                   <>
                     <Field label={tr('ex.amount')} value={settle} onChangeText={setSettle} keyboardType="decimal-pad" />
                     <KButton kind="fl" label={tr('ad.settle')} loading={crmBusy} disabled={!(num(settle) > 0)} onPress={() => void crmRun(() => apiB.settle(client.id, Math.min(num(settle), bal.data!.outstanding), 'CASH'), () => { setSettle(''); void bal.reload(); })} />
                   </>
                 ) : null}
-                {crm.data?.blocked ? (
+                {!can(salon, 'client.block') ? null : crm.data?.blocked ? (
                   <>
                     <KPill text={tr('ad.blocked')} tone="g" />
                     <KButton kind="fl" label={tr('ad.unblock')} loading={crmBusy} onPress={() => salon && void crmRun(() => apiB.unblock(salon.id, client.id), () => void crm.reload())} />

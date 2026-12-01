@@ -13,6 +13,7 @@ import { t as tr } from '@/i18n';
 import { toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { dateLabel, fromIso, money, monthLabel } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -42,7 +43,7 @@ export function Expenses({ onBack }: { onBack: () => void }) {
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   const nav = (icon: string, d: number, l: string) => <Pressable onPress={() => setM(new Date(m.getFullYear(), m.getMonth() + d, 1))} hitSlop={10} accessibilityRole="button" accessibilityLabel={l} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} color={t.ink} /></Pressable>;
-  const addBtn = <Circ icon="plus" violet label={tr('ex.add')} onPress={() => setAdding(true)} />;
+  const addBtn = can(salon, 'expense.create') ? <Circ icon="plus" violet label={tr('ex.add')} onPress={() => setAdding(true)} /> : undefined;
   return (
     <Screen>
       <Header title={tr('ex.title')} subtitle={salon?.name} onBack={onBack} right={addBtn} />
@@ -63,7 +64,7 @@ export function Expenses({ onBack }: { onBack: () => void }) {
                 <Text style={{ fontFamily: font.m, fontSize: 13, color: t.muted }}>{dateLabel(fromIso(e.spent_on))}{e.recurs_monthly ? ` · ${tr('ex.monthly')}` : ''}</Text>
               </View>
               <Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{money(Number(e.amount), salon?.currency)}</Text>
-              <Pressable onPress={() => Alert.alert(tr('ex.confirmDelete'), undefined, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('lk.delete'), style: 'destructive', onPress: () => { void apiB.deleteExpense(sid, e.id).then(() => list.reload()).catch((x: Error) => Alert.alert(tr('common.error'), x.message)); } }])} accessibilityRole="button" accessibilityLabel={tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable>
+              {can(salon, 'expense.delete') ? <Pressable onPress={() => Alert.alert(tr('ex.confirmDelete'), undefined, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('lk.delete'), style: 'destructive', onPress: () => { void apiB.deleteExpense(sid, e.id).then(() => list.reload()).catch((x: Error) => Alert.alert(tr('common.error'), x.message)); } }])} accessibilityRole="button" accessibilityLabel={tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable> : null}
             </Card>
           )} />
       )}

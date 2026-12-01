@@ -12,6 +12,7 @@ import { BackBar, Card as KCard, EmptyState, Field as KField, IconBtn, Photo, Pi
 import { t as tr } from '@/i18n';
 import { apiB, type Product } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { can, canAny } from '@/lib/access';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -40,7 +41,9 @@ export function Inventory({ onBack }: { onBack: () => void }) {
     } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   const del = () => { if (edit && edit !== 'new') Alert.alert(tr('inv.confirmDelete'), edit.name, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('lk.delete'), style: 'destructive', onPress: () => { void apiB.deleteProduct(sid, edit.id).then(() => { setEdit(null); return list.reload(); }).catch((e: Error) => toast(e.message, 'error')); } }]); };
-  const addBtn = <IconBtn icon="plus" label={tr('inv.add')} onPress={() => open('new')} />;
+  const addBtn = can(salon, 'product.create') ? <IconBtn icon="plus" label={tr('inv.add')} onPress={() => open('new')} /> : undefined;
+  const mayEditFields = edit === 'new' ? can(salon, 'product.create') : can(salon, 'product.edit'); const mayQty = edit === 'new' ? can(salon, 'product.create') : can(salon, 'stock.adjust') || can(salon, 'stock.count');
+  const maySave = edit === 'new' ? can(salon, 'product.create') : canAny(salon, 'product.edit', 'stock.adjust', 'stock.count');
   const [q, setQ] = useState('');
   const rows = (list.data ?? []).filter((p) => !q.trim() || `${p.name} ${p.sku ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const lowN = (list.data ?? []).filter((p) => p.lowStock).length;
@@ -75,17 +78,17 @@ export function Inventory({ onBack }: { onBack: () => void }) {
       )}
       <BottomSheet open={!!edit} onClose={() => setEdit(null)}>
         <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{edit === 'new' ? tr('inv.add') : tr('inv.edit')}</Text>
-        <Field label={tr('sx.name')} value={name} onChangeText={setName} />
-        <Field label="SKU" value={sku} onChangeText={setSku} autoCapitalize="characters" />
+        <Field label={tr('sx.name')} value={name} onChangeText={setName} editable={mayEditFields} />
+        <Field label="SKU" value={sku} onChangeText={setSku} autoCapitalize="characters" editable={mayEditFields} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label={tr('sl.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" /></View>
-          <View style={{ flex: 1 }}><Field label={tr('inv.qty')} value={qty} onChangeText={setQty} keyboardType="number-pad" /></View>
-          <View style={{ flex: 1 }}><Field label={tr('inv.lowAt')} value={low} onChangeText={setLow} keyboardType="number-pad" /></View>
+          <View style={{ flex: 1 }}><Field label={tr('sl.price')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" editable={mayEditFields} /></View>
+          <View style={{ flex: 1 }}><Field label={tr('inv.qty')} value={qty} onChangeText={setQty} keyboardType="number-pad" editable={mayQty} /></View>
+          <View style={{ flex: 1 }}><Field label={tr('inv.lowAt')} value={low} onChangeText={setLow} keyboardType="number-pad" editable={mayEditFields} /></View>
         </View>
-        <ToggleRow label={tr('inv.active')} value={active} onChange={setActive} />
+        {mayEditFields ? <ToggleRow label={tr('inv.active')} value={active} onChange={setActive} /> : null}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 8, paddingBottom: 16 }}>
-          {edit !== 'new' ? <Btn label={tr('lk.delete')} variant="danger" style={{ flex: 1 }} onPress={del} /> : null}
-          <Btn label={tr('common.save')} style={{ flex: 1 }} loading={busy} onPress={() => void save()} />
+          {edit !== 'new' && can(salon, 'product.delete') ? <Btn label={tr('lk.delete')} variant="danger" style={{ flex: 1 }} onPress={del} /> : null}
+          {maySave ? <Btn label={tr('common.save')} style={{ flex: 1 }} loading={busy} onPress={() => void save()} /> : null}
         </View>
       </BottomSheet>
     </Screen>

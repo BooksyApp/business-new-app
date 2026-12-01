@@ -5,7 +5,7 @@ import { API_BASE } from './config';
 import { setOnline } from './net';
 import * as storage from './secureStorage';
 import { onSuccess } from './rate';
-import { t as tr } from '@/i18n';
+import { getLocale, t as tr } from '@/i18n';
 import { salonCurrency } from './format';
 
 export { ApiError };
@@ -302,8 +302,16 @@ function renew(): Promise<string | null> {
   return refreshing;
 }
 
+/** A role-limit 403 names the missing permission: "Your role does not include «…»" in the app's language. */
+export function forbiddenText(d: Record<string, unknown>): string | null {
+  const loc = getLocale();
+  const pick = (loc === 'az' ? d.permissionLabelAz : loc === 'ru' ? d.permissionLabelRu : null) || d.permissionLabel;
+  return typeof pick === 'string' && pick ? tr('gp.forbidden', { p: pick }) : null;
+}
+
 const core = createApi({
   baseUrl: API_BASE,
+  forbiddenMessage: forbiddenText,
   getToken: () => accessToken,
   renew,
   onUnauthorized: () => {
@@ -363,7 +371,7 @@ export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
   const okRes = res.status >= 200 && res.status < 300;
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!okRes) { const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>; throw new ApiError(String(d.detail ?? d.message ?? d.error ?? `HTTP ${res.status}`), res.status, data); }
+  if (!okRes) { const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>; const fb = res.status === 403 && d.missingPermission ? forbiddenText(d) : null; if (fb) throw new ApiError(fb, 403, data); throw new ApiError(String(d.detail ?? d.message ?? d.error ?? `HTTP ${res.status}`), res.status, data); }
   setOnline(true);
   return data as T;
 }

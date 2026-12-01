@@ -9,6 +9,7 @@ import { t as tr } from '@/i18n';
 import { api, toDay, type Appointment, type ClientWithStats } from '@/lib/api';
 import { apiX, type ServiceFull } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { recallClient, rememberClients } from '@/lib/client-cache';
 import { addDays, dayMonth, fromMin, hhmm, toMin, weekdayShort } from '@/lib/format';
 import { toast } from '@/lib/toast';
@@ -81,7 +82,7 @@ export function Groups({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <Header title={tr('ux.classes')} subtitle={salon?.name} onBack={onBack} right={classes.length ? <Circ icon="plus" violet label={tr('ux.classes')} onPress={() => { setNSvc(String(classes[0].id)); setNStaff(String(classes[0].staffIds?.[0] ?? (staff.data ?? [])[0]?.id ?? '')); setNewSheet(true); }} /> : undefined} />
+      <Header title={tr('ux.classes')} subtitle={salon?.name} onBack={onBack} right={classes.length && can(salon, 'booking.create') ? <Circ icon="plus" violet label={tr('ux.classes')} onPress={() => { setNSvc(String(classes[0].id)); setNStaff(String(classes[0].staffIds?.[0] ?? (staff.data ?? [])[0]?.id ?? '')); setNewSheet(true); }} /> : undefined} />
       {svc.error ? <ErrorState error={svc.error} onRetry={() => void svc.reload()} /> : (svc.loading && !svc.data) || (appts.loading && !appts.data) ? <Skeleton rows={4} height={130} /> : classes.length === 0 ? (
         <StateView icon="users" title={tr('ux.noClasses')} body={tr('ux.noClassesBody')} />
       ) : (
@@ -124,11 +125,11 @@ export function Groups({ onBack }: { onBack: () => void }) {
                 <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: t.surface, borderRadius: 20, padding: 10 }}>
                   <Avatar name={p.clientName ?? ''} size={46} uri={(recallClient(String(p.clientId)) as ClientWithStats | undefined)?.avatarUrl} />
                   <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{p.clientName}</Text><Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{p.clientPhone ?? ''}</Text></View>
-                  <Pressable onPress={() => void remove(p)} disabled={busy} accessibilityRole="button" accessibilityLabel={`${tr('ux.removeP')} ${p.clientName}`} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.gsoft, justifyContent: 'center' }}><Text style={{ fontFamily: font.b, fontSize: 14, color: t.gink }}>{tr('ux.removeP')}</Text></Pressable>
+                  {can(salon, 'booking.cancel') ? <Pressable onPress={() => void remove(p)} disabled={busy} accessibilityRole="button" accessibilityLabel={`${tr('ux.removeP')} ${p.clientName}`} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: t.gsoft, justifyContent: 'center' }}><Text style={{ fontFamily: font.b, fontSize: 14, color: t.gink }}>{tr('ux.removeP')}</Text></Pressable> : null}
                 </View>
               ))}
             </ScrollView>
-            <Btn label={cur.people.length >= cur.max ? tr('ux.full') : tr('ux.addParticipant')} icon="user-plus" disabled={cur.people.length >= cur.max} onPress={() => setAdding(true)} />
+            {can(salon, 'booking.create') ? <Btn label={cur.people.length >= cur.max ? tr('ux.full') : tr('ux.addParticipant')} icon="user-plus" disabled={cur.people.length >= cur.max} onPress={() => setAdding(true)} /> : null}
           </View>
         ) : null}
       </BottomSheet>
@@ -140,7 +141,7 @@ export function Groups({ onBack }: { onBack: () => void }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>{(staff.data ?? []).filter((m) => { const c = classes.find((x) => String(x.id) === nSvc); return !c?.staffIds?.length || c.staffIds.map(String).includes(String(m.id)); }).map((m) => <Chip key={m.id} soft label={m.name} avatar={<Avatar name={m.name} size={26} uri={m.avatarUrl} />} active={nStaff === String(m.id)} onPress={() => setNStaff(String(m.id))} />)}</ScrollView>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>{Array.from({ length: 14 }, (_, i) => <Chip key={i} soft label={`${weekdayShort(addDays(today, i))} ${addDays(today, i).getDate()}`} active={nDay === i} onPress={() => setNDay(i)} />)}</ScrollView>
           <Field label={tr('hr.open')} value={nTime} onChangeText={setNTime} keyboardType="numbers-and-punctuation" maxLength={5} />
-          <Btn label={tr('ux.addParticipant')} icon="user-plus" disabled={!nSvc || !nStaff || !/^([01]\d|2[0-3]):[0-5]\d$/.test(nTime)} onPress={() => setAdding(true)} />
+          {can(salon, 'booking.create') ? <Btn label={tr('ux.addParticipant')} icon="user-plus" disabled={!nSvc || !nStaff || !/^([01]\d|2[0-3]):[0-5]\d$/.test(nTime)} onPress={() => setAdding(true)} /> : null}
         </View>
       </BottomSheet>
 
