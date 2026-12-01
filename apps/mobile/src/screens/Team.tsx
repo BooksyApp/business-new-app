@@ -1,3 +1,5 @@
+import { canEditRoles, presetKey } from '@/lib/access';
+import type { StringKey } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
 import { Alert, FlatList, Linking, RefreshControl, ScrollView, View } from 'react-native';
@@ -28,7 +30,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Invite badge text for a team member; null when there is nothing to show (no status from the server, e.g. Demo). */
 const inviteLabel = (st?: InviteStatus) => (st === 'SENT' ? tr('tm.stSent') : st === 'ACCEPTED' ? tr('tm.stAccepted') : st === 'EXPIRED' ? tr('tm.stExpired') : st === 'FAILED' ? tr('tm.stFailed') : null);
 const canResend = (st?: InviteStatus) => st === 'SENT' || st === 'EXPIRED' || st === 'FAILED' || st === 'NONE';
-const roleLabel = (n: string) => (/^manager$/i.test(n.trim()) ? tr('tm.roleManager') : /^staff$/i.test(n.trim()) ? tr('tm.roleStaff') : n);
+// ROLES-2026-12: preset roles (Manager, Receptionist, Specialist, Cashier) in the app's language; the salon's own roles by name.
+const roleLabel = (r: { name: string; isOwner?: boolean; systemKey?: string | null; description?: string | null }) => { const k = presetKey(r); return k ? tr(`rl.p${k}` as StringKey) : r.name; };
 const okTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
 /** Specialist editor: contact, position, services, weekly schedule, role, invite, time off. */
@@ -97,7 +100,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
       if (!staff) id = saved?.id;
       let st: InviteStatus | undefined = !staff || (mail && mail.toLowerCase() !== (staff.email ?? '').toLowerCase()) ? saved?.inviteStatus : undefined;
       if (id != null) await apiX.setStaffServiceIds(sid, id, ids);
-      if (id != null && roleId && roleId !== roleInit) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
+      if (id != null && roleId && roleId !== roleInit && canEditRoles(salon)) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
       if (invite && id != null && !st) { const r = await apiX.inviteStaff(id); st = (r && r.status) || 'SENT'; }
       if (st === 'SENT') toast(tr('tm.invited'), 'success'); else if (st === 'FAILED') toast(tr('tm.inviteFailed'), 'error');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -127,7 +130,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
           </View>
         </Section>
         {staff ? <ToggleRow label={active ? tr('tm.deactivate') : tr('tm.activate')} value={active} onChange={setActive} /> : null}
-        {(roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r.name) }))} /></>) : null}
+        {canEditRoles(salon) && (roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r) }))} /></>) : null}
         <SectionTitle>{tr('tm.services')}</SectionTitle>
         <MultiChoice value={ids} onChange={setIds} options={(svc.data ?? []).filter((s) => s.isActive).map((s) => ({ value: String(s.id), label: s.name }))} />
         <SectionTitle>{tr('tm.schedule')}</SectionTitle>
