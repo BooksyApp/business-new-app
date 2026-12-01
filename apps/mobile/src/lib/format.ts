@@ -72,20 +72,39 @@ export const dayMonth = (d: Date) => (az() ? `${d.getDate()} ${AZ_MONTHS[d.getMo
 export const weekdayShort = (d: Date) =>
   az() ? AZ_DAYS_S[d.getDay()] : new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' }).format(d);
 
-export function money(n: number | null | undefined, currency = 'AZN') {
-  if (n == null) return '—';
-  if (az() && currency === 'AZN') return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n).replace(/,/g, ' ')} ₼`;
-  try {
-    return new Intl.NumberFormat(intlLocale(), {
-      style: 'currency',
-      currency,
-      currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(n);
-  } catch {
-    return `${n} ${currency}`;
-  }
+/** Symbols we print ourselves: Intl `style: 'currency'` is not trusted (Hermes on iOS printed the
+ * phone region's currency — "PLN" in a Baku salon for an owner whose iPhone region was Poland). */
+const CURRENCY_SYMBOL: Record<string, string> = { AZN: '₼', PLN: 'zł', EUR: '€', GBP: '£', USD: '$', TRY: '₺', GEL: '₾', RUB: '₽' };
+const AZ_COUNTRY = /^(az|aze|azerbaijan|azərbaycan|azerbaycan|азербайджан)$/i;
+
+/**
+ * The salon's currency — the only source of a price's currency. The device locale never decides it.
+ * A salon in Azerbaijan is AZN whatever the row says (new salons used to get the server's 'PLN'
+ * default before their country was known); otherwise the salon's ISO code; AZN when missing.
+ */
+export function salonCurrency(b: { currency?: string | null; country?: string | null; countryCode?: string | null; country_code?: string | null } | null | undefined): string {
+  const country = String(b?.countryCode ?? b?.country_code ?? b?.country ?? '').trim();
+  if (country && AZ_COUNTRY.test(country)) return 'AZN';
+  const code = String(b?.currency ?? '').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(code) ? code : 'AZN';
+}
+
+/** Digits only, by the app language (az "1 250.5", en "1,250.5", ru "1 250,5"); max two decimals. No Intl. */
+function amount(n: number) {
+  const loc = getLocale();
+  const [i, f] = (Math.round(Math.abs(n) * 100) / 100).toFixed(2).split('.');
+  const group = loc === 'en' ? ',' : loc === 'ru' ? '\u00a0' : ' ';
+  const dec = loc === 'ru' ? ',' : '.';
+  const int = i.replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  const frac = f === '00' ? '' : `${dec}${f.replace(/0$/, '')}`;
+  return `${n < 0 ? '-' : ''}${int}${frac}`;
+}
+
+/** "1 250 ₼": the number follows the app language, the currency is the salon's (default AZN). */
+export function money(n: number | null | undefined, currency?: string | null) {
+  if (n == null || !Number.isFinite(Number(n))) return '—';
+  const code = salonCurrency({ currency });
+  return `${amount(Number(n))} ${CURRENCY_SYMBOL[code] ?? code}`;
 }
 
 /** Server-written inbox text: raw "2026-11-28 22:00" becomes the app's "28 noy · 22:00", and in AZ "15 AZN" becomes "15 ₼". Anything else is untouched. */
@@ -95,12 +114,12 @@ export function readableServerText(s: string) {
 }
 
 /** A service's list price: "30 ₼" (fixed), "30-dan" (FROM, "Başlayaraq") or "30–50 ₼" (RANGE with a maximum). */
-export function servicePrice(s: { price?: number | null; priceType?: string | null; priceMax?: number | null }, currency = 'AZN') {
+export function servicePrice(s: { price?: number | null; priceType?: string | null; priceMax?: number | null }, currency?: string | null) {
   const lo = money(s.price, currency);
   if (s.price == null) return lo;
   if (s.priceType === 'RANGE' && s.priceMax != null && s.priceMax > s.price) {
     const hi = money(s.priceMax, currency);
-    return az() && currency === 'AZN' ? `${lo.replace(/\s₼$/, '')}–${hi}` : `${lo}–${hi}`;
+    return `${lo.replace(/\s\S+$/, '')}–${hi}`;
   }
   if (s.priceType === 'FROM') return az() ? `${lo}-dan` : `${tr('sx.from')} ${lo}`;
   return lo;

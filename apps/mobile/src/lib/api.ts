@@ -6,6 +6,7 @@ import { setOnline } from './net';
 import * as storage from './secureStorage';
 import { onSuccess } from './rate';
 import { t as tr } from '@/i18n';
+import { salonCurrency } from './format';
 
 export { ApiError };
 export type { Id };
@@ -416,10 +417,12 @@ export const api = {
 
 /** GET /api/businesses/owner/{userId} (owners) and /api/businesses/{id} (staff). */
   salonsForUser: async (u: AuthResponse): Promise<Business[]> => {
+    // Every price on every screen reads salon.currency, so it is settled once here (salonCurrency).
+    const withCurrency = (b: Business): Business => ({ ...b, currency: salonCurrency(b) });
     if (u.role.toUpperCase() === 'STAFF' && u.businessId) {
-      return [await request<Business>(`/businesses/${u.businessId}`)];
+      return [withCurrency(await request<Business>(`/businesses/${u.businessId}`))];
     }
-    return (await requestList<Business>(`/businesses/owner/${u.userId}`)) ?? [];
+    return ((await requestList<Business>(`/businesses/owner/${u.userId}`)) ?? []).map(withCurrency);
   },
 
   /** GET /api/bookings/business/{id}?startDate&endDate */
