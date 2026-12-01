@@ -1,3 +1,4 @@
+import { canOpen } from '@/lib/access';
 import React, { memo, useEffect, useState } from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { Platform, Pressable as RNPressable, StyleSheet, View } from 'react-native';
@@ -67,7 +68,7 @@ const DockItem = memo(function DockItem({ icon, label, on, badge, dot, pal, idle
 });
 
 function TabBar({ state, navigation }: any) {
-  const { t } = useTheme(); const ins = useSafeAreaInsets(); const { badges } = useApp();
+  const { t } = useTheme(); const ins = useSafeAreaInsets(); const { badges, salon } = useApp();
   const [w, setW] = useState(0); const [lw, setLw] = useState<number[]>([]);
   const dk = t.dark;
   const pal = dk ? DARK : LIGHT; const bot = dockBottom(ins.bottom);
@@ -96,6 +97,7 @@ function TabBar({ state, navigation }: any) {
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD, opacity: ready ? 1 : 0 }}>
           {ITEMS.map((it, i) => {
             const route = state.routes[i]; const isOn = state.index === i;
+            if (!canOpen(salon, it.name)) return null; // ROLES-2026-12: a tab the role leaves out is not shown
             return (
               <DockItem key={it.name} icon={it.icon} label={labels[i]} on={isOn} pal={pal} idleW={idleW} activeW={activeW}
                 badge={it.name === 'today' ? badges.pending : 0} dot={false}

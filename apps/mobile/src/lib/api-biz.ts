@@ -10,8 +10,8 @@ export interface ProductInput { name: string; sku?: string; price: number; quant
 export interface Promo { id: Id; code: string; type: string; value: number; max_uses: number | null; uses: number; valid_from?: string | null; valid_to: string | null; active: boolean }
 export interface Campaign { id: Id; name: string; channel: string; segment: string; subject: string | null; body: string; status: string; recipientCount: number; sentCount?: number }
 export interface Expense { id: Id; category: string; description: string | null; amount: number; spent_on: string; recurs_monthly: boolean }
-export interface Role { id: Id; memberIds?: Id[]; name: string; description?: string | null; isOwner: boolean; isDefault: boolean; permissions: string[]; memberCount: number }
-export interface Perm { key: string; group: string; label: string; description: string }
+export interface Role { id: Id; memberIds?: Id[]; name: string; description?: string | null; isOwner: boolean; isDefault: boolean; systemKey?: string | null; permissions: string[]; memberCount: number }
+export interface Perm { key: string; group: string; label: string; description: string; groupAz?: string; labelAz?: string; descriptionAz?: string; groupRu?: string; labelRu?: string; descriptionRu?: string }
 export interface CommissionRule { id?: Id; businessId: Id; category: string; staffId?: Id; type: string; value: number; description?: string; isActive?: boolean }
 export interface TargetRow { staffId: Id; staffName: string; revenueTarget: number; bookingsTarget: number; revenueActual: number; bookingsActual: number }
 export interface PayrollRun { id: Id; period_start: string; period_end: string; status: 'DRAFT' | 'APPROVED' | 'PAID'; total_amount: number; lines?: { id: Id; staff_name: string | null; hours: number; base_pay: number; commission: number; tips: number; total: number; adjustment?: number; note?: string | null }[] }
