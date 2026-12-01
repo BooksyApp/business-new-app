@@ -8,6 +8,7 @@ import { BackBar, Field as KField, Button as KButton, KV, ListItem as KListItem,
 import { useRouter } from 'expo-router';
 import { SUPPORTED, getLocale, setLocale, t as tr } from '@/i18n';
 import { useApp } from '@/lib/app';
+import { can, canAny } from '@/lib/access';
 import { ApiError, type Business } from '@/lib/api';
 import { apiO } from '@/lib/api-onboard';
 import { toast } from '@/lib/toast';
@@ -59,10 +60,10 @@ export function Settings({ onBack }: { onBack: () => void }) {
       <Title style={{ paddingBottom: 4 }}>{tr('sections.settings')}</Title>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 56 }} showsVerticalScrollIndicator={false}>
         <SetGroup title={tr('set.salon')}>
-          <KListItem first title={tr('v3.salonInfo')} sub={salon?.name} lead={lead('store')} right={chev} onPress={() => router.push('/section/profile')} />
-          <KListItem title={tr('hr.title')} lead={lead('clock')} right={chev} onPress={() => setSub('hours')} />
-          <KListItem title={tr('hx.textsTitle')} lead={lead('paper')} right={chev} onPress={() => setSub('texts')} />
-          <KListItem title={tr('sub.title')} lead={lead('crown')} right={chev} onPress={() => setSub('subscription')} />
+          {can(salon, 'business.profile') ? <KListItem first title={tr('v3.salonInfo')} sub={salon?.name} lead={lead('store')} right={chev} onPress={() => router.push('/section/profile')} /> : null}
+          {canAny(salon, 'business.hours', 'business.closures') ? <KListItem title={tr('hr.title')} lead={lead('clock')} right={chev} onPress={() => setSub('hours')} /> : null}
+          {can(salon, 'business.notifications') ? <KListItem title={tr('hx.textsTitle')} lead={lead('paper')} right={chev} onPress={() => setSub('texts')} /> : null}
+          {can(salon, 'owner.billing') ? <KListItem title={tr('sub.title')} lead={lead('crown')} right={chev} onPress={() => setSub('subscription')} /> : null}
         </SetGroup>
         <SetGroup title={tr('set.app')}>
           <KListItem first title={tr('set.notifications')} lead={lead('bell')} right={chev} onPress={() => setSub('notif')} />
@@ -72,7 +73,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         </SetGroup>
         <SetGroup title={tr('set.account')}>
           <KListItem first title={tr('ob.pwChange')} lead={lead('lock')} right={chev} onPress={() => setSheet('pw')} />
-          <KListItem title={tr('ob.delTitle')} lead={lead('trash', true)} right={chev} onPress={() => setSheet('del')} />
+          {can(salon, 'owner.delete_salon') ? <KListItem title={tr('ob.delTitle')} lead={lead('trash', true)} right={chev} onPress={() => setSheet('del')} /> : null}
           <KListItem title={tr('more.signOut')} lead={lead('out', true)} onPress={() => Alert.alert(tr('more.signOutConfirm'), undefined, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('more.signOut'), style: 'destructive', onPress: () => void signOut() }])} />
         </SetGroup>
         <T k="xs" lines={1} color={t.ink3} style={{ textAlign: 'center', marginTop: 18 }}>{user?.fullName ? `${user.fullName} · ` : ''}{tr('more.version')} {Constants.expoConfig?.version}</T>

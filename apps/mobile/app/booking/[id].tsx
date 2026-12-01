@@ -16,6 +16,7 @@ import { ErrorState, Field } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, toDay, type Appointment, type ClientWithStats, type Staff } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { canOnBooking } from '@/lib/access';
 import { CheckoutSheet } from '@/components/CheckoutSheet';
 import { recallClient } from '@/lib/client-cache';
 import { clientPhoto } from '@/lib/day';
@@ -65,6 +66,9 @@ export default function BookingDetail() {
   const paid = a.paymentStatus === 'PAID';
   const step = a.status === 'COMPLETED' ? 3 : a.status === 'PENDING' ? 1 : a.status === 'CONFIRMED' ? 2 : 0;
   const open = a.status === 'PENDING' || a.status === 'CONFIRMED';
+  // Granular role keys: a control the role lacks is not shown. Someone else's appointment also needs booking.manage_all.
+  const mayConfirm = canOnBooking(salon, 'booking.confirm', a.staffId); const mayComplete = canOnBooking(salon, 'booking.complete', a.staffId);
+  const mayCancel = canOnBooking(salon, 'booking.cancel', a.staffId); const mayNoShow = canOnBooking(salon, 'booking.no_show', a.staffId); const mayEdit = canOnBooking(salon, 'booking.edit', a.staffId);
   const day = fromIso(a.appointmentDate);
   const tags: string[] = (c as { tags?: string[] } | null)?.tags ?? (c?.vip ? ['VIP'] : []);
   const visits = c?.totalVisits ? tr('v2.visits', { n: c.totalVisits, d: c.lastVisitDate ? ago(c.lastVisitDate) : '-' }) : tr('v2.firstVisit');
@@ -141,16 +145,16 @@ export default function BookingDetail() {
 
       <CtaBar>
         {a.status === 'PENDING' ? (<>
-          <Button kind="ol" label={tr('v2.reject')} style={{ flex: 1 }} onPress={() => setPanel('cancel')} />
-          <Button label={tr('v2.confirm')} style={{ flex: 2 }} loading={busy} onPress={() => void run(() => api.confirmAppointment(a.id))} />
+          {mayCancel ? <Button kind="ol" label={tr('v2.reject')} style={{ flex: 1 }} onPress={() => setPanel('cancel')} /> : null}
+          {mayConfirm ? <Button label={tr('v2.confirm')} style={{ flex: 2 }} loading={busy} onPress={() => void run(() => api.confirmAppointment(a.id))} /> : null}
         </>) : a.status === 'COMPLETED' ? (
           <Button kind="dk" icon="receipt" label={tr('v2.receipt')} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/section/sales', params: { date: a.appointmentDate.slice(0, 10) } })} />
-        ) : open ? (<>
+        ) : open && mayComplete ? (<>
           {paid ? <Button icon="check" label={tr('n4.finish')} style={{ flex: 1 }} loading={busy} onPress={() => void run(() => api.completeAppointment(a.id))} />
             : <Button icon="wallet" label={tr('n4.finishPay')} style={{ flex: 1 }} onPress={() => setCo(true)} />}
-        </>) : (
+        </>) : canOnBooking(salon, 'booking.create') ? (
           <Button kind="ol" icon="repeat" label={tr('v2.repeat')} style={{ flex: 1 }} onPress={repeat} />
-        )}
+        ) : null}
       </CtaBar>
 
       <CheckoutSheet a={a as Appointment} open={co} onClose={() => setCo(false)} onDone={() => { setCo(false); bump(); void q.reload(); }} />
@@ -158,19 +162,19 @@ export default function BookingDetail() {
       <BottomSheet open={panel === 'more'} onClose={() => setPanel(null)}>
         <View style={{ paddingBottom: Math.max(ins.bottom, 12) }}>
           {([
-            open && ['clock', tr('v2.changeTime'), () => setPanel('move')],
-            open && ['edit', tr('p6.editBooking'), () => setPanel('edit')],
-            ['repeat', tr('v2.repeat'), () => { setPanel(null); repeat(); }],
+            open && mayEdit && ['clock', tr('v2.changeTime'), () => setPanel('move')],
+            open && mayEdit && ['edit', tr('p6.editBooking'), () => setPanel('edit')],
+            canOnBooking(salon, 'booking.create') && ['repeat', tr('v2.repeat'), () => { setPanel(null); repeat(); }],
             a.clientId != null && ['users', tr('v2.clientProfile'), () => { setPanel(null); router.push(`/client/${a.clientId}`); }],
             a.clientPhone && ['chat', tr('v2.whatsapp'), () => setPanel('wa')],
-            open && a.status === 'CONFIRMED' && !paid && ['check', tr('n4.finishFree'), () => { setPanel(null); void run(() => api.completeAppointment(a.id)); }],
-            open && ['eyeoff', tr('v2.noShow'), () => { setPanel(null); void run(() => api.noShow(a.id)); }],
+            open && mayComplete && a.status === 'CONFIRMED' && !paid && ['check', tr('n4.finishFree'), () => { setPanel(null); void run(() => api.completeAppointment(a.id)); }],
+            open && mayNoShow && ['eyeoff', tr('v2.noShow'), () => { setPanel(null); void run(() => api.noShow(a.id)); }],
           ].filter(Boolean) as [string, string, () => void][]).map(([i, l, go], k) => (
             <Pressable key={l} onPress={go} noScale accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, borderTopWidth: k ? 1 : 0, borderTopColor: t.hair }}>
               <Icon name={i} size={21} color={t.ink} /><Text style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: t.ink }}>{l}</Text>
             </Pressable>
           ))}
-          {open ? (
+          {open && mayCancel ? (
             <Pressable onPress={() => setPanel('cancel')} noScale accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, borderTopWidth: 1, borderTopColor: t.hair }}>
               <Icon name="x" size={21} color={t.gink} /><Text style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: t.gink }}>{tr('v2.cancelBooking')}</Text>
             </Pressable>

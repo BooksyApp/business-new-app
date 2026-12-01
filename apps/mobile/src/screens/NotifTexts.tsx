@@ -8,6 +8,7 @@ import { ErrorState, Header, Screen, Skeleton } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { apiH, type NotifTexts } from '@/lib/api-hub';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -99,7 +100,7 @@ export function NotifTextsScreen({ onBack }: { onBack: () => void }) {
         {err ? <T k="t2" color={t.gink} style={{ marginTop: 8, marginLeft: 4 }}>{err}</T> : null}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <KButton kind="fl" label={tr('set.txtClear')} disabled={!text} onPress={() => setDraft((d) => ({ ...d, [dl]: '' }))} style={{ flex: 1 }} />
-          <KButton label={tr('common.save')} loading={busy} onPress={() => void save()} style={{ flex: 1 }} />
+          {can(salon, 'business.notifications') ? <KButton label={tr('common.save')} loading={busy} onPress={() => void save()} style={{ flex: 1 }} /> : null}
         </View>
       </BottomSheet>
     </Screen>

@@ -3,10 +3,22 @@ import { apiClient } from "@/config/api";
 
 export interface TeamPermissionInfo {
   key: string;
+  module?: string;
   group: string;
+  groupAz?: string;
+  groupRu?: string;
   label: string;
+  labelAz?: string;
+  labelRu?: string;
   description: string;
+  descriptionAz?: string;
+  descriptionRu?: string;
+  sensitive?: boolean;
+  ownerOnly?: boolean;
 }
+
+/** Template roles: OWNER, MANAGER, RECEPTIONIST, SPECIALIST, CASHIER -> granular keys. */
+export type RolePresets = Record<string, string[]>;
 
 export interface BusinessRole {
   id: Id;
@@ -28,6 +40,7 @@ export interface RoleInput {
 
 export const roleService = {
   catalog: () => apiClient.get<TeamPermissionInfo[]>("/team-permissions"),
+  presets: () => apiClient.get<RolePresets>("/team-permissions/presets"),
   list: (businessId: Id) => apiClient.get<BusinessRole[]>(`/businesses/${businessId}/roles`),
   create: (businessId: Id, input: RoleInput) =>
     apiClient.post<BusinessRole>(`/businesses/${businessId}/roles`, input),

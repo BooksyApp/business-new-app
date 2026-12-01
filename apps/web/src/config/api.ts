@@ -39,7 +39,7 @@ export const getCurrentBusinessId = (): Id => {
 
 import { getAccessToken, isTokenValid, clearAuthData } from '@/utils/authUtils';
 import { takeEarly } from '@/lib/authPrefetch';
-import { t } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 
 // Helper function to clear auth data and redirect to login
 /**
@@ -178,8 +178,15 @@ class ApiClient {
             : response.status === 403 && errorData.code === "FEATURE_DISABLED"
               ? errorData.flag === "promotions" ? "comingSoon.promotion" : "comingSoon.feature"
               : undefined;
+        // A role-limit 403 names the missing permission: "Your role does not include «…»" in the panel's language.
+        const loc = getLocale();
+        const missingLabel = response.status === 403 && errorData.missingPermission
+          ? (loc === "az" ? errorData.permissionLabelAz : loc === "ru" ? errorData.permissionLabelRu : undefined) || errorData.permissionLabel
+          : undefined;
         const error = new Error(
-          (soonKey ? t(soonKey) : undefined) || (localized ? t(localized) : undefined) || errorData.detail || errorData.message || errorData.error || t("utils.httpErrorStatus", { status: response.status })
+          (typeof missingLabel === "string" && missingLabel ? t("utils.roleLacksPermission", { label: missingLabel }) : undefined) ||
+          (soonKey ? t(soonKey) : undefined) ||
+          (localized ? t(localized) : undefined) || errorData.detail || errorData.message || errorData.error || t("utils.httpErrorStatus", { status: response.status })
         );
         (error as Error & { response?: unknown }).response = { data: errorData, status: response.status };
         throw error;

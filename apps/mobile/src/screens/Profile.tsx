@@ -18,6 +18,7 @@ import { GallerySheet } from '@/screens/HubExtras';
 import { getLocale } from '@/i18n';
 import { Choice, MultiChoice } from '@/components/form';
 import { useApp } from '@/lib/app';
+import { can, canAny } from '@/lib/access';
 import { pickAndUpload } from '@/lib/pick';
 import { LocationField } from '@/components/LocationField';
 import { pinOf, type Pin } from '@/lib/geo';
@@ -140,7 +141,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
         {two(<Field label={tr('pa.zip')} value={f.zip ?? ''} onChangeText={set('zip')} />, <Field label={tr('pa.country')} value={f.country ?? ''} onChangeText={set('country')} />)}
       </>);
       case 'booking': return (<>
-        <ToggleRow label={tr('pf.online')} value={online} onChange={setOnline} />
+        {can(salon, 'business.online_booking') ? <ToggleRow label={tr('pf.online')} value={online} onChange={setOnline} /> : null}
         {sub(tr('n4.confTitle'))}
         {([[false, tr('n4.confAuto'), tr('n4.confAutoSub')], [true, tr('n4.confManual'), tr('n4.confManualSub')]] as const).map(([v, label, s]) => (
           <Pressable key={String(v)} onPress={() => void pickMode(v)} accessibilityRole="radio" accessibilityState={{ selected: manual === v }} accessibilityLabel={label}
@@ -184,9 +185,9 @@ export function Profile({ onBack }: { onBack: () => void }) {
       case 'look': return (<>
         <View style={{ gap: 8 }}>
           {logo ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Photo src={logo} style={{ width: 52, height: 52, borderRadius: 14 }} /><Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.ink }}>{tr('v8f.logo')}</Text><Btn small label={tr('v8f.removeLogo')} variant="danger" onPress={() => void clearImage('logo')} /></View> : null}
-          <Btn label={tr('ux.changePhoto')} variant="secondary" icon="img" onPress={() => void pickLogo()} />
+          {can(salon, 'business.photos') ? <Btn label={tr('ux.changePhoto')} variant="secondary" icon="img" onPress={() => void pickLogo()} /> : null}
           {cover ? <View style={{ gap: 8 }}><Photo src={cover} w={720} style={{ width: '100%', height: 120, borderRadius: 16 }} /><Btn small label={tr('v8f.removeCover')} variant="danger" onPress={() => void clearImage('cover')} /></View> : null}
-          <Btn label={cover ? tr('pa.changeCover') : tr('pa.addCover')} variant="secondary" icon="img" onPress={() => void pickCover()} />
+          {can(salon, 'business.photos') ? <Btn label={cover ? tr('pa.changeCover') : tr('pa.addCover')} variant="secondary" icon="img" onPress={() => void pickCover()} /> : null}
           <Btn label={tr('hx.galTitle')} variant="secondary" icon="img" onPress={() => { setGrp(null); setGal(true); }} />
         </View>
         {sub(tr('ux.secBrand'))}
@@ -223,7 +224,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
               {body(grp)}
             </ScrollView>
             {err ? <Text style={{ fontFamily: font.s, fontSize: 13, color: t.gink, marginTop: 8 }}>{err}</Text> : null}
-            <View style={{ marginTop: 12 }}><Btn label={tr('common.save')} loading={busy} onPress={() => void save()} /></View>
+            {can(salon, 'business.profile') ? <View style={{ marginTop: 12 }}><Btn label={tr('common.save')} loading={busy} onPress={() => void save()} /></View> : null}
           </View>
         ) : null}
       </BottomSheet>

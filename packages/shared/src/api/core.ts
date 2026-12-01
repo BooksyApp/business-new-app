@@ -26,13 +26,15 @@ export type ApiOptions = {
   getToken: () => string | null;
   /** Renews the session once (server rotates the refresh token); returns the new access token or null. */
   renew: () => Promise<string | null>;
+  /** A role-limit 403 (problem+json with `missingPermission`): returns the sentence for the person, in the app's language. */
+  forbiddenMessage?: (d: Record<string, unknown>) => string | null;
   /** Called when a 401 could not be recovered. */
   onUnauthorized: () => void;
 };
 
 export type RequestOptions = { method?: string; body?: unknown; auth?: boolean };
 
-export function createApi({ baseUrl, getToken, renew, onUnauthorized }: ApiOptions) {
+export function createApi({ baseUrl, getToken, renew, onUnauthorized, forbiddenMessage }: ApiOptions) {
   const base = baseUrl.replace(/\/+$/, "");
 
   async function request<T>(path: string, opts: RequestOptions = {}, retriedWith?: string): Promise<T> {
@@ -80,6 +82,8 @@ export function createApi({ baseUrl, getToken, renew, onUnauthorized }: ApiOptio
       // Validation answers name the field ("clientId: must be positive"); a bare "Malformed or invalid request" gets the status so it is traceable.
       const fe = Array.isArray(d.fieldErrors) ? d.fieldErrors : Array.isArray(d.errors) ? d.errors : [];
       const hint = fe.map((e) => (e && typeof e === "object" ? `${str((e as Record<string, unknown>).field) ?? ""} ${str((e as Record<string, unknown>).message) ?? str((e as Record<string, unknown>).defaultMessage) ?? ""}`.trim() : str(e) ?? "")).filter(Boolean).join("; ");
+      const roleLimit = res.status === 403 && str(d.missingPermission) ? forbiddenMessage?.(d) ?? null : null;
+      if (roleLimit) throw new ApiError(roleLimit, 403, data);
       const base = str(d.detail) ?? str(d.message) ?? str(d.error) ?? `HTTP ${res.status}`;
       throw new ApiError(hint && !base.includes(hint) ? `${base} (${hint})` : res.status === 400 && /malformed|invalid request/i.test(base) ? `${base} (HTTP 400)` : base, res.status, data);
     }

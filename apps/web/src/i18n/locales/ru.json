@@ -3930,6 +3930,7 @@
     "tokenInvalidOrExpired": "Сессия недействительна или истекла",
     "noAuthenticationToken": "Нет токена входа",
     "unauthorizedPleaseLoginAgain": "Сессия истекла — войдите снова",
+    "roleLacksPermission": "В вашей роли нет права «{label}»",
     "httpErrorStatus": "Ошибка HTTP, статус: {status}",
     "staffEmailExists": "Мастер с таким email уже существует",
     "staffPhoneExists": "Мастер с таким номером телефона уже существует",

@@ -14,6 +14,7 @@ import { apiB, type PeakRule } from '@/lib/api-biz';
 import { apiH, type ResourceType } from '@/lib/api-hub';
 import { apiX, type Category, type ServiceFull } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { money, servicePrice } from '@/lib/format';
 import { useIsDesktop } from '@/lib/responsive';
 import { SERVICE_COLORS, buildServiceBody, draftFromService, num, serviceErrors, type PriceMode, type ServiceDraft } from '@/lib/serviceForm';
@@ -67,6 +68,8 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
   const { t } = useTheme();
   const { salon, bump } = useApp();
   const payOff = !usePlatform().onlinePayments;
+  // Role keys: save needs service.create / service.edit, the price fields service.price, archiving service.delete.
+  const maySave = can(salon, service ? 'service.edit' : 'service.create'); const mayPrice = can(salon, 'service.price') || (!service && can(salon, 'service.create'));
   const desk = useIsDesktop();
   const sid = salon?.id ?? '';
   const cur = salon?.currency ?? 'AZN';
@@ -163,11 +166,11 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
         </View>
         {d.ptype === 'FREE' ? null : d.ptype === 'RANGE' ? (
           <Pair>
-            <FInput label={tr('fm.priceMin')} value={d.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('price', tr('fm.errPrice'))} />
-            <FInput label={tr('fm.priceMax')} value={d.priceMax} onChangeText={(v) => set('priceMax', v)} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('priceMax', tr('fm.errPriceMax'))} />
+            <FInput label={tr('fm.priceMin')} value={d.price} onChangeText={(v) => set('price', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('price', tr('fm.errPrice'))} />
+            <FInput label={tr('fm.priceMax')} value={d.priceMax} onChangeText={(v) => set('priceMax', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('priceMax', tr('fm.errPriceMax'))} />
           </Pair>
         ) : (
-          <FInput label={tr('fm.price')} value={d.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('price', tr('fm.errPrice'))} />
+          <FInput label={tr('fm.price')} value={d.price} onChangeText={(v) => set('price', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('price', tr('fm.errPrice'))} />
         )}
       </FGroup>
 
@@ -321,7 +324,7 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
         {d.qs.length < 10 ? <AddRow label={tr('fm.addQuestion')} onPress={() => set('qs', [...d.qs, { text: '', required: false }])} /> : null}
       </FGroup>
 
-      {service ? (
+      {service && can(salon, 'service.delete') ? (
         <Pressable onPress={archive} accessibilityRole="button" accessibilityLabel={tr('sx.archive')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginBottom: 10 }}>
           <Icon name="box" size={18} color={t.gink} />
           <Text style={{ fontFamily: font.s, fontSize: 14.5, color: t.gink }}>{tr('sx.archive')}</Text>
@@ -347,11 +350,11 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
           </View>
         ) : null}
       </View>
-      <FormFooter maxWidth={desk ? 1072 : undefined} primary={{ label: tr('fm.save'), onPress: () => void save(), loading: busy }}
-        secondary={service ? { label: tr('fm.cancel'), onPress: onClose } : { label: tr('fm.saveNext'), onPress: () => void save(true) }} />
+      <FormFooter maxWidth={desk ? 1072 : undefined} primary={maySave ? { label: tr('fm.save'), onPress: () => void save(), loading: busy } : { label: tr('fm.cancel'), onPress: onClose }}
+        secondary={!maySave ? undefined : service ? { label: tr('fm.cancel'), onPress: onClose } : { label: tr('fm.saveNext'), onPress: () => void save(true) }} />
 
       <DurationSheet open={sheet === 'dur'} onClose={() => setSheet(null)} title={tr('fm.duration')} value={Math.round(num(d.dur)) || 60} onPick={(m) => set('dur', String(m))} />
-      <SelectSheet open={sheet === 'cat'} onClose={() => setSheet(null)} title={tr('fm.category')} search onCreate={createCat} emptyText={tr('fm.catEmpty')} value={d.cat} onPick={(v) => set('cat', v)}
+      <SelectSheet open={sheet === 'cat'} onClose={() => setSheet(null)} title={tr('fm.category')} search onCreate={can(salon, 'category.manage') ? createCat : undefined} emptyText={tr('fm.catEmpty')} value={d.cat} onPick={(v) => set('cat', v)}
         options={[{ value: '', label: tr('fm.noCategory') }, ...allCats.map((c) => ({ value: String(c.id), label: c.name }))]} />
       <SelectSheet open={sheet === 'type'} onClose={() => setSheet(null)} title={tr('fm.type')} value={d.stype} onPick={(v) => set('stype', v)}
         options={['standard', 'package', 'course'].map((v) => ({ value: v, label: typeLabel(v) }))} />

@@ -18,6 +18,7 @@ import { apiB } from '@/lib/api-biz';
 import { apiM } from '@/lib/api-more';
 import { ItemPicker, ClientSelect, ClientSheet, PlanRow, planSub, memberSub, type PickItem } from '@/screens/SalePick';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { dateLabel, fromIso, hhmm, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -372,6 +373,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[0, 5, 10, 15].map((p) => <KChip key={p} label={p ? `${p}%` : tr('v3.none')} on={pct === p && (p === 0 ? !tip : true)} onPress={() => setTipPct(p)} style={{ flex: 1, justifyContent: 'center' }} />)}
         </View>
+        {can(salon, 'sale.discount') ? <>
         <T k="h2" style={{ marginTop: 22, marginBottom: 10 }}>{tr('sl.discount')}</T>
         {promo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -386,6 +388,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
             <Btn label={tr('tl.promoApply')} small variant="secondary" loading={promoBusy} disabled={!promoIn.trim() || sub <= 0} onPress={() => void applyPromo()} style={{ marginBottom: 12 }} />
           </View>
         </>)}
+        </> : null}
         {(ben?.points ?? 0) > 0 ? (<>
           <Field label={tr('tl.pointsSpend', { cur: cur ?? 'AZN' })} value={pointsIn} onChangeText={setPointsIn} keyboardType="number-pad" />
           <T k="xs" color={t.muted} style={{ marginTop: -4 }}>{[tr('tl.pointsMax', { n: ben?.points ?? 0 }), pts.value > 0 ? tr('tl.pointsValue', { n: money(pts.value, cur) }) : ''].filter(Boolean).join(' · ')}</T>

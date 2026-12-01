@@ -17,6 +17,7 @@ import { apiB } from '@/lib/api-biz';
 import { api } from '@/lib/api';
 import { pickImage, postStoryPicked, uploadPicked, type Picked } from '@/lib/pick';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -64,9 +65,9 @@ export function Looks({ onBack }: { onBack: () => void }) {
   } }]);
   return (
     <Screen>
-      <BackBar label={tr('v2.tabMore')} onBack={onBack} right={<IconBtn icon="plus" label={tab === 'photos' ? tr('ad.upload') : tr('ad.story')} onPress={() => { router.push('/story/create'); }} />} />
+      <BackBar label={tr('v2.tabMore')} onBack={onBack} right={can(salon, 'look.create') ? <IconBtn icon="plus" label={tab === 'photos' ? tr('ad.upload') : tr('ad.story')} onPress={() => { router.push('/story/create'); }} /> : undefined} />
       <Title sub={salon?.name} style={{ paddingBottom: 12 }}>{tr('sections.views')}</Title>
-      {tab === 'photos' && cfg.data ? <View style={{ paddingHorizontal: 20 }}><ToggleRow label={tr('lk.autoPublish')} hint={tr('lk.autoPublishHint')} value={autoOn} onChange={(v) => void toggleAuto(v)} /></View> : null}
+      {tab === 'photos' && cfg.data && can(salon, 'look.settings') ? <View style={{ paddingHorizontal: 20 }}><ToggleRow label={tr('lk.autoPublish')} hint={tr('lk.autoPublishHint')} value={autoOn} onChange={(v) => void toggleAuto(v)} /></View> : null}
       <ChipRow style={{ marginBottom: 12 }}>
         <KChip label={tr('lk.photos')} on={tab === 'photos'} onPress={() => setTab('photos')} />
         <KChip label={tr('lk.stories')} on={tab === 'stories'} onPress={() => setTab('stories')} />
@@ -76,7 +77,7 @@ export function Looks({ onBack }: { onBack: () => void }) {
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
           ListEmptyComponent={<EmptyState photo="demo:f03" title={tr('lk.empty')} body={tr('v2.firstWorkBody')} action={{ label: tab === 'photos' ? tr('ad.upload') : tr('ad.story'), icon: 'plus', onPress: () => { router.push('/story/create'); } }} />}
           renderItem={({ item: x, index }) => (
-            <Pressable onPress={() => (tab === 'photos' ? router.push(`/post/${x.id}`) : router.push(`/story/view?mode=own&i=${index}`))} onLongPress={() => del(x.id)} noScale accessibilityRole="imagebutton" accessibilityLabel={x.cap || tr('lk.photos')} style={{ flex: 1 / 3 }}>
+            <Pressable onPress={() => (tab === 'photos' ? router.push(`/post/${x.id}`) : router.push(`/story/view?mode=own&i=${index}`))} onLongPress={can(salon, tab === 'photos' ? 'look.delete' : 'story.delete') ? () => del(x.id) : undefined} noScale accessibilityRole="imagebutton" accessibilityLabel={x.cap || tr('lk.photos')} style={{ flex: 1 / 3 }}>
               <KPhoto src={x.url} w={480} style={{ width: '100%', aspectRatio: 0.8 }}>
                 {x.tag && tab === 'photos' ? (() => { const k = lookStatus(x.tag); return <View style={{ position: 'absolute', left: 6, top: 6 }}><KPill tone={k === 'rejected' || k === 'hidden' ? 'g' : k === 'approved' ? 'ok' : 'wh'} text={tr(`lk.${k}`)} /></View>; })() : null}
                 {x.views != null ? <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name={x.ico} size={14} color="#fff" /><Text style={{ fontFamily: font.b, fontSize: 12, color: '#fff' }}>{x.views}</Text></View> : null}
