@@ -10,6 +10,8 @@ import { Text } from '@/components/Text';
 import { Btn, Card, Chip, ErrorState, Field, Header, Screen, Skeleton, StateView, Toggle } from '@/components/ui';
 import { Button, EmptyState, ListItem, Pill as KPill } from '@/components/kit';
 import { PromoteSheet } from '@/components/PromoteSheet';
+import { ComingSoonBadge, ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { LoyaltyView } from '@/screens/Loyalty';
 import { t as tr } from '@/i18n';
 import { statusLabel } from '@/i18n/fx';
@@ -32,6 +34,7 @@ const CH_MAX = { EMAIL: 1000, SMS: 160 } as const;
 export function Marketing({ onBack, initialView }: { onBack: () => void; initialView?: View_ }) {
   const { t } = useTheme();
   const { salon } = useApp();
+  const pf = usePlatform();
   const sid = salon?.id ?? '';
   const { height: H } = useWindowDimensions();
   const [view, setView] = useState<View_>(initialView ?? 'home');
@@ -81,6 +84,8 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   const title = view === 'campaigns' ? tr('mk.campaigns') : view === 'promos' ? tr('mk.promos') : view === 'auto' ? tr('mk.auto') : view === 'members' ? tr('x3.memberships') : view === 'loyalty' ? tr('x3.loyalty') : view === 'refs' ? tr('x3.referrals') : tr('mk.title');
   const q = view === 'campaigns' ? camps : view === 'promos' ? promos : view === 'members' ? mem : view === 'refs' ? refs : view === 'auto' ? auto : null;
 
+  // "Tezliklə": the entry stays visible; its screen is dimmed and not tappable. promotions needs online payments too.
+  const offRow = (k: string) => (k === 'members' ? !pf.flag('memberships') : k === 'loyalty' ? !pf.flag('loyalty_cards') : k === 'refs' ? !pf.flag('platform_referral') : k === 'ads' ? !pf.flag('promotions') || !pf.onlinePayments : false);
   let content: ReactNode;
   if (view === 'home') {
     const rows: { k: View_ | 'ads'; icon: string; title: string; sub: string }[] = [
@@ -96,7 +101,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {rows.map((r, i) => (
           <ListItem key={r.k} first={i === 0} title={r.title} sub={r.sub} lead={tile(r.icon)}
-            right={r.k === 'ads' ? <KPill text={tr('v3.paid')} /> : <Icon name="chev" size={18} color={t.muted} />}
+            right={offRow(r.k) ? <ComingSoonBadge /> : r.k === 'ads' ? <KPill text={tr('v3.paid')} /> : <Icon name="chev" size={18} color={t.muted} />}
             onPress={() => (r.k === 'ads' ? setPromoOpen(true) : setView(r.k))} />
         ))}
       </ScrollView>
@@ -181,6 +186,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
     );
   }
 
+  if (view !== 'home' && offRow(view)) content = (<View style={{ flex: 1 }}><View style={{ paddingHorizontal: 20, paddingBottom: 10 }}><ComingSoonNote kind="feature" /></View><View pointerEvents="none" accessibilityState={{ disabled: true }} style={{ flex: 1, opacity: 0.6 }}>{content}</View></View>);
   return (
     <Screen>
       <Header title={title} subtitle={view === 'home' ? salon?.name : undefined} onBack={goBack} />

@@ -10,6 +10,8 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StatCard, StateView, StickyCta } from '@/components/ui';
 import { t as tr } from '@/i18n';
+import { ComingSoonGate, ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { statusLabel } from '@/i18n/fx';
 import { api, toDay } from '@/lib/api';
 import { apiB, type OnlineSales, type SlotOffer, type Thread } from '@/lib/api-biz';
@@ -202,6 +204,7 @@ export function Branches({ onBack }: { onBack: () => void }) {
 /** Onlayn satış: switch gift cards and wallet top-ups on or off and set limits. */
 export function OnlineShop({ onBack }: { onBack: () => void }) {
   const { salon } = useApp();
+  const pf = usePlatform();
   const sid = salon?.id ?? '';
   const q = useLoad(() => apiB.onlineSales(sid), [sid]);
   const [s, setS] = useState<OnlineSales | null>(null);
@@ -220,13 +223,15 @@ export function OnlineShop({ onBack }: { onBack: () => void }) {
       {q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : !s ? <Skeleton rows={4} /> : (
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 12 }}>
           <HeroCard dark icon="gift" title={tr('x2.shop')} sub={tr('x2.giftOnline')} />
+          <ComingSoonGate off={!pf.onlinePayments} kind="payment">
           <ToggleRow label={tr('x2.giftOnline')} value={s.giftCardsEnabled} onChange={(v) => setS({ ...s, giftCardsEnabled: v })} />
           <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label={tr('x2.min')} value={String(s.giftCardMin)} onChangeText={n('giftCardMin')} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label={tr('x2.max')} value={String(s.giftCardMax)} onChangeText={n('giftCardMax')} keyboardType="decimal-pad" /></View></View>
           <ToggleRow label={tr('x2.walletOnline')} value={s.walletEnabled} onChange={(v) => setS({ ...s, walletEnabled: v })} />
           <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label={tr('x2.min')} value={String(s.walletMin)} onChangeText={n('walletMin')} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label={tr('x2.max')} value={String(s.walletMax)} onChangeText={n('walletMax')} keyboardType="decimal-pad" /></View></View>
+          </ComingSoonGate>
         </ScrollView>
       )}
-      {s ? <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} /> : null}
+      {s ? <StickyCta label={tr('common.save')} loading={busy} disabled={!pf.onlinePayments} onPress={() => void save()} /> : null}
     </Screen>
   );
 }

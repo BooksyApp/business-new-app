@@ -126,6 +126,8 @@ export function buildDemo(): { routes: Route[]; user: Record<string, unknown>; b
       const isToday = (q.get('date') ?? D(0)) === D(0); const all = ['10:00', '10:30', '11:00', '12:30', '13:00', '14:30', '15:00', '16:00', '17:30', '18:00', '18:30', '19:00'];
       return { availableSlots: all.filter((s) => !isToday || toM(s) > nowMin).filter((_s, i) => i % 5 !== 2), durationMinutes: 60 };
     }],
+    // Demo shows the closed state too: the admin has online payment, ads and a few features switched off.
+    [/^\/public\/platform/, { onlinePayments: false, walletEnabled: false, flags: { promotions: false, recurring: false, group_booking: false, gift_cards: false, platform_referral: false, memberships: true, packages: true, loyalty_cards: true, waitlist: true } }],
     [/^\/public\/auth\/login/, user],
     [/^\/businesses\/owner\//, [biz, { ...biz, id: 'demo-nail', name: 'Mirvari Nail Studio', logoUrl: ph('p7755235'), myRole: 'OWNER' }]],
     [/^\/bookings\/business\/[^/]+\/clients/, clientsAll],

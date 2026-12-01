@@ -7,6 +7,8 @@ import { Choice, num } from '@/components/form';
 import { Icon } from '@/components/Icon';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
+import { ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { Btn, Card, Circ, ErrorState, Field, Header, Screen, ServiceThumb, Skeleton, StateView, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api } from '@/lib/api';
@@ -24,6 +26,7 @@ export function Packages({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
   const sid = salon?.id ?? '';
+  const pfOff = !usePlatform().flag('packages');
   const list = useLoad(() => apiB.packages(sid), [sid]);
   const svc = useLoad(() => api.services(sid), [sid]);
   const [open, setOpen] = useState(false);
@@ -38,7 +41,8 @@ export function Packages({ onBack }: { onBack: () => void }) {
   }
   return (
     <Screen>
-      <Header title={tr('ad.packages')} subtitle={salon?.name} onBack={onBack} right={plus(t, () => setOpen(true), tr('ad.newPackage'))} />
+      <Header title={tr('ad.packages')} subtitle={salon?.name} onBack={onBack} right={pfOff ? undefined : plus(t, () => setOpen(true), tr('ad.newPackage'))} />
+      {pfOff ? <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}><ComingSoonNote kind="feature" /></View> : null}
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={3} /> : (
         <FlatList data={list.data ?? []} keyExtractor={(p) => String(p.id)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 10 }}
           ListEmptyComponent={<StateView icon="gift" title={tr('sx.noPackages')} actionLabel={tr('ad.newPackage')} onAction={() => setOpen(true)} />}

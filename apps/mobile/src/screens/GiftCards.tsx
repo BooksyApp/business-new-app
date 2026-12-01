@@ -4,6 +4,8 @@ import { num } from '@/components/form';
 import { Text } from '@/components/Text';
 import { Btn, Card, Field, Header, Screen } from '@/components/ui';
 import { t as tr } from '@/i18n';
+import { ComingSoonGate, ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
 import { money } from '@/lib/format';
@@ -14,6 +16,7 @@ import { font } from '@/theme/tokens';
 export function GiftCards({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
+  const pf = usePlatform();
   const sid = salon?.id ?? ''; const cur = salon?.currency;
   const [amt, setAmt] = useState(''); const [mail, setMail] = useState(''); const [code, setCode] = useState('');
   const [busy, setBusy] = useState<'sell' | 'check' | null>(null);
@@ -42,6 +45,7 @@ export function GiftCards({ onBack }: { onBack: () => void }) {
     <Screen>
       <Header title={tr('fn.gift')} subtitle={salon?.name} onBack={onBack} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 12 }}>
+        <ComingSoonGate off={!pf.flag('gift_cards')} kind="feature">
         <Card style={{ gap: 10, padding: 16 }}>
           {head(tr('fn.sellGift'))}
           <Field label={`${tr('ex.amount')} (${cur ?? 'AZN'})`} value={amt} onChangeText={setAmt} keyboardType="decimal-pad" />
@@ -49,6 +53,7 @@ export function GiftCards({ onBack }: { onBack: () => void }) {
           <Btn label={tr('fn.issue')} loading={busy === 'sell'} disabled={!(num(amt) > 0)} onPress={() => void sell()} />
           {sold ? <View style={{ backgroundColor: t.vsoft, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>{row(tr('fn.giftCode'), sold.code)}{row(tr('ex.amount'), money(sold.amount, cur))}</View> : null}
         </Card>
+        </ComingSoonGate>
         <Card style={{ gap: 10, padding: 16 }}>
           {head(tr('fn.lookup'))}
           <Field label={tr('sl.giftCode')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />

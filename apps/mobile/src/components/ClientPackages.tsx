@@ -6,6 +6,8 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Btn, Card, Ring, Section, ServiceThumb, Skeleton } from '@/components/ui';
 import { t as tr } from '@/i18n';
+import { ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { apiB } from '@/lib/api-biz';
 import { apiM } from '@/lib/api-more';
 import { useApp } from '@/lib/app';
@@ -21,6 +23,7 @@ export function ClientPackages({ clientId, clientName }: { clientId: string | nu
   const router = useRouter();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';
+  const pkgOff = !usePlatform().flag('packages');
   const mine = useLoad(() => apiM.clientPackages(String(clientId)).catch(() => []), [clientId]);
   const all = useLoad(() => apiB.packages(sid).catch(() => []), [sid]);
   const [sheet, setSheet] = useState(false);
@@ -50,7 +53,8 @@ export function ClientPackages({ clientId, clientName }: { clientId: string | nu
           </Card>
         );
       })}
-      <Btn label={tr('ux.sellPackage')} icon="gift" variant="secondary" onPress={() => setSheet(true)} />
+      {pkgOff ? <ComingSoonNote kind="feature" /> : null}
+      <Btn label={tr('ux.sellPackage')} icon="gift" variant="secondary" disabled={pkgOff} onPress={() => setSheet(true)} />
       <BottomSheet open={sheet} onClose={() => setSheet(false)}>
         <View style={{ paddingBottom: 18, gap: 10 }}>
           <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 4 }}>{tr('ux.sellPackage')}</Text>

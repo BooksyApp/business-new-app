@@ -7,6 +7,7 @@ import * as storage from './secureStorage';
 import { onSuccess } from './rate';
 import { t as tr } from '@/i18n';
 import { salonCurrency } from './format';
+import { comingSoonFor, refreshPlatform } from './platform';
 
 export { ApiError };
 export type { Id };
@@ -320,6 +321,9 @@ export async function request<T>(path: string, opts?: Parameters<typeof core.req
     return r;
   } catch (e) {
     if (e instanceof ApiError) setOnline(e.status !== 0);
+    // 403 ONLINE_PAYMENT_DISABLED / FEATURE_DISABLED = the "Tezliklə" state: localized sentence, and re-read the switches.
+    const soon = comingSoonFor(e);
+    if (soon) { void refreshPlatform(true); throw new ApiError(soon, 403, (e as ApiError).data); }
     throw e;
   }
 }

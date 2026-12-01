@@ -7,6 +7,7 @@
 import { t as tr } from '@/i18n';
 import { toast } from '@/lib/toast';
 import { liveHit } from './live';
+import { refreshPlatform } from '@/lib/platform';
 import { buildDemo, type Hit, type Route } from './fixtures';
 
 let on = false;
@@ -24,9 +25,10 @@ export function enterDemo() {
   const d = buildDemo();
   routes = d.routes; on = true;
   subs.forEach((f) => f(true));
+  void refreshPlatform(true); // demo answers /public/platform with the closed state
   return d;
 }
-export function exitDemo() { on = false; routes = []; subs.forEach((f) => f(false)); }
+export function exitDemo() { on = false; routes = []; subs.forEach((f) => f(false)); void refreshPlatform(true); }
 
 const ok = (data: unknown) => new Response(JSON.stringify(data ?? null), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const EMPTY_KEEP = /^\/(businesses\/owner|public\/auth|notifications\/preferences|business-hours|staff\/business|categories)/;

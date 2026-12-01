@@ -97,3 +97,25 @@ export const NAV: Record<string, string> = {
   "Bildirişlər": "inbox",
   "Daha çox": "setup",
 };
+
+/**
+ * "Tezliklə" gates (contract: Feature -> switch map). `off` decides from the live platform
+ * switches; `disable` dims and blocks the screen body (entry stays visible), otherwise only a note
+ * is shown so history / cash flows stay usable. The sidebar always navigates.
+ */
+export type GateView = { onlinePayments: boolean; walletEnabled: boolean; flag: (key: string, fallback?: boolean) => boolean };
+export type RouteGate = { kind: "payment" | "promotion" | "wallet" | "feature"; disable: boolean; off: (p: GateView) => boolean };
+
+export const GATES: Record<string, RouteGate> = {
+  promotion: { kind: "promotion", disable: true, off: (p) => !p.flag("promotions") || !p.onlinePayments },
+  "gift-cards": { kind: "feature", disable: true, off: (p) => !p.flag("gift_cards") },
+  "setup/online-sales": { kind: "payment", disable: true, off: (p) => !p.onlinePayments },
+  "setup/payment-methods": { kind: "payment", disable: true, off: (p) => !p.onlinePayments },
+  "shop-orders": { kind: "payment", disable: false, off: (p) => !p.onlinePayments },
+  "payment-method": { kind: "payment", disable: false, off: (p) => !p.onlinePayments },
+  billing: { kind: "payment", disable: false, off: (p) => !p.onlinePayments },
+  "money/booqi": { kind: "wallet", disable: true, off: (p) => !p.walletEnabled },
+  "referral-program": { kind: "feature", disable: true, off: (p) => !p.flag("platform_referral") },
+  loyalty: { kind: "feature", disable: true, off: (p) => !p.flag("loyalty_cards") },
+  passes: { kind: "feature", disable: true, off: (p) => !p.flag("memberships") || !p.flag("packages") },
+};

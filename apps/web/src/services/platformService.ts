@@ -70,47 +70,90 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
 }
 
 /**
- * The flags, cached for the life of the tab.
- *
- * Every screen wants the same answer and it does not change while somebody is working a
- * shift, so one request serves the whole session. Anything the platform did not mention
- * keeps the behaviour the panel shipped with — a network failure must not remove features
- * from a salon mid-shift.
+ * The platform switches, cached for at most STALE_MS and refetched when the tab regains focus,
+ * so an admin flipping a flag (promotions, online payments, ...) reaches an open panel
+ * without a rebuild or a reload. Anything the platform did not mention keeps the behaviour the
+ * panel shipped with, except onlinePayments / promotions which fail closed ("Tezliklə").
  */
+export const PLATFORM_STALE_MS = 60_000;
 let cached: Promise<PlatformSettings> | null = null;
+let fetchedAt = 0;
+let current: PlatformSettings | null = null;
+const listeners = new Set<(s: PlatformSettings) => void>();
+
+export function refreshPlatform(): Promise<PlatformSettings> {
+  const p = getPlatformSettings();
+  cached = p;
+  fetchedAt = Date.now();
+  void p.then((s) => {
+    if (cached !== p) return;
+    current = s;
+    listeners.forEach((f) => f(s));
+  });
+  return p;
+}
 
 export function platformSettings(): Promise<PlatformSettings> {
-  if (!cached) cached = getPlatformSettings();
+  if (!cached || Date.now() - fetchedAt > PLATFORM_STALE_MS) return refreshPlatform();
   return cached;
+}
+
+if (typeof document !== 'undefined') {
+  const onFocus = () => {
+    if (listeners.size && Date.now() - fetchedAt > PLATFORM_STALE_MS / 4) void refreshPlatform();
+  };
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && onFocus());
+  window.addEventListener('focus', onFocus);
+}
+
+export interface PlatformView {
+  loaded: boolean;
+  /** Card / online payment is live. Fails closed. */
+  onlinePayments: boolean;
+  walletEnabled: boolean;
+  flags: Record<string, boolean>;
+  /** `flags[key] === false` => off; missing key => `fallback` (promotions: missing = off). */
+  flag: (key: string, fallback?: boolean) => boolean;
+}
+
+function view(s: PlatformSettings | null): PlatformView {
+  const flags = s?.flags ?? {};
+  return {
+    loaded: s !== null,
+    onlinePayments: s?.onlinePayments === true,
+    walletEnabled: s?.walletEnabled === true,
+    flags,
+    flag: (key, fallback) => {
+      if (flags[key] === false) return false;
+      if (flags[key] === true) return true;
+      return key === 'promotions' ? false : (fallback ?? true);
+    },
+  };
+}
+
+/** The one hook every screen uses for the platform switches; live (60 s stale time, refetch on focus). */
+export function usePlatform(): PlatformView {
+  const [s, setS] = useState<PlatformSettings | null>(current);
+  useEffect(() => {
+    let live = true;
+    const on = (n: PlatformSettings) => live && setS(n);
+    listeners.add(on);
+    void platformSettings().then(on);
+    return () => {
+      live = false;
+      listeners.delete(on);
+    };
+  }, []);
+  return view(s);
 }
 
 /** True only when the platform has the booqi wallet switched on; false until the answer arrives. */
 export function useWalletEnabled(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    platformSettings().then((s) => {
-      if (live) setOn(s.walletEnabled === true);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return on;
+  return usePlatform().walletEnabled;
 }
 
 export function useFeatureFlags(): Record<string, boolean> {
-  const [flags, setFlags] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    let live = true;
-    platformSettings().then((settings) => {
-      if (live) setFlags(settings.flags ?? {});
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return flags;
+  return usePlatform().flags;
 }
 
 /**
@@ -196,17 +239,7 @@ export function useMarket(businessCountry?: string | null): Market | null {
 
 /** True when online card payments are live. False while loading or when the platform has them off. */
 export function useOnlinePayments(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    platformSettings().then((s) => {
-      if (live) setOn(s.onlinePayments === true);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return on;
+  return usePlatform().onlinePayments;
 }
 
 /** FG-W1-03: this salon's support channel (admin-set WhatsApp/e-mail) and İlk 100 priority. */

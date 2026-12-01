@@ -10,6 +10,8 @@ import { Text } from '@/components/Text';
 import { Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, ServiceThumb, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
 import { BackBar, Chip as KChip, ChipRow, EmptyState, IconBtn, ListItem, Pill as KPill, PhotoRow, SecHead, Skeleton as KSkel, Title } from '@/components/kit';
 import { t as tr } from '@/i18n';
+import { ComingSoonGate } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { apiH, type ResourceType } from '@/lib/api-hub';
 import { apiB, type PeakRule } from '@/lib/api-biz';
@@ -30,6 +32,7 @@ const TABS: { k: Tab; label: 'sx.tabMain' | 'sx.tabPrice' | 'sx.tabStaff' | 'sx.
 function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: ServiceFull | null; cats: Category[]; onClose: () => void; onSaved: () => void; onCatsChanged: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
+  const payOff = !usePlatform().onlinePayments;
   const sid = salon?.id ?? '';
   const staff = useLoad(() => api.staff(sid), [sid]);
   const [tab, setTab] = useState<Tab>('main');
@@ -168,7 +171,9 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
               </View>
             ) : <Field label={`${tr('appt.price')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />}
             {ptype === 'RANGE' && priceMax.trim() !== '' && num(priceMax) < num(price) ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: -6, marginBottom: 8 }}>{tr('n5.priceMaxBad')}</Text> : null}
+            <ComingSoonGate off={payOff} kind="payment">
             <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />
+            </ComingSoonGate>
             <Field label={tr('sx.tax')} value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" />
             {service ? (
               <>
