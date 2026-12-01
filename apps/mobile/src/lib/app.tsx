@@ -4,6 +4,7 @@ import { api, ApiError, clearSession, loadSession, saveSalon, saveSession, setAp
 import { loadLocale } from '@/i18n';
 import { setSalonZone } from '@/lib/salonClock';
 import { apiB } from '@/lib/api-biz';
+import { replayPendingSetup } from '@/lib/pending-setup';
 import { useOnline } from '@/lib/net';
 import { loadNotifications, registerIfGranted, unregisterPush } from '@/lib/push';
 import { enterDemo as startDemo, exitDemo as stopDemo, isDemo } from '@/demo';
@@ -188,6 +189,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (isBlocked(a.status)) { setApproval({ status: a.status, reason: a.rejectedReason }); return; }
       const u = userRef.current;
       if (u) {
+        await replayPendingSetup(u.userId); // wizard data kept while the salon waited; failures keep it and never block entry
         const list = await api.salonsForUser(u);
         setSalons(list); setSalon(list.length === 1 ? list[0] : null);
         setUser({ ...u, approvalStatus: a.status });
