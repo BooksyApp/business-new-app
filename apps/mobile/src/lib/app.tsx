@@ -1,12 +1,16 @@
 import { AppState as RNAppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, clearSession, loadSession, saveSalon, saveSession, setSignedOutHandler, type AuthResponse, type Business } from '@/lib/api';
+import { api, ApiError, clearSession, loadSession, saveSalon, saveSession, setApprovalBlockedHandler, setSignedOutHandler, type AuthResponse, type Business } from '@/lib/api';
 import { loadLocale } from '@/i18n';
 import { setSalonZone } from '@/lib/salonClock';
 import { apiB } from '@/lib/api-biz';
 import { useOnline } from '@/lib/net';
 import { loadNotifications, registerIfGranted, unregisterPush } from '@/lib/push';
 import { enterDemo as startDemo, exitDemo as stopDemo, isDemo } from '@/demo';
+
+/** Salon review gate: set while the owner's salon is PENDING or REJECTED (the approval screen replaces the app). */
+export type Approval = { status: 'PENDING' | 'REJECTED'; reason: string | null };
+const isBlocked = (s: string | null | undefined): s is 'PENDING' | 'REJECTED' => s === 'PENDING' || s === 'REJECTED';
 
 type Status = 'boot' | 'offline' | 'out' | 'in';
 type AppState = {
@@ -25,6 +29,10 @@ type AppState = {
   signedIn: (u: AuthResponse, salons: Business[]) => Promise<void>;
   chooseSalon: (b: Business) => void;
   signOut: () => void;
+  /** Non-null while the salon awaits review (or was rejected). */
+  approval: Approval | null;
+  /** GET /auth/salon-approval; APPROVED lifts the gate and loads the salons. Rejects when the call fails (the screen stays). */
+  refreshApproval: () => Promise<void>;
   /** Demo mode: a sample salon served locally, nothing saved (src/demo). */
   demo: boolean;
   enterDemo: () => void;
@@ -47,8 +55,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [badges, setBadges] = useState({ pending: 0, waitlist: 0, inbox: 0 });
   const [demo, setDemo] = useState(false);
   const [chatUnread, setChatUnread] = useState(0);
+  const [approval, setApproval] = useState<Approval | null>(null);
+  const userRef = useRef<AuthResponse | null>(null);
+  userRef.current = user;
 
-  const out = useCallback(() => { if (isDemo()) { stopDemo(); setDemo(false); } setUser(null); setSalons([]); setSalon(null); setStatus('out'); }, []);
+  const out = useCallback(() => { if (isDemo()) { stopDemo(); setDemo(false); } setUser(null); setSalons([]); setSalon(null); setApproval(null); setStatus('out'); }, []);
   const demoIn = useCallback(() => {
     const d = startDemo();
     const b = d.biz as unknown as Business;
@@ -59,6 +70,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSignedOutHandler(out);
     return () => setSignedOutHandler(null);
   }, [out]);
+
+  // Any API 403 BUSINESS_PENDING_APPROVAL / BUSINESS_REJECTED lands on the approval screen (no sign-out, the session stays).
+  useEffect(() => {
+    setApprovalBlockedHandler((st, reason) => { if (!isDemo()) setApproval((c) => (c && c.status === st && c.reason === reason ? c : { status: st, reason })); });
+    return () => setApprovalBlockedHandler(null);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -72,8 +89,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try { s = await loadSession(); } catch { if (alive) setStatus('out'); return; }
       if (!s.user) { if (alive) setStatus('out'); return; }
       try {
+        // A stored session may predate the decision: ask the server (offline keeps the tokens and retries).
+        let st: string | null = s.user.approvalStatus ?? null;
+        let reason: string | null = null;
+        try { const a = await api.salonApproval(); st = a.status; reason = a.rejectedReason; } catch (e) { if (e instanceof ApiError && e.status === 0) throw e; }
+        if (!alive) return;
+        if (isBlocked(st)) { setUser(s.user); setSalons([]); setSalon(null); setApproval({ status: st, reason }); setStatus('in'); return; }
         const list = await api.salonsForUser(s.user);
         if (!alive) return;
+        setApproval(null);
         setUser(s.user); setSalons(list);
         const picked = list.find((b) => b.id === s.salonId) ?? (list.length === 1 ? list[0] : null);
         setSalonZone((picked as { timezone?: string } | null)?.timezone);   // the salon's clock for "now"
@@ -153,11 +177,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     retryBoot: () => { setStatus('boot'); setAttempt((n) => n + 1); },
     signedIn: async (u, list) => {
       await saveSession(u);
+      setApproval(isBlocked(u.approvalStatus) ? { status: u.approvalStatus, reason: null } : null);
       setUser(u); setSalons(list); setSalon(list.length === 1 ? list[0] : null); setStatus('in');
     },
     chooseSalon: (b) => { setSalon(b); if (!isDemo()) void saveSalon(b.id); setVersion((v) => v + 1); },
     signOut: () => { if (isDemo()) { out(); return; } void unregisterPush().finally(() => { void api.logout().catch(() => undefined); void clearSession(); }); out(); },
+    approval,
+    refreshApproval: async () => {
+      const a = await api.salonApproval();
+      if (isBlocked(a.status)) { setApproval({ status: a.status, reason: a.rejectedReason }); return; }
+      const u = userRef.current;
+      if (u) {
+        const list = await api.salonsForUser(u);
+        setSalons(list); setSalon(list.length === 1 ? list[0] : null);
+        setUser({ ...u, approvalStatus: a.status });
+      }
+      setApproval(null); setVersion((v) => v + 1);
+    },
     demo, enterDemo: demoIn, exitDemo: out,
-  }), [status, user, salon, salons, version, badges, chatUnread, out, demo, demoIn]);
+  }), [status, user, salon, salons, version, badges, chatUnread, out, demo, demoIn, approval]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

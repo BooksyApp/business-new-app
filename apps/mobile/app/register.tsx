@@ -110,6 +110,12 @@ export default function Register() {
       await saveSession(auth); // every call below is authenticated
       const bid = auth.businessId;
       if (bid == null) throw new Error(tr('ob.noBusiness'));
+      // Salon under review: every salon endpoint answers 403 until approval, so the follow-up below waits; the approval screen takes over.
+      if (auth.approvalStatus === 'PENDING' || auth.approvalStatus === 'REJECTED') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        await signedIn(auth, []);
+        return;
+      }
       // Same follow-up the hub runs after sign-up. Hours / service / staff are best effort: the checklist on Bu gun shows what is still missing.
       await apiB.updateBusiness(bid, { name: bizName.trim(), category: cat, address: address.trim() || undefined, city: city.trim() || undefined, country: 'Azerbaijan', phone: bizPhone.trim() || undefined, latitude: pin?.latitude, longitude: pin?.longitude } as never).catch(() => undefined);
       await apiX.saveHours(bid, DAYS.map((d) => ({ dayOfWeek: d, enabled: rows[d].on, startTime: rows[d].from, endTime: rows[d].to }))).catch(() => undefined);

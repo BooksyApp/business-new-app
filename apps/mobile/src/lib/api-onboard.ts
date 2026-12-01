@@ -12,7 +12,7 @@ export interface Readiness { bookable: boolean; missing: ('category' | 'services
 export interface InvitePreview { salonName: string; staffName: string; email: string; accountExists: boolean }
 /** DELETE /api/auth/me: what closing the account did. billingNote is set when support still has to close a paid subscription. */
 export interface AccountDeleted { deleted: boolean; businessesClosed: number; appointmentsCancelled: number; billingNote?: string }
-export interface PlatformFlags { businessSignupsOpen?: boolean; appMaintenance?: boolean; appMaintenanceMessage?: string }
+export interface PlatformFlags { businessSignupsOpen?: boolean; appMaintenance?: boolean; appMaintenanceMessage?: string; supportEmail?: string; supportWhatsapp?: string }
 
 /** Sign-up answered "prove the address first" (email OTP): no tokens yet, a six-digit code is in the inbox. */
 export interface VerifyNeeded { verificationRequired: true; email: string; resendAfterSeconds?: number }

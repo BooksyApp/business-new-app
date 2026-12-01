@@ -8,6 +8,7 @@ import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJa
 import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { Opening } from '@/components/Opening';
 import { ToastHost } from '@/components/ToastHost';
+import { ApprovalScreen } from '@/components/ApprovalScreen';
 import { PermissionIntro } from '@/components/PermissionIntro';
 import { OfflineBanner, Screen, Skeleton, StateView } from '@/components/ui';
 import { loadNotifications, routeOf } from '@/lib/push';
@@ -38,7 +39,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 function Shell() {
   const { t } = useTheme();
-  const { status, retryBoot } = useApp();
+  const { status, retryBoot, approval } = useApp();
   const router = useRouter();
   // A tapped push notification opens its booking (or the alerts tab) once the user is signed in.
   useEffect(() => {
@@ -56,6 +57,8 @@ function Shell() {
   if (status === 'boot') return <Screen><Skeleton rows={6} /></Screen>;
   if (status === 'offline') return <Screen><StateView icon="wifioff" title={tr('state.offlineTitle')} body={tr('state.offlineBody')} actionLabel={tr('state.retry')} onAction={retryBoot} /></Screen>;
   const signedIn = status === 'in';
+  // Salon under review (or rejected): nothing else is reachable, whatever the route.
+  if (signedIn && approval) return <><StatusBar style={t.dark ? 'light' : 'dark'} /><ApprovalScreen /></>;
   return (
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
