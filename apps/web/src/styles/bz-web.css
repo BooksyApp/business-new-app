@@ -10,3 +10,9 @@
 .bzw .mw-nourl .mb{top:0}
 .bzw-pager{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:999px;background:rgba(29,23,48,.82);color:#fff;font:600 12px system-ui,sans-serif;backdrop-filter:blur(8px)}
 .bzw-pager button{all:unset;cursor:pointer;padding:0 8px;font-size:18px;line-height:1}
+
+/* "Tezliklə": the entry stays visible, dimmed and not clickable; the sidebar / dock still navigate. */
+.bzw-soon{position:sticky;top:0;z-index:50;padding:10px 16px;background:#fff}
+.bzw-gated .mainx,.bzw-gated.bzw-m .bz-frame .mb{opacity:.6;pointer-events:none;user-select:none}
+.bzw-gated.bzw-m .bz-frame *{pointer-events:none}
+.bzw-gated.bzw-m .bz-frame .tab,.bzw-gated.bzw-m .bz-frame .tab *{pointer-events:auto}

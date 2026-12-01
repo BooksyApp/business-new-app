@@ -12,6 +12,8 @@ import { Avatar, ServiceThumb, Btn, Chip, ErrorState, Field, Skeleton, StateView
 import { DayStrip } from '@/components/calendar';
 import { BackBar, Button, IconBtn, T } from '@/components/kit';
 import { t as tr } from '@/i18n';
+import { ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import * as Haptics from 'expo-haptics';
 import { api, ApiError, toDay, validId, type Client, type ClientWithStats, type Service, type Staff } from '@/lib/api';
 import { useApp } from '@/lib/app';
@@ -307,6 +309,7 @@ function TimeStep({ sid, service, picked, combo, party, setParty, guests, setGue
   sid: string; service: Service; picked: Service[]; combo: Combo | null; party: number; setParty: (n: number) => void; guests: string[]; setGuests: (g: string[]) => void; master: Staff | null; date: Date; time: string | null; setMaster: (m: Staff) => void; setDate: (d: Date) => void; setTime: (s: string) => void;
 }) {
   const { t } = useTheme();
+  const groupOff = !usePlatform().flag('group_booking');
   const staff = useLoad(() => api.staff(sid), [sid]);
   const masters = (staff.data ?? []).filter((m) => m.isActive !== false && picked.every((sv) => !sv.staffIds?.length || sv.staffIds.map(String).includes(String(m.id))));
   const slots = useLoad(() => (master ? api.slots(sid, service.id, date, master.id) : Promise.resolve(null)), [master?.id, service.id, date.toDateString()]);
@@ -316,12 +319,13 @@ function TimeStep({ sid, service, picked, combo, party, setParty, guests, setGue
     const cl = cs.data?.availableSlots ?? [];
     return (
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 140, gap: 6 }}>
+        {groupOff ? <View style={{ marginBottom: 8 }}><ComingSoonNote kind="feature" /></View> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 24, padding: 14, paddingLeft: 18, marginBottom: 8 }}>
           <View style={{ flex: 1 }}><Text style={{ fontFamily: font.x, fontSize: 17, color: t.ink }}>{tr('ux.people', { n: party })}</Text><Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{combo.totalDurationMinutes} {tr('common.min')} · {money((combo.totalPrice ?? 0) * party, undefined)}</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.fill, borderRadius: 24, padding: 3 }}>
             <Pressable onPress={() => { setParty(Math.max(1, party - 1)); setTime(''); }} accessibilityRole="button" accessibilityLabel="-" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="minus" size={18} color={t.ink} /></Pressable>
             <Text style={{ fontFamily: font.x, fontSize: 17, minWidth: 24, textAlign: 'center', color: t.ink }}>{party}</Text>
-            <Pressable onPress={() => { setParty(Math.min(combo.maxPartySize, party + 1)); setTime(''); }} accessibilityRole="button" accessibilityLabel="+" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={18} color={t.ink} /></Pressable>
+            <Pressable onPress={() => { setParty(Math.min(combo.maxPartySize, party + 1)); setTime(''); }} disabled={groupOff} accessibilityRole="button" accessibilityLabel="+" accessibilityState={{ disabled: groupOff }} style={{ opacity: groupOff ? 0.4 : 1,  width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={18} color={t.ink} /></Pressable>
           </View>
         </View>
         {Array.from({ length: Math.max(0, party - 1) }, (_, i) => <Field key={i} label={`${i + 2}.`} value={guests[i] ?? ''} onChangeText={(v) => { const g = [...guests]; g[i] = v; setGuests(g); }} />)}

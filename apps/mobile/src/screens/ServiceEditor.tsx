@@ -7,6 +7,8 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Avatar, Header, Screen, Skeleton, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
+import { ComingSoonGate } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { apiB, type PeakRule } from '@/lib/api-biz';
 import { apiH, type ResourceType } from '@/lib/api-hub';
@@ -64,6 +66,7 @@ function Pair({ children }: { children: [React.ReactNode, React.ReactNode] }) {
 export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }: { service: ServiceFull | null; cats: Category[]; onClose: () => void; onSaved: (next?: boolean) => void; onCatsChanged: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
+  const payOff = !usePlatform().onlinePayments;
   const desk = useIsDesktop();
   const sid = salon?.id ?? '';
   const cur = salon?.currency ?? 'AZN';
@@ -277,7 +280,9 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
           </Pair>
           <FSelect label={tr('fm.parallel')} value={parLabel(d.parallel)} onPress={() => setSheet('par')} />
           <FSelect label={tr('fm.tax')} value={taxLabel(d.taxRate)} onPress={() => setSheet('tax')} />
+          <ComingSoonGate off={payOff} kind="payment">
           <FInput label={`${tr('fm.deposit')} · ${tr('fm.depositHint')}`} value={d.deposit} onChangeText={(v) => set('deposit', v)} keyboardType="number-pad" placeholder="0" suffix="%" />
+          </ComingSoonGate>
           {(rtypes.data ?? []).length ? <FSelect label={tr('fm.resource')} value={(rtypes.data ?? []).find((r) => String(r.id) === d.resId)?.name ?? tr('hx.resNone')} onPress={() => setSheet('res')} /> : null}
           <Pair>
             <FInput label={tr('fm.availFrom')} value={d.availFrom} onChangeText={(v) => set('availFrom', v)} placeholder="2026-12-01" keyboardType="numbers-and-punctuation" maxLength={10} />

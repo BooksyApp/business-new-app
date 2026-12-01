@@ -1,4 +1,11 @@
 {
+  "comingSoon": {
+    "badge": "Coming soon",
+    "payment": "Online payment is coming soon.",
+    "feature": "This feature is coming soon.",
+    "promotion": "Paid promotion is coming soon.",
+    "wallet": "The wallet is coming soon."
+  },
   "paymentReturn": {
     "receivedTitle": "Payment received",
     "receivedBody": "Thank you. We are confirming it with the payment provider; this page updates by itself, usually within a minute.",

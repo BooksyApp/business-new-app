@@ -10,6 +10,8 @@ import { Btn, ErrorState, Field, Header, HeroCard, Screen, Skeleton } from '@/co
 import { BottomSheet } from '@/components/BottomSheet';
 import { ListItem, Photo } from '@/components/kit';
 import { t as tr } from '@/i18n';
+import { ComingSoonGate } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { apiB, type BizProfile } from '@/lib/api-biz';
 import { apiO } from '@/lib/api-onboard';
 import { GallerySheet } from '@/screens/HubExtras';
@@ -29,6 +31,7 @@ type Group = 'basics' | 'contact' | 'address' | 'booking' | 'pay' | 'team' | 'lo
 export function Profile({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
+  const payOff = !usePlatform().onlinePayments;
   const sid = salon?.id ?? '';
   const q = useLoad(() => apiB.business(sid), [sid]);
   const [f, setF] = useState<Record<string, string>>({});
@@ -162,7 +165,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
         </View>
         {hint(tr('n4.slotStepHint', { a: '09:00', b: fromMinText(540 + step) }))}
         {two(<Field label={tr('pf.notice')} value={f.notice ?? ''} onChangeText={set('notice')} keyboardType="number-pad" />, <Field label={tr('pf.ahead')} value={f.ahead ?? ''} onChangeText={set('ahead')} keyboardType="number-pad" />)}
-        {two(<Field label={tr('pf.cancelH')} value={f.cancelH ?? ''} onChangeText={set('cancelH')} keyboardType="number-pad" />, <Field label={tr('sx.deposit')} value={f.deposit ?? ''} onChangeText={set('deposit')} keyboardType="number-pad" />)}
+        {two(<Field label={tr('pf.cancelH')} value={f.cancelH ?? ''} onChangeText={set('cancelH')} keyboardType="number-pad" />, <ComingSoonGate off={payOff} kind="payment"><Field label={tr('sx.deposit')} value={f.deposit ?? ''} onChangeText={set('deposit')} keyboardType="number-pad" /></ComingSoonGate>)}
         <Field label={tr('pa.lateFee')} value={f.lateFee ?? ''} onChangeText={set('lateFee')} keyboardType="decimal-pad" />
       </>);
       case 'pay': return (<>

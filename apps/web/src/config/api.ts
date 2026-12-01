@@ -171,8 +171,15 @@ class ApiClient {
           STAFF_PHONE_EXISTS: "utils.staffPhoneExists",
         };
         const localized = response.status === 409 && errorData.code ? codeKey[String(errorData.code)] : undefined;
+        // Contract: 403 ONLINE_PAYMENT_DISABLED / FEATURE_DISABLED is the "Tezliklə" state, never a generic error.
+        const soonKey =
+          response.status === 403 && errorData.code === "ONLINE_PAYMENT_DISABLED"
+            ? "comingSoon.payment"
+            : response.status === 403 && errorData.code === "FEATURE_DISABLED"
+              ? errorData.flag === "promotions" ? "comingSoon.promotion" : "comingSoon.feature"
+              : undefined;
         const error = new Error(
-          (localized ? t(localized) : undefined) || errorData.detail || errorData.message || errorData.error || t("utils.httpErrorStatus", { status: response.status })
+          (soonKey ? t(soonKey) : undefined) || (localized ? t(localized) : undefined) || errorData.detail || errorData.message || errorData.error || t("utils.httpErrorStatus", { status: response.status })
         );
         (error as Error & { response?: unknown }).response = { data: errorData, status: response.status };
         throw error;

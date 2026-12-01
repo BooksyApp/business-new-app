@@ -2,7 +2,9 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { staticFrames, staticFrameComponents } from "@/bz-static";
 import Sprite from "@/bz-static/Sprite";
-import { NAV, ROUTES } from "./routes";
+import { NAV, ROUTES, GATES } from "./routes";
+import { usePlatform } from "@/services/platformService";
+import { ComingSoonNote } from "@/components/ComingSoon";
 import "@/styles/bz-static.css";
 import "@/styles/bz-web.css";
 
@@ -36,6 +38,10 @@ export default function FrameShell({ route }: { route: string }) {
   const location = useLocation();
   const narrow = useNarrow();
   const [idx, setIdx] = useState(0);
+  const platform = usePlatform();
+  const gate = GATES[route];
+  // Fail closed only once the answer is in; until then the screen is not flashed as "coming soon".
+  const gated = !!gate && platform.loaded && gate.off(platform);
   const [width, setWidth] = useState(window.innerWidth);
   useEffect(() => {
     const on = () => setWidth(window.innerWidth);
@@ -77,7 +83,12 @@ export default function FrameShell({ route }: { route: string }) {
   if (!Comp || !meta) return <div className="bzw-empty">—</div>;
   const zoom = meta.kind === "d" && width < meta.w ? width / meta.w : 1;
   return (
-    <div className={"bzw bzw-" + meta.kind} onClick={onClick} style={{ zoom }}>
+    <div className={"bzw bzw-" + meta.kind + (gated && gate.disable ? " bzw-gated" : "")} onClick={onClick} style={{ zoom }} aria-disabled={gated && gate.disable ? true : undefined}>
+      {gated && (
+        <div className="bzw-soon" style={{ zoom: 1 / zoom }}>
+          <ComingSoonNote kind={gate.kind} />
+        </div>
+      )}
       <Sprite />
       <Suspense fallback={null}>
         <Comp />

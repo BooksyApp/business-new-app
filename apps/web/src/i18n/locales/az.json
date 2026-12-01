@@ -1,4 +1,11 @@
 {
+  "comingSoon": {
+    "badge": "Tezliklə",
+    "payment": "Onlayn ödəniş tezliklə aktiv olacaq.",
+    "feature": "Bu funksiya tezliklə aktiv olacaq.",
+    "promotion": "Reklam (önə çıxarma) tezliklə aktiv olacaq.",
+    "wallet": "Cüzdan tezliklə aktiv olacaq."
+  },
   "paymentReturn": {
     "receivedTitle": "Ödəniş qəbul edildi",
     "receivedBody": "Təşəkkür edirik. Ödəniş sistemi ilə təsdiq edirik; bu səhifə özü yenilənir, adətən bir dəqiqə ərzində.",

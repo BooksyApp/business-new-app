@@ -9,6 +9,8 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Button as KButton, Pill, Segmented, T } from '@/components/kit';
 import { Btn, Chip, ErrorState, Field, Header, Screen, Skeleton, StickyCta, Toggle } from '@/components/ui';
 import { getLocale, t as tr } from '@/i18n';
+import { ComingSoonNote } from '@/components/ComingSoon';
+import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { apiX, type BillingOverview, type NotifSettings, type SubStatus } from '@/lib/api-ext';
@@ -325,6 +327,7 @@ type SubData = { b: BillingOverview | null; l: SubStatus | null };
 export function SubscriptionCard() {
   const { t } = useTheme();
   const { salon } = useApp();
+  const payOff = !usePlatform().onlinePayments;
   const sid = salon?.id ?? '';
   const q = useLoad(async (): Promise<SubData> => {
     try { return { b: await apiX.billing(sid), l: null }; }
@@ -367,6 +370,7 @@ export function SubscriptionCard() {
   ];
   return (
     <View>
+      {payOff ? <View style={{ marginBottom: 10 }}><ComingSoonNote kind="payment" /></View> : null}
       <View style={{ backgroundColor: t.surface, borderRadius: 20, padding: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="crown" size={22} color={t.vtext} /></View>
