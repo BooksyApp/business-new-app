@@ -8,8 +8,7 @@ import { Text } from '@/components/Text';
 import { Screen } from '@/components/ui';
 import { getLocale, t as tr } from '@/i18n';
 import { api, ApiError, saveSession } from '@/lib/api';
-import { apiX } from '@/lib/api-ext';
-import { apiB } from '@/lib/api-biz';
+import { runSetup, savePendingSetup, type SetupPayload } from '@/lib/pending-setup';
 import { apiO, authErrorKey, isVerifyNeeded, type BizCategory } from '@/lib/api-onboard';
 import { EmailCodeStep } from '@/components/EmailCodeStep';
 import type { AuthResponse } from '@/lib/api';
@@ -110,32 +109,28 @@ export default function Register() {
       await saveSession(auth); // every call below is authenticated
       const bid = auth.businessId;
       if (bid == null) throw new Error(tr('ob.noBusiness'));
-      // Salon under review: every salon endpoint answers 403 until approval, so the follow-up below waits; the approval screen takes over.
+      // Everything the wizard collected, as data: run now, or stored while the salon waits for approval.
+      const dur = Math.max(5, Math.round(num(svcMin)) || 45); const price = num(svcPrice);
+      const schedule: Record<string, string[]> = {};
+      for (const d of DAYS) if (rows[d].on) schedule[d] = [rows[d].from, rows[d].to];
+      const payload: SetupPayload = {
+        businessId: String(bid),
+        business: { name: bizName.trim(), category: cat, address: address.trim() || undefined, city: city.trim() || undefined, country: 'Azerbaijan', phone: bizPhone.trim() || undefined, latitude: pin?.latitude, longitude: pin?.longitude },
+        hours: DAYS.map((d) => ({ dayOfWeek: d, enabled: rows[d].on, startTime: rows[d].from, endTime: rows[d].to })),
+        // Only the areas the owner ticked become service categories; nothing is created by default.
+        categories: areas.map((a) => tr(`ob.${a}` as never)),
+        service: !noService && svcName.trim() ? { name: svcName.trim(), durationMinutes: dur, price: Number.isFinite(price) ? price : 0 } : null,
+        // A salon without staff is not bookable: a solo owner is the first specialist, working the salon hours (hub LR-03).
+        solo: team === 'solo' ? { name: `${first} ${last}`.trim(), email: email.trim().toLowerCase(), schedule } : null,
+      };
+      // Salon under review: every salon endpoint answers 403 until approval, so the payload waits (replayed by refreshApproval); the approval screen takes over.
       if (auth.approvalStatus === 'PENDING' || auth.approvalStatus === 'REJECTED') {
+        await savePendingSetup(auth.userId, payload);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         await signedIn(auth, []);
         return;
       }
-      // Same follow-up the hub runs after sign-up. Hours / service / staff are best effort: the checklist on Bu gun shows what is still missing.
-      await apiB.updateBusiness(bid, { name: bizName.trim(), category: cat, address: address.trim() || undefined, city: city.trim() || undefined, country: 'Azerbaijan', phone: bizPhone.trim() || undefined, latitude: pin?.latitude, longitude: pin?.longitude } as never).catch(() => undefined);
-      await apiX.saveHours(bid, DAYS.map((d) => ({ dayOfWeek: d, enabled: rows[d].on, startTime: rows[d].from, endTime: rows[d].to }))).catch(() => undefined);
-      // Only the areas the owner ticked become service categories; nothing is created by default.
-      const catIds: Record<string, string> = {};
-      for (const a of areas) { const c = await apiX.createCategory(bid, { name: tr(`ob.${a}` as never) }).catch(() => null); if (c?.id != null) catIds[a] = String(c.id); }
-      const onlyCat = areas.length === 1 ? catIds[areas[0]] : undefined;
-      let svcId: string | null = null;
-      if (!noService && svcName.trim()) {
-        const d = Math.max(5, Math.round(num(svcMin)) || 45); const p = num(svcPrice);
-        const s = await apiX.createService(bid, { name: svcName.trim(), durationMinutes: d, price: Number.isFinite(p) ? p : 0, priceType: 'FIXED', isVisible: true, categoryId: onlyCat }).catch(() => null);
-        svcId = s?.id != null ? String(s.id) : null;
-      }
-      if (team === 'solo') {
-        // A salon without staff is not bookable: a solo owner is the first specialist, working the salon hours (hub LR-03).
-        const schedule: Record<string, string[]> = {};
-        for (const d of DAYS) if (rows[d].on) schedule[d] = [rows[d].from, rows[d].to];
-        const st = await apiX.createStaff(bid, { name: `${first} ${last}`.trim(), email: email.trim().toLowerCase(), schedule, isActive: true }).catch(() => null);
-        if (st?.id != null && svcId) await apiX.setStaffServiceIds(bid, st.id, [svcId]).catch(() => undefined);
-      }
+      await runSetup(payload);
       const salons = await api.salonsForUser(auth).catch(() => []);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await signedIn(auth, salons);
