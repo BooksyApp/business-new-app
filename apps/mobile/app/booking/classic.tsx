@@ -1,3 +1,5 @@
+import { guarded } from '@/components/RouteGuard';
+import { can } from '@/lib/access';
 import React, { useMemo, useState } from 'react';
 import { toast } from '@/lib/toast';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
@@ -24,6 +26,7 @@ import { useLoad } from '@/lib/useLoad';
 import { bookingErrorText } from '@/lib/booking-errors';
 import { useTheme } from '@/theme/ThemeContext';
 import { barBg, brandInk, circShadow, cardShadow, font } from '@/theme/tokens';
+// perm-guard: booking.create, booking.cancel, booking.manage_all (route guarded(newbooking); the cancel only rolls back a visit this screen just created)
 
 type Pick = { id: string; name: string; phone?: string | null; email?: string | null };
 type Repeat = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
@@ -46,7 +49,9 @@ const nextDate = (d: Date, r: Repeat, i: number) => {
 const STEPS = ['create.stepClient', 'create.stepService', 'create.stepTime', 'create.stepConfirm'] as const;
 
 /** Full booking form (combos with party, group classes, several services, repeats). Reached from the v2 flow's 'Ətraflı forma'. Was BF04 "yeni rezerv"): back/close circles, 4-bar stepper, step breadcrumb, 30/800 title, dark `.bsk` summary bar with "Davam". */
-export default function NewBooking() {
+export default guarded('newbooking', NewBooking);
+
+function NewBooking() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
@@ -230,6 +235,7 @@ function Row({ name, sub, on, onPress, uri, thumb }: { name: string; sub?: strin
 }
 
 function ClientStep({ sid, sel, onPick }: { sid: string; sel: Pick | null; onPick: (c: Pick) => void }) {
+  const { salon } = useApp();
   const { t } = useTheme();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
@@ -274,10 +280,10 @@ function ClientStep({ sid, sel, onPick }: { sid: string; sel: Pick | null; onPic
         <Icon name="search" size={20} color={t.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder={tr('create.searchClient')} placeholderTextColor={t.ink3} autoCorrect={false} style={{ flex: 1, fontFamily: font.m, fontSize: 15, color: t.ink }} />
       </View>
-      <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 12 }}>
+      {can(salon, 'client.create') ? <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 12 }}>
         <Icon name="plus" size={20} color={t.vtext} />
         <Text style={{ fontFamily: font.b, fontSize: 15, color: t.vtext }}>{tr('create.newClient')}</Text>
-      </Pressable>
+      </Pressable> : null}
       {list.error ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={4} height={72} /> : (
         <FlatList data={rows} keyExtractor={(c, i) => String(c.id ?? i)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 2, paddingBottom: 140 }}
           renderItem={({ item: c }) => {

@@ -7,6 +7,8 @@ import { Text } from '@/components/Text';
 import { Field } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { ApiError } from '@/lib/api';
+import { can } from '@/lib/access';
+import { useApp } from '@/lib/app';
 import { withConflictConfirm, type ConflictInfo } from '@/lib/calendarLogic';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -31,6 +33,9 @@ export function useConflictConfirm() {
 export function ConflictSheet({ info, onAnswer }: { info: ConflictInfo | null; onAnswer: (a: Answer) => void }) {
   const { t } = useTheme();
   const [reason, setReason] = useState('');
+  // PERMS-2026-12: "book anyway" is booking.conflict_override; without it the sheet only explains and closes.
+  const { salon } = useApp();
+  const mayOverride = can(salon, 'booking.conflict_override');
   const last = useRef<ConflictInfo | null>(null);
   if (info) last.current = info;
   const i = last.current;
@@ -51,10 +56,10 @@ export function ConflictSheet({ info, onAnswer }: { info: ConflictInfo | null; o
               <Text key={k} style={{ fontFamily: font.r, fontSize: 14, color: t.ink }}>{`• ${c.detail || c.type}`}</Text>
             ))}
           </View>
-          <Field label={tr('p6.reasonLabel')} value={reason} onChangeText={setReason} />
+          {mayOverride ? <Field label={tr('p6.reasonLabel')} value={reason} onChangeText={setReason} /> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button kind="fl" label={tr('common.cancel')} style={{ flex: 1 }} onPress={decline} />
-            <Button label={tr('p6.bookAnyway')} style={{ flex: 2 }} onPress={() => { const r = reason; setReason(''); onAnswer({ reason: r }); }} />
+            {mayOverride ? <Button label={tr('p6.bookAnyway')} style={{ flex: 2 }} onPress={() => { const r = reason; setReason(''); onAnswer({ reason: r }); }} /> : null}
           </View>
         </View>
       ) : null}

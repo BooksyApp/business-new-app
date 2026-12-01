@@ -16,7 +16,7 @@ import { ErrorState, Field } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, toDay, type Appointment, type ClientWithStats, type Staff } from '@/lib/api';
 import { useApp } from '@/lib/app';
-import { canOnBooking } from '@/lib/access';
+import { can, canOnBooking, canOpen } from '@/lib/access';
 import { CheckoutSheet } from '@/components/CheckoutSheet';
 import { recallClient } from '@/lib/client-cache';
 import { clientPhoto } from '@/lib/day';
@@ -51,7 +51,7 @@ export default function BookingDetail() {
   const { checkout: coParam, reject: rjParam } = useLocalSearchParams<{ checkout?: string; reject?: string }>();
   const [co, setCo] = useState(false);
   const autoDone = useRef(false);
-  useEffect(() => { if (autoDone.current || !q.data) return; if (coParam === '1' && q.data.status === 'CONFIRMED' && q.data.paymentStatus !== 'PAID') { autoDone.current = true; setCo(true); } else if (rjParam === '1' && q.data.status === 'PENDING') { autoDone.current = true; setPanel('cancel'); } }, [q.data, coParam, rjParam]);
+  useEffect(() => { if (autoDone.current || !q.data) return; if (coParam === '1' && q.data.status === 'CONFIRMED' && q.data.paymentStatus !== 'PAID' && can(salon, 'sale.create')) { autoDone.current = true; setCo(true); } else if (rjParam === '1' && q.data.status === 'PENDING' && canOnBooking(salon, 'booking.cancel', q.data.staffId)) { autoDone.current = true; setPanel('cancel'); } }, [q.data, coParam, rjParam]);
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
@@ -147,11 +147,11 @@ export default function BookingDetail() {
         {a.status === 'PENDING' ? (<>
           {mayCancel ? <Button kind="ol" label={tr('v2.reject')} style={{ flex: 1 }} onPress={() => setPanel('cancel')} /> : null}
           {mayConfirm ? <Button label={tr('v2.confirm')} style={{ flex: 2 }} loading={busy} onPress={() => void run(() => api.confirmAppointment(a.id))} /> : null}
-        </>) : a.status === 'COMPLETED' ? (
+        </>) : a.status === 'COMPLETED' && canOpen(salon, 'sales') ? (
           <Button kind="dk" icon="receipt" label={tr('v2.receipt')} style={{ flex: 1 }} onPress={() => router.push({ pathname: '/section/sales', params: { date: a.appointmentDate.slice(0, 10) } })} />
         ) : open && mayComplete ? (<>
           {paid ? <Button icon="check" label={tr('n4.finish')} style={{ flex: 1 }} loading={busy} onPress={() => void run(() => api.completeAppointment(a.id))} />
-            : <Button icon="wallet" label={tr('n4.finishPay')} style={{ flex: 1 }} onPress={() => setCo(true)} />}
+            : can(salon, 'sale.create') ? <Button icon="wallet" label={tr('n4.finishPay')} style={{ flex: 1 }} onPress={() => setCo(true)} /> : null}
         </>) : canOnBooking(salon, 'booking.create') ? (
           <Button kind="ol" icon="repeat" label={tr('v2.repeat')} style={{ flex: 1 }} onPress={repeat} />
         ) : null}
@@ -162,11 +162,11 @@ export default function BookingDetail() {
       <BottomSheet open={panel === 'more'} onClose={() => setPanel(null)}>
         <View style={{ paddingBottom: Math.max(ins.bottom, 12) }}>
           {([
-            open && mayEdit && ['clock', tr('v2.changeTime'), () => setPanel('move')],
+            open && canOnBooking(salon, 'booking.move', a.staffId) && ['clock', tr('v2.changeTime'), () => setPanel('move')],
             open && mayEdit && ['edit', tr('p6.editBooking'), () => setPanel('edit')],
             canOnBooking(salon, 'booking.create') && ['repeat', tr('v2.repeat'), () => { setPanel(null); repeat(); }],
-            a.clientId != null && ['users', tr('v2.clientProfile'), () => { setPanel(null); router.push(`/client/${a.clientId}`); }],
-            a.clientPhone && ['chat', tr('v2.whatsapp'), () => setPanel('wa')],
+            a.clientId != null && can(salon, 'client.view') && ['users', tr('v2.clientProfile'), () => { setPanel(null); router.push(`/client/${a.clientId}`); }],
+            a.clientPhone && can(salon, 'booking.reminders') && ['chat', tr('v2.whatsapp'), () => setPanel('wa')],
             open && mayComplete && a.status === 'CONFIRMED' && !paid && ['check', tr('n4.finishFree'), () => { setPanel(null); void run(() => api.completeAppointment(a.id)); }],
             open && mayNoShow && ['eyeoff', tr('v2.noShow'), () => { setPanel(null); void run(() => api.noShow(a.id)); }],
           ].filter(Boolean) as [string, string, () => void][]).map(([i, l, go], k) => (

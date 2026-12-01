@@ -9,7 +9,9 @@
     "ios": "expo start --ios --port 8083",
     "web:export": "expo export -p web --output-dir dist",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "perm:check": "node scripts/perm-audit.mjs --check",
+    "perm:audit": "node scripts/perm-audit.mjs"
   },
   "dependencies": {
     "@booqi/business-shared": "*",

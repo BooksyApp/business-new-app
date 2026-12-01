@@ -1,4 +1,4 @@
-import { can, canAny } from '@/lib/access';
+import { can, canAny, canOnBooking, canOpen } from '@/lib/access';
 import React, { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { shareAfterSheet } from '@/lib/share';
@@ -77,7 +77,16 @@ export default function Today() {
   const avg = (k: 'revenue' | 'bookings' | 'occ') => (prev.length ? prev.reduce((n, d) => n + d[k], 0) / prev.length : 0);
   const pct = (v: number, b: number) => (b > 0 ? `${v >= b ? '+' : ''}${Math.round(((v - b) / b) * 100)}%` : '');
   // ROLES-2026-12: amounts are shown only to a role that may see sales or reports.
-  const seeMoney = canAny(salon, 'report.dashboard', 'report.revenue', 'sale.view');
+  // PERMS-2026-12: the revenue figure is a report number: report.dashboard or report.revenue only.
+  const seeMoney = canAny(salon, 'report.dashboard', 'report.revenue');
+  const seeReports = canOpen(salon, 'reports');
+  const mayStory = can(salon, 'story.create');
+  const mayBlock = can(salon, 'timeoff.request');
+  const mayConfirm = (a: Appointment) => canOnBooking(salon, 'booking.confirm', a.staffId);
+  const mayReject = (a: Appointment) => canOnBooking(salon, 'booking.cancel', a.staffId);
+  const heroAct = (a: Appointment): (() => void) | undefined => (a.status === 'PENDING'
+    ? (mayConfirm(a) ? () => void confirmOne(a) : undefined)
+    : (can(salon, 'sale.create') && a.paymentStatus !== 'PAID' ? () => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), checkout: '1' } }) : undefined));
   const kpis = [
     ...(seeMoney ? [{ l: tr('v2.revenue'), v: money(dash.data?.kpis.revenue?.value ?? td.revenue, salon?.currency), d: pct(td.revenue, avg('revenue')), s: s7.map((d) => d.revenue) }] : []),
     { l: tr('v2.bookings'), v: String(td.bookings), d: prev.length ? `${td.bookings >= avg('bookings') ? '+' : ''}${Math.round(td.bookings - avg('bookings'))}` : '', s: s7.map((d) => d.bookings) },
@@ -106,11 +115,11 @@ export default function Today() {
         <View style={{ gap: 10, marginTop: 6 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {can(salon, 'booking.create') ? <Tile icon="cal" title={tr('v2.newBooking')} sub={tr('v2.newBookingSub')} onPress={() => { setQuick(false); newBooking(); }} /> : null}
-            <Tile icon="spark" title={tr('v2.story')} sub={tr('v2.storySub')} onPress={() => { setQuick(false); router.navigate('/looks'); }} />
+            {mayStory ? <Tile icon="spark" title={tr('v2.story')} sub={tr('v2.storySub')} onPress={() => { setQuick(false); router.navigate('/looks'); }} /> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {can(salon, 'sale.create') ? <Tile icon="receipt" title={tr('v2.sale')} sub={tr('v2.saleSub')} onPress={() => { setQuick(false); router.push('/section/sales'); }} /> : null}
-            <Tile icon="lock" title={tr('v2.block')} sub={tr('v2.blockSub')} onPress={() => { setQuick(false); setBlock(true); }} />
+            {mayBlock ? <Tile icon="lock" title={tr('v2.block')} sub={tr('v2.blockSub')} onPress={() => { setQuick(false); setBlock(true); }} /> : null}
           </View>
         </View>
       </BottomSheet>
@@ -151,7 +160,7 @@ export default function Today() {
             <>
               <View style={{ flexDirection: 'row', gap: 16, marginHorizontal: 20, marginTop: 16 }}>
                 {cards.map((k, i) => (
-                  <Pressable key={k.l} onPress={() => (i === 3 ? router.push('/notifications') : router.push('/section/reports'))} noScale accessibilityRole="button" accessibilityLabel={`${k.l} ${k.v}`}
+                  <Pressable key={k.l} onPress={() => (i === 3 ? router.push('/notifications') : seeReports ? router.push('/section/reports') : undefined)} noScale accessibilityRole="button" accessibilityLabel={`${k.l} ${k.v}`}
                     style={[card, { flex: 1, padding: 18, minHeight: 132 }]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <T k="sm" color={t.muted} style={{ fontSize: 13 }}>{k.l}</T>
@@ -166,7 +175,7 @@ export default function Today() {
                 <View style={{ flex: stackSide ? undefined : 1, minWidth: 0, gap: 20 }}>
                   {loading ? <Skeleton blocks={[{ h: 260, r: 26 }, { h: 300, r: 22 }]} /> : next ? (
                     <Hero a={next} c={byId.get(String(next.clientId))} staff={team.find((s) => String(s.id) === String(next.staffId))} style={{ marginTop: 0, marginHorizontal: 0, height: 260 }}
-                      onOpen={() => router.push(`/booking/${next.id}`)} onAction={() => (next.status === 'PENDING' ? void confirmOne(next) : router.push({ pathname: '/booking/[id]', params: { id: String(next.id), checkout: '1' } }))} />
+                      onOpen={() => router.push(`/booking/${next.id}`)} onAction={heroAct(next)} />
                   ) : (
                     <View style={[card, { padding: 22 }]}>
                       <T k="h2" style={{ fontSize: 18 }}>{tr('v2.emptyTodayTitle')}</T>
@@ -221,8 +230,8 @@ export default function Today() {
                           <T k="sm" color={t.muted} lines={1}>{a.serviceName}</T>
                         </Pressable>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
-                          <Button label={tr('n4.reject')} kind="fl" size="sm" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), reject: '1' } })} />
-                          <Button label={tr('v2.confirm')} size="sm" style={{ flex: 1 }} onPress={() => void confirmOne(a)} />
+                          {mayReject(a) ? <Button label={tr('n4.reject')} kind="fl" size="sm" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), reject: '1' } })} /> : null}
+                          {mayConfirm(a) ? <Button label={tr('v2.confirm')} size="sm" style={{ flex: 1 }} onPress={() => void confirmOne(a)} /> : null}
                         </View>
                       </View>
                     ))}
@@ -254,8 +263,8 @@ export default function Today() {
                         {can(salon, 'sale.create') ? <Tile icon="receipt" title={tr('v2.sale')} sub={tr('v2.saleSub')} onPress={() => router.navigate('/section/sales' as never)} /> : null}
                       </View>
                       <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <Tile icon="spark" title={tr('v2.story')} sub={tr('v2.storySub')} onPress={() => router.push('/story/create')} />
-                        <Tile icon="lock" title={tr('v2.block')} sub={tr('v2.blockSub')} onPress={() => setBlock(true)} />
+                        {mayStory ? <Tile icon="spark" title={tr('v2.story')} sub={tr('v2.storySub')} onPress={() => router.push('/story/create')} /> : null}
+                        {mayBlock ? <Tile icon="lock" title={tr('v2.block')} sub={tr('v2.blockSub')} onPress={() => setBlock(true)} /> : null}
                       </View>
                     </View>
                   </View>
@@ -276,7 +285,7 @@ export default function Today() {
         <TopBar title={shortName} onTitle={salons.length > 1 ? () => router.push('/salons') : undefined}
           right={<>
             <IconBtn icon="bell" label={tr('v2.notifications')} dot={badges.inbox > 0 || badges.waitlist > 0} onPress={() => router.push('/notifications')} />
-            <IconBtn icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.push('/section/messages')} />
+            {canOpen(salon, 'messages') ? <IconBtn icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.push('/section/messages')} /> : null}
             <IconBtn icon="plus" label={tr('v2.create')} onPress={() => setQuick(true)} />
           </>} />
 
@@ -285,7 +294,7 @@ export default function Today() {
 
         {/* story rail: own story first, then the team */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 4 }}>
-          <StoryBubble uri={(salon as { logoUrl?: string } | null)?.logoUrl} name={salon?.name} label={ownStory ? tr('v2.yourStory') : tr('v2.addStory')} add={!ownStory} onPress={() => (ownStory ? router.push('/story/view?mode=own') : router.push('/story/create'))} />
+          <StoryBubble uri={(salon as { logoUrl?: string } | null)?.logoUrl} name={salon?.name} label={ownStory ? tr('v2.yourStory') : tr('v2.addStory')} add={!ownStory && mayStory} onPress={() => (ownStory ? router.push('/story/view?mode=own') : mayStory ? router.push('/story/create') : undefined)} />
           {team.map((s, i) => (
             <StoryBubble key={String(s.id)} uri={s.avatarUrl} name={s.name} label={firstName(s.name)} seen={i === team.length - 1 && team.length > 3}
               onPress={() => router.navigate({ pathname: '/calendar', params: { staff: String(s.id) } })} />
@@ -297,7 +306,7 @@ export default function Today() {
         ) : next && nexts.length > 1 ? (
           <View>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / W))}>
-              {nexts.map((n) => <View key={String(n.id)} style={{ width: W }}><Hero a={n} c={byId.get(String(n.clientId))} staff={team.find((s) => String(s.id) === String(n.staffId))} onOpen={() => router.push(`/booking/${n.id}`)} onAction={() => (n.status === 'PENDING' ? void confirmOne(n) : router.push({ pathname: '/booking/[id]', params: { id: String(n.id), checkout: '1' } }))} /></View>)}
+              {nexts.map((n) => <View key={String(n.id)} style={{ width: W }}><Hero a={n} c={byId.get(String(n.clientId))} staff={team.find((s) => String(s.id) === String(n.staffId))} onOpen={() => router.push(`/booking/${n.id}`)} onAction={heroAct(n)} /></View>)}
             </ScrollView>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10 }}>
               {nexts.map((n, i) => <View key={String(n.id)} style={{ width: i === page ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === page ? t.ink : t.fill2 }} />)}
@@ -305,7 +314,7 @@ export default function Today() {
             </View>
           </View>
         ) : next ? (
-          <Hero a={next} c={byId.get(String(next.clientId))} staff={team.find((s) => String(s.id) === String(next.staffId))} onOpen={() => router.push(`/booking/${next.id}`)} onAction={() => (next.status === 'PENDING' ? void confirmOne(next) : router.push({ pathname: '/booking/[id]', params: { id: String(next.id), checkout: '1' } }))} />
+          <Hero a={next} c={byId.get(String(next.clientId))} staff={team.find((s) => String(s.id) === String(next.staffId))} onOpen={() => router.push(`/booking/${next.id}`)} onAction={heroAct(next)} />
         ) : (
           <View style={{ marginHorizontal: 20, marginTop: 16 }}>
             <T k="h2" style={{ fontSize: 18 }}>{tr('v2.emptyTodayTitle')}</T>
@@ -319,10 +328,10 @@ export default function Today() {
 
         {!loading && !range.error ? (
           <>
-            {next ? <SecHead title={tr('v2.today')} action={tr('v2.report')} onAction={() => router.push('/section/reports')} /> : <View style={{ height: 16 }} />}
+            {next ? <SecHead title={tr('v2.today')} action={seeReports ? tr('v2.report') : undefined} onAction={seeReports ? () => router.push('/section/reports') : undefined} /> : <View style={{ height: 16 }} />}
             <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20 }}>
               {kpis.map((k) => (
-                <Pressable key={k.l} onPress={() => router.push('/section/reports')} accessibilityRole="button" accessibilityLabel={`${k.l} ${k.v}`}
+                <Pressable key={k.l} onPress={() => (seeReports ? router.push('/section/reports') : undefined)} disabled={!seeReports} accessibilityRole="button" accessibilityLabel={`${k.l} ${k.v}`}
                   style={{ flex: 1, backgroundColor: t.surface, borderRadius: 20, paddingTop: 13, paddingHorizontal: 13, paddingBottom: 11, boxShadow: '0 1px 2px rgba(29,23,48,.04), 0 6px 20px -10px rgba(29,23,48,.14)' } as object}>
                   <T k="sm" color={t.muted} style={{ fontSize: 12 }}>{k.l}</T>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: font.b, fontSize: 20, letterSpacing: -0.4, color: list.length ? t.ink : t.ink3, marginTop: 2, fontVariant: ['tabular-nums'] }}>{k.v}</Text>
@@ -344,8 +353,8 @@ export default function Today() {
                       <Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 14, color: t.ink }}>{firstName(a.clientName)} · {a.appointmentDate.slice(0, 10) === todayKey ? hhmm(a.startTime) : `${a.appointmentDate.slice(5, 10).split('-').reverse().join('.')} ${hhmm(a.startTime)}`}</Text>
                       <T k="sm" color={t.muted} lines={1}>{a.serviceName}</T>
                     </Pressable>
-                    <Button label={tr('n4.reject')} kind="fl" size="sm" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), reject: '1' } })} />
-                    <Button label={tr('v2.confirm')} size="sm" onPress={() => void confirmOne(a)} />
+                    {mayReject(a) ? <Button label={tr('n4.reject')} kind="fl" size="sm" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: String(a.id), reject: '1' } })} /> : null}
+                    {mayConfirm(a) ? <Button label={tr('v2.confirm')} size="sm" onPress={() => void confirmOne(a)} /> : null}
                   </View>
                 ))}
               </View>
@@ -363,7 +372,7 @@ const salonUrl = (s: unknown) => salonShareLink(s).replace(/^https?:\/\//, '');
 
 
 /** Next client photo card (`.hero`): 236 high, dark wash, time pills, name 21/700, specialist row, white "Gəldi". */
-function Hero({ a, c, staff, onOpen, onAction, style }: { a: Appointment; c?: ClientWithStats; staff?: Staff; onOpen: () => void; onAction: () => void; style?: StyleProp<ViewStyle> }) {
+function Hero({ a, c, staff, onOpen, onAction, style }: { a: Appointment; c?: ClientWithStats; staff?: Staff; onOpen: () => void; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
   const mins = toMin(a.startTime) - nowMin();
   const photo = clientPhoto(c);
   return (
@@ -387,7 +396,7 @@ function Hero({ a, c, staff, onOpen, onAction, style }: { a: Appointment; c?: Cl
             <Avatar uri={staff?.avatarUrl} name={staff?.name ?? a.staffName} size={26} border="rgba(255,255,255,.8)" />
             <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.r, fontSize: 13, color: '#fff' }}>{a.serviceName} · {firstName(staff?.name ?? a.staffName)}</Text>
           </View>
-          <Button label={a.status === 'PENDING' ? tr('v2.confirm') : a.paymentStatus === 'PAID' ? tr('n4.paid') : tr('n4.finishPay')} kind="wh" size="sm" onPress={onAction} />
+          {onAction || (a.status !== 'PENDING' && a.paymentStatus === 'PAID') ? <Button label={a.status === 'PENDING' ? tr('v2.confirm') : a.paymentStatus === 'PAID' ? tr('n4.paid') : tr('n4.finishPay')} kind="wh" size="sm" onPress={onAction ?? (() => {})} /> : null}
         </View>
       </View>
     </View>

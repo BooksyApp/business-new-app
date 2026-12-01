@@ -75,7 +75,7 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
   const cur = salon?.currency ?? 'AZN';
   const staff = useLoad(() => api.staff(sid), [sid]);
   const rtypes = useLoad(() => apiH.resourceTypes(sid).catch(() => [] as ResourceType[]), [sid]);
-  const peak = useLoad(() => (service ? apiB.peak(sid, service.id).catch(() => [] as PeakRule[]) : Promise.resolve([] as PeakRule[])), [service?.id]);
+  const peak = useLoad(() => (service && can(salon, 'service.price') ? apiB.peak(sid, service.id).catch(() => [] as PeakRule[]) : Promise.resolve([] as PeakRule[])), [service?.id]);
   const [d, setD] = useState<ServiceDraft>(() => draftFromService(service));
   const set = <K extends keyof ServiceDraft>(k: K, v: ServiceDraft[K]) => setD((x) => ({ ...x, [k]: v }));
   const [extraCats, setExtraCats] = useState<Category[]>([]);
@@ -109,7 +109,7 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
     const body = buildServiceBody(d, !!service);
     setBusy(true);
     try {
-      if (service) { await apiX.updateServiceFull(sid, service.id, body); if (rules) await apiB.savePeak(sid, service.id, rules); } else await apiX.createService(sid, body);
+      if (service) { await apiX.updateServiceFull(sid, service.id, body); if (rules && can(salon, 'service.price')) await apiB.savePeak(sid, service.id, rules); } else await apiX.createService(sid, body);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       bump();
       if (next) toast(tr('v8f.savedNext'), 'success');
@@ -292,7 +292,8 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
             <FInput label={tr('fm.availTo')} value={d.availTo} onChangeText={(v) => set('availTo', v)} placeholder="2027-01-31" keyboardType="numbers-and-punctuation" maxLength={10} />
           </Pair>
         </FGroup>
-        {service ? (
+        {/* PERMS-2026-12: peak prices are service.price */}
+        {service && can(salon, 'service.price') ? (
           <FGroup title={tr('ad.peak')} hint={tr('ad.peakHint')}>
             {peakList.map((r, i) => (
               <View key={i} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 48 }}>

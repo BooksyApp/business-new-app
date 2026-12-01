@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 import { Wordmark } from '@/components/Wordmark';
 import { Avatar, DemoPill } from '@/components/kit';
 import { t as tr, type StringKey } from '@/i18n';
-import { canOpen } from '@/lib/access';
+import { can, canOpen } from '@/lib/access';
 import { useApp } from '@/lib/app';
 import { dayMonth, weekdayLong } from '@/lib/format';
 import { salonNow } from '@/lib/salonClock';
@@ -67,7 +67,14 @@ function Sidebar({ active }: { active: string | null }) {
   const router = useRouter();
   const { salon, salons, badges } = useApp();
   const logo = (salon as { logoUrl?: string } | null)?.logoUrl;
-  const visible = (it: NavItem) => !it.group || it.group.some((g) => canOpen(salon, g.k));
+  // PERMS-2026-12: an item shows only when the role may open it (or one of its group's sections); a group opens on its first allowed section.
+  const visible = (it: NavItem) => (it.group ? it.group.some((g) => canOpen(salon, g.k)) : canOpen(salon, it.k));
+  const routed = (it: NavItem): NavItem => {
+    if (!it.group) return it;
+    const first = it.group.find((g) => canOpen(salon, g.k));
+    if (!first || first === it.group[0] || it.k === 'settings') return it; // Ayarlar opens the open-to-all "Daha çox" page
+    return { ...it, href: `/section/${first.k}` };
+  };
   const head = (k: StringKey) => <Text style={{ fontFamily: font.b, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: t.ink3, marginTop: 18, marginBottom: 6, marginLeft: 12 }}>{tr(k)}</Text>;
   return (
     <View style={{ width: SIDEBAR_W, backgroundColor: t.surface, borderRightWidth: 1, borderRightColor: t.hair, paddingHorizontal: 14, paddingTop: 20, paddingBottom: 16 }}>
@@ -77,7 +84,7 @@ function Sidebar({ active }: { active: string | null }) {
           <Text style={{ fontFamily: font.b, fontSize: 10, letterSpacing: 0.6, color: '#fff' }}>{tr('dk.business').toUpperCase()}</Text>
         </LinearGradient>
       </View>
-      <HoverRow onPress={() => router.push((salons.length > 1 ? '/salons' : '/section/profile') as never)} label={salons.length > 1 ? tr('dk.switchSalon') : salon?.name ?? ''} hoverBg={t.fill2}
+      <HoverRow onPress={() => (salons.length > 1 ? router.push('/salons' as never) : canOpen(salon, 'profile') ? router.push('/section/profile' as never) : undefined)} label={salons.length > 1 ? tr('dk.switchSalon') : salon?.name ?? ''} hoverBg={t.fill2}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: t.fill }}>
         <Avatar uri={logo} name={salon?.name ?? ''} size={34} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -88,9 +95,9 @@ function Sidebar({ active }: { active: string | null }) {
       </HoverRow>
       <ScrollView style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
         {head('dk.main')}
-        <View style={{ gap: 2 }}>{MAIN.map((it) => <NavLink key={it.k} it={it} on={active === it.k} badge={it.k === 'today' ? badges.pending : undefined} />)}</View>
+        <View style={{ gap: 2 }}>{MAIN.filter(visible).map((it) => <NavLink key={it.k} it={it} on={active === it.k} badge={it.k === 'today' ? badges.pending : undefined} />)}</View>
         {head('dk.business')}
-        <View style={{ gap: 2 }}>{BUSINESS.filter(visible).map((it) => <NavLink key={it.k} it={it} on={active === it.k} />)}</View>
+        <View style={{ gap: 2 }}>{BUSINESS.filter(visible).map(routed).map((it) => <NavLink key={it.k} it={it} on={active === it.k} />)}</View>
       </ScrollView>
       <HoverRow onPress={() => router.push('/section/help' as never)} label={tr('tv.helpTitle')} hoverBg={t.fill}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 40, paddingHorizontal: 12, borderRadius: 12 }}>
@@ -118,7 +125,7 @@ const DRAWER_PATHS = /^\/(booking\/|notifications)/;
 function TopBar({ path }: { path: string }) {
   const { t } = useTheme();
   const router = useRouter();
-  const { user, badges, chatUnread, demo } = useApp();
+  const { user, badges, chatUnread, demo, salon } = useApp();
   // a drawer (booking, notifications) opens over the page: the bar keeps the page's title
   const last = useRef(path);
   if (!DRAWER_PATHS.test(path)) last.current = path;
@@ -141,12 +148,12 @@ function TopBar({ path }: { path: string }) {
         {demo ? <View style={{ alignSelf: 'center' }}><DemoPill /></View> : null}
       </View>
       <Ib icon="bell" label={tr('v2.notifications')} badge={badges.inbox + badges.waitlist} onPress={() => router.push('/notifications')} />
-      <Ib icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.navigate('/section/messages' as never)} />
-      <RNPressable onPress={() => router.push('/booking/new')} accessibilityRole="button" accessibilityLabel={tr('dk.newBooking')}
+      {canOpen(salon, 'messages') ? <Ib icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.navigate('/section/messages' as never)} /> : null}
+      {can(salon, 'booking.create') ? <RNPressable onPress={() => router.push('/booking/new')} accessibilityRole="button" accessibilityLabel={tr('dk.newBooking')}
         style={[{ height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: t.violet, flexDirection: 'row', alignItems: 'center', gap: 8 }, ctaShadow]}>
         <Icon name="plus" size={18} color="#fff" />
         <Text style={{ fontFamily: font.b, fontSize: 14, color: '#fff' }}>{tr('dk.newBooking')}</Text>
-      </RNPressable>
+      </RNPressable> : null}
       <RNPressable onPress={() => router.navigate('/more')} accessibilityRole="button" accessibilityLabel={tr('dk.account')}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 42, paddingLeft: 4, paddingRight: 12, borderRadius: 21, borderWidth: 1, borderColor: t.hair, backgroundColor: t.surface, marginLeft: 4 }}>
         <Avatar name={user?.fullName ?? ''} size={34} />

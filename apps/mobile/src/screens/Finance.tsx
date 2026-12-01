@@ -34,7 +34,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
   const inv = useLoad(() => (tab === 'invoices' ? apiB.invoices(sid, from, to) : Promise.resolve(null)), [sid, tab]);
   const dr = useLoad(() => (tab === 'drawer' ? apiB.drawer(sid) : Promise.resolve(undefined)), [sid, tab]);
   const [float, setFloat] = useState(''); const [counted, setCounted] = useState('');
-  const hist = useLoad(() => (tab === 'drawer' ? apiB.drawerHistory(sid, 30).catch(() => []) : Promise.resolve([])), [sid, tab]);
+  const hist = useLoad(() => (tab === 'drawer' && can(salon, 'cash_drawer.history') ? apiB.drawerHistory(sid, 30).catch(() => []) : Promise.resolve([])), [sid, tab]);
   const [mvAmt, setMvAmt] = useState(''); const [mvWhy, setMvWhy] = useState('');
  
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,7 @@ export function Finance({ onBack }: { onBack: () => void }) {
           {tab === 'tips' && tips.data ? (
             <>
               <Card><Line label={tr('sl.total')} value={m(tips.data.totals.total)} /><Line label={tr('fn.outstanding')} value={m(tips.data.totals.outstanding)} bold /></Card>
-              {tips.data.byStaff.map((s, i) => <Card key={i} style={{ gap: 6 }}><Line label={s.staff_name ?? '-'} value={`${m(s.earned)} (${m(s.outstanding)})`} />{s.staff_id != null && N(s.outstanding) > 0 ? <Btn small label={tr('mn.tipsPayStaff', { n: m(s.outstanding) })} variant="secondary" loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), `${s.staff_name ?? ''} · ${m(s.outstanding)}`, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid, s.staff_id as string), () => { toast(tr('mn.tipsPaidStaff'), 'success'); void tips.reload(); }) }])} /> : null}</Card>)}
+              {tips.data.byStaff.map((s, i) => <Card key={i} style={{ gap: 6 }}><Line label={s.staff_name ?? '-'} value={`${m(s.earned)} (${m(s.outstanding)})`} />{s.staff_id != null && N(s.outstanding) > 0 && can(salon, 'tip.manage') ? <Btn small label={tr('mn.tipsPayStaff', { n: m(s.outstanding) })} variant="secondary" loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), `${s.staff_name ?? ''} · ${m(s.outstanding)}`, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid, s.staff_id as string), () => { toast(tr('mn.tipsPaidStaff'), 'success'); void tips.reload(); }) }])} /> : null}</Card>)}
               {tips.data.totals.outstanding > 0 && can(salon, 'tip.manage') ? <Btn label={tr('fn.payOut')} loading={busy} onPress={() => Alert.alert(tr('fn.payOutConfirm'), m(tips.data!.totals.outstanding), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('fn.payOut'), onPress: () => void run(() => apiB.payOutTips(sid), () => void tips.reload()) }])} /> : null}
             </>
           ) : null}

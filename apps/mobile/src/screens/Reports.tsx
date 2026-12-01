@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -30,7 +31,9 @@ export function Reports({ onBack }: { onBack: () => void }) {
   const to = range === 'custom' && applied ? applied.t : now;
   const from = range === 'custom' ? (applied ? applied.f : addDays(now, -29)) : range === 'today' ? to : addDays(to, { week: -6, month: -29, '90': -89, year: -364 }[range]);
   const applyCustom = () => { if (!ISO.test(cf) || !ISO.test(ct) || ct < cf) return; setApplied({ f: new Date(`${cf}T12:00:00`), t: new Date(`${ct}T12:00:00`) }); };
-  const d = useLoad(() => apiX.dashboard(salon?.id ?? '', from, to), [salon?.id, range, version, applied]);
+  // PERMS-2026-12: the KPI dashboard is report.dashboard; a role with only other report keys sees just their detail blocks.
+  const canDash = can(salon, 'report.dashboard');
+  const d = useLoad(() => (canDash ? apiX.dashboard(salon?.id ?? '', from, to) : Promise.resolve(null)), [salon?.id, range, version, applied]);
   // the API sends percent KPIs already as 0-100 (round1), never as a 0-1 ratio
   const fmt = (k: string, v: number) => (MONEY.has(k) ? money(v, salon?.currency) : PCT.has(k) ? `${Math.round(Math.max(0, Math.min(100, v)))}%` : String(Math.round(v)));
   const delta = (v: number, p: number) => { const r = p ? Math.round(((v - p) / Math.abs(p)) * 100) : null; return r != null && Number.isFinite(r) ? r : null; };
@@ -60,7 +63,7 @@ export function Reports({ onBack }: { onBack: () => void }) {
           <Btn label={tr('mn.aApply')} variant="secondary" disabled={!ISO.test(cf) || !ISO.test(ct) || ct < cf} onPress={applyCustom} />
         </View>
       ) : null}
-      {d.error && !d.data ? <ErrorState error={d.error} onRetry={() => void d.reload()} /> : d.loading && !d.data ? <Skeleton blocks={[{ h: 70 }, { h: 120 }, { h: 220 }]} /> : !d.data || isEmpty ? <EmptyState photo={'demo:f05'} title={tr('rp.empty')} body={tr('rp.emptyHint')} /> : (
+      {!canDash ? <ScrollView contentContainerStyle={{ paddingBottom: 60 }}><AnalyticsDetail sid={salon?.id ?? ''} cur={salon?.currency} from={toDay(from)} to={toDay(to)} /></ScrollView> : d.error && !d.data ? <ErrorState error={d.error} onRetry={() => void d.reload()} /> : d.loading && !d.data ? <Skeleton blocks={[{ h: 70 }, { h: 120 }, { h: 220 }]} /> : !d.data || isEmpty ? <EmptyState photo={'demo:f05'} title={tr('rp.empty')} body={tr('rp.emptyHint')} /> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} refreshControl={<RefreshControl refreshing={d.refreshing} onRefresh={() => void d.reload()} tintColor={t.violet} />}>
           {main ? (
             <View style={{ paddingHorizontal: 20 }}>

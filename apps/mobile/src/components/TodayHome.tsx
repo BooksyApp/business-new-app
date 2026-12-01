@@ -1,3 +1,4 @@
+import { canAny, canOnBooking } from '@/lib/access';
 import React, { useMemo } from 'react';
 import { toast } from '@/lib/toast';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
@@ -85,9 +86,9 @@ export function TodayHome({ onOpen, onBlock, onCalendar }: { onOpen: (a: Appoint
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Pressable onPress={() => void arrived(next)} haptic accessibilityRole="button" accessibilityLabel={tr('ux.arrived')} style={{ flex: 1.3, height: 54, borderRadius: 27, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            {canOnBooking(salon, 'booking.confirm', next.staffId) ? <Pressable onPress={() => void arrived(next)} haptic accessibilityRole="button" accessibilityLabel={tr('ux.arrived')} style={{ flex: 1.3, height: 54, borderRadius: 27, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Icon name="check" size={20} color="#1d1730" /><Text style={{ fontFamily: font.x, fontSize: 16.5, color: '#1d1730' }}>{tr('ux.arrived')}</Text>
-            </Pressable>
+            </Pressable> : null}
             <Pressable onPress={() => onOpen(next)} accessibilityRole="button" accessibilityLabel={tr('ux.delay')} style={{ flex: 1, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,.14)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Icon name="clock" size={20} color="#fff" /><Text style={{ fontFamily: font.b, fontSize: 16, color: '#fff' }}>{tr('ux.delay')}</Text>
             </Pressable>
@@ -111,7 +112,8 @@ export function TodayHome({ onOpen, onBlock, onCalendar }: { onOpen: (a: Appoint
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {([[tr('ux.kpiBookings'), String(list.length)], [tr('ux.kpiExpected'), money(tot?.expected ?? list.reduce((n, a) => n + (a.price ?? 0), 0), salon?.currency)], [tr('ux.kpiWaiting'), String(pending)]] as const).map(([k, v]) => (
+        {/* PERMS-2026-12: the expected-revenue figure only with report.dashboard / report.revenue */}
+        {([[tr('ux.kpiBookings'), String(list.length)], ...(canAny(salon, 'report.dashboard', 'report.revenue') ? [[tr('ux.kpiExpected'), money(tot?.expected ?? list.reduce((n, a) => n + (a.price ?? 0), 0), salon?.currency)]] : []), [tr('ux.kpiWaiting'), String(pending)]] as [string, string][]).map(([k, v]) => (
           <View key={k} style={[{ flex: 1, backgroundColor: t.surface, borderRadius: 22, padding: 14, gap: 2 }, cardShadow]}>
             <Text numberOfLines={1} style={{ fontFamily: font.s, fontSize: 13.5, color: t.muted }}>{k}</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: font.x, fontSize: 24, letterSpacing: -0.6, color: t.ink }}>{v}</Text>

@@ -61,6 +61,7 @@ export default function More() {
     { k: 'offers', icon: 'tag', title: L('x2.offers') }, { k: 'shop', icon: 'bag', title: L('x2.shop') }, { k: 'branches', icon: 'map', title: L('x2.branches') },
     { k: 'profile', icon: 'store', title: L('pf.title') }, { k: 'rota', icon: 'clock', title: L('x2.rota') }, { k: 'roles', icon: 'shield', title: L('rl.title') }, { k: 'integrations', icon: 'lock', title: L('ig.title') },
   ];
+  const shownTiles = tiles.filter(([, , k]) => canOpen(salon, k));
   const open = (k: string) => (k === 'link' ? void Share.share({ message: `${salon?.name ?? 'booqi'} · ${salonShareLink(salon)}` }).catch(() => {}) : go(k));
   const Menu = ({ rows }: { rows: { key: string; icon: string; title: string; sub?: string; danger?: boolean; soon?: boolean; on: () => void }[] }) => (
     <View style={{ marginHorizontal: 20, backgroundColor: t.surface, borderRadius: 20, paddingHorizontal: 16, ...cardShadow }}>
@@ -78,10 +79,10 @@ export default function More() {
 
   const page = (
     <Screen style={{ paddingTop: ins.top }}>
-      <TopBar title={tr('v2.tabMore')} right={<IconBtn icon="gear" label={L('sections.settings')} onPress={() => go('settings')} />} />
+      <TopBar title={tr('v2.tabMore')} right={canOpen(salon, 'settings') ? <IconBtn icon="gear" label={L('sections.settings')} onPress={() => go('settings')} /> : undefined} />
       <ScrollView contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={today.refreshing} onRefresh={() => void today.reload()} tintColor={t.violet} />}>
-        <Pressable onPress={() => go('profile')} accessibilityRole="button" accessibilityLabel={salon?.name ?? ''} style={{ marginTop: 6, marginHorizontal: 20, height: 170, borderRadius: 26, overflow: 'hidden' }}>
+        <Pressable onPress={() => (canOpen(salon, 'profile') ? go('profile') : undefined)} disabled={!canOpen(salon, 'profile')} accessibilityRole="button" accessibilityLabel={salon?.name ?? ''} style={{ marginTop: 6, marginHorizontal: 20, height: 170, borderRadius: 26, overflow: 'hidden' }}>
           <Photo src={(salon as { coverUrl?: string; logoUrl?: string } | null)?.coverUrl ?? (salon as { logoUrl?: string } | null)?.logoUrl} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
             <LinearGradient colors={['rgba(20,14,34,0)', 'rgba(20,14,34,.72)']} locations={[0.2, 1]} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           </Photo>
@@ -91,12 +92,13 @@ export default function More() {
               <Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 16, color: '#fff' }}>{salon?.name}</Text>
               <Text numberOfLines={1} style={{ fontFamily: font.r, fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{[user?.fullName, salon?.myRole === 'OWNER' || user?.role === 'BUSINESS_OWNER' ? tr('v2.owner') : user?.role].filter(Boolean).join(' · ')}</Text>
             </View>
-            <Pill tone="wh" text={tr('v2.profile')} />
+            {canOpen(salon, 'profile') ? <Pill tone="wh" text={tr('v2.profile')} /> : null}
           </View>
         </Pressable>
-        <SecHead title={tr('v2.manage')} />
+        {/* PERMS-2026-12: a heading only over rows the role may open */}
+        {shownTiles.length ? <SecHead title={tr('v2.manage')} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 }}>
-          {tiles.filter(([, , k]) => canOpen(salon, k)).map(([i, l, k]) => (
+          {shownTiles.map(([i, l, k]) => (
             <Pressable key={k} onPress={() => go(k)} accessibilityRole="button" accessibilityLabel={l}
               style={{ width: (W - 40 - 20) / 3, backgroundColor: t.surface, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 12, gap: 14, ...cardShadow }}>
               <Icon name={i} size={24} color={t.ink} />
@@ -105,9 +107,9 @@ export default function More() {
           ))}
         </View>
         <SecHead title={tr('v2.salon')} />
-        <Menu rows={salonRows.filter((r) => canOpen(salon, r.k === 'settings' ? 'hours' : r.k)).map((r) => ({ key: r.k, icon: r.icon, title: r.title, sub: r.sub, on: () => open(r.k) }))} />
-        <SecHead title={tr('v2.allSections')} />
-        <Menu rows={rest.filter((r) => canOpen(salon, r.k)).map((r) => ({ key: r.k, icon: r.icon, title: r.title, soon: soonOf(r.k), on: () => go(r.k) }))} />
+        <Menu rows={salonRows.filter((r) => canOpen(salon, r.k)).map((r) => ({ key: r.k, icon: r.icon, title: r.title, sub: r.sub, on: () => open(r.k) }))} />
+        {rest.some((r) => canOpen(salon, r.k)) ? <SecHead title={tr('v2.allSections')} /> : null}
+        {rest.some((r) => canOpen(salon, r.k)) ? <Menu rows={rest.filter((r) => canOpen(salon, r.k)).map((r) => ({ key: r.k, icon: r.icon, title: r.title, soon: soonOf(r.k), on: () => go(r.k) }))} /> : null}
         <SecHead title={tr('v2.account')} />
         <Menu rows={[
           { key: 'notif', icon: 'bell', title: tr('v2.notifications'), sub: badges.inbox ? String(badges.inbox) : undefined, on: () => router.push('/notifications') },

@@ -80,7 +80,9 @@ export default function Calendar() {
   const focused = team.find((s) => String(s.id) === focus) ?? null;
   const newBooking = (d = date) => router.push({ pathname: '/booking/new', params: { date: toDay(d), ...(focus ? { staff: focus } : {}) } });
   /** Tap on an empty grid slot: new booking with the specialist and time prefilled. */
-  const slotBooking = (staffId: string, time: string) => router.push({ pathname: '/booking/new', params: { date: toDay(date), staff: staffId, time } });
+  // PERMS-2026-12: an empty slot opens a new booking only for a role with booking.create.
+  const mayBook = can(salon, 'booking.create'); const mayBlock = can(salon, 'timeoff.request');
+  const slotBooking = (staffId: string, time: string) => mayBook && router.push({ pathname: '/booking/new', params: { date: toDay(date), staff: staffId, time } });
   // Search looks a month back and two months ahead, not only at what the grid has loaded.
   const found = useLoad(() => (searching && sq.trim().length >= 2 ? api.appointments(sid, addDays(date, -30), addDays(date, 60)) : Promise.resolve([] as Appointment[])),
     [sid, searching, sq.trim().length >= 2, date.toDateString(), version]);
@@ -95,12 +97,12 @@ export default function Calendar() {
         <View style={{ paddingBottom: 12 }}>
           <T k="h2" style={{ fontSize: 18, marginBottom: 12 }}>{tr('calendar.title')}</T>
           <Segmented items={[{ k: 'comfy', label: tr('v2.comfy') }, { k: 'compact', label: tr('v2.compact') }]} value={dense ? 'compact' : 'comfy'} onChange={(k) => setDense(k === 'compact')} />
-          {([
+          {(([
             ['users', tr('calendar.day') + ' · ' + tr('v2.all'), () => { setMode('day'); setFocus(null); setLayout('grid'); }],
             ['cal', tr('calendar.week'), () => { setMode('day'); setLayout('week'); }],
             ['lock', tr('v2.block'), () => { setBlock(null); setBlockOpen(true); }],
             ['search', tr('ux.bookingsTitle'), () => router.push('/bookings')],
-          ] as const).map(([i, l, go], k) => (
+          ] as const).filter(([i]) => i !== 'lock' || mayBlock)).map(([i, l, go], k) => (
             <Pressable key={l} onPress={() => { setMenu(false); go(); }} accessibilityRole="button" noScale
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, borderTopWidth: k ? 1 : 0, borderTopColor: t.hair, marginTop: k ? 0 : 10 }}>
               <Icon name={i} size={21} color={t.ink} /><Text style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: t.ink }}>{l}</Text><Icon name="chev" size={16} color={t.ink3} />
@@ -152,7 +154,7 @@ export default function Calendar() {
           <Pressable onPress={() => setOverview(true)} accessibilityRole="button" accessibilityLabel={tr('n4.overview')} noScale style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: t.vsoft }}>
             <Icon name="grid" size={18} color={t.vtext} />
           </Pressable>
-          <Button label={tr('dk.block')} icon="lock" kind="fl" size="sm" onPress={() => { setBlock(null); setBlockOpen(true); }} />
+          {mayBlock ? <Button label={tr('dk.block')} icon="lock" kind="fl" size="sm" onPress={() => { setBlock(null); setBlockOpen(true); }} /> : null}
         </View>
         {view !== 'month' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 12 }}>
@@ -271,7 +273,7 @@ export default function Calendar() {
                 onOpen={open} onPickDay={(d) => { setDate(d); setLayout('summary'); }} />
             </View>
           ) : dayList.length === 0 && !(focus && (off.data ?? []).some((b) => String(b.staffId) === focus)) ? (
-            <EmptyState photo="demo:p7518700" artHeight={170} style={{ marginTop: 14 }} title={sameDay(date, salonNow()) ? tr('v2.dayEmptyTitle') : tr('n5.emptyDay')} body={tr('v2.dayEmptyBody')} action={{ label: tr('v2.addBooking'), icon: 'plus', onPress: () => newBooking() }} />
+            <EmptyState photo="demo:p7518700" artHeight={170} style={{ marginTop: 14 }} title={sameDay(date, salonNow()) ? tr('v2.dayEmptyTitle') : tr('n5.emptyDay')} body={tr('v2.dayEmptyBody')} action={mayBook ? { label: tr('v2.addBooking'), icon: 'plus', onPress: () => newBooking() } : undefined} />
           ) : focused ? (
             <DayColumn tint={Math.max(0, team.findIndex((s) => String(s.id) === focus))} date={date} list={dayList.filter((a) => String(a.staffId) === focus)} blocks={(off.data ?? []).filter((b) => String(b.staffId) === focus)} hourPx={dense ? 84 : 116}
               avatarOf={avatarOf} onOpen={open} onBlock={(b) => { setBlock(b); setBlockOpen(true); }} onSlot={(time) => slotBooking(focus!, time)} />

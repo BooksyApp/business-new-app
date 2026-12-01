@@ -15,6 +15,7 @@ import type { StringKey } from '@/i18n';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: role.edit (canEditRoles helper)
 
 /**
  * Rollar: team roles and their permissions — the full catalogue from GET /api/team-permissions (AZ / EN / RU from the backend),

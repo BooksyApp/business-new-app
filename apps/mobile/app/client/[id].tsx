@@ -26,7 +26,9 @@ import { useContentWidth } from '@/lib/responsive';
 const TONE = { PENDING: 'violet', CONFIRMED: 'violet', COMPLETED: 'ok', CANCELLED: 'muted', NO_SHOW: 'guava' } as const;
 
 /** Client card (BF49 mobile): contact actions, stats, next visit and favourites, notes (add only), visit history, "new appointment" for this client. */
-export default function ClientCard() {
+export default guarded('clients', ClientCard);
+
+function ClientCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return <ClientCardView idKey={decodeURIComponent(String(id))} />;
 }
@@ -220,4 +222,5 @@ export function ClientCardView({ idKey, embedded }: { idKey: string; embedded?: 
   );
 }
 
+import { guarded } from '@/components/RouteGuard';
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenError';

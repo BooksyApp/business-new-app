@@ -16,6 +16,7 @@ import { apiM } from '@/lib/api-more';
 import { bookingErrorText } from '@/lib/booking-errors';
 import { api, toDay, type Appointment } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { can, canOnBooking } from '@/lib/access';
 import { recallClient } from '@/lib/client-cache';
 import { addDays, dateLabel, digits, fromIso, fromMin, hhmm, money, toMin } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
@@ -50,6 +51,8 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
   const open = a.status === 'PENDING' || a.status === 'CONFIRMED';
   const paid = a.paymentStatus === 'PAID';
   const phone = a.clientPhone;
+  // PERMS-2026-12: every action shows only when the role holds its key (someone else's booking also needs booking.manage_all).
+  const may = (k: string) => canOnBooking(salon, k, a.staffId);
 
   async function run(fn: () => Promise<unknown>, close = false) {
     setBusy(true);
@@ -129,26 +132,26 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
           ) : null}
           {live.loading && !live.data ? <Skeleton rows={1} height={20} /> : null}
           <RefundBlock a={a} onChanged={() => void live.reload()} />
-          {a.status === 'PENDING' ? (
+          {a.status === 'PENDING' && (may('booking.cancel') || may('booking.confirm')) ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn label={tr('v2.reject')} variant="secondary" style={{ flex: 1 }} onPress={() => setStep('cancel')} />
-              <Btn label={tr('v2.confirm')} icon="check" loading={busy} style={{ flex: 2 }} onPress={() => void run(() => api.confirmAppointment(a.id))} />
+              {may('booking.cancel') ? <Btn label={tr('v2.reject')} variant="secondary" style={{ flex: 1 }} onPress={() => setStep('cancel')} /> : null}
+              {may('booking.confirm') ? <Btn label={tr('v2.confirm')} icon="check" loading={busy} style={{ flex: 2 }} onPress={() => void run(() => api.confirmAppointment(a.id))} /> : null}
             </View>
           ) : null}
           {a.status === 'CONFIRMED' ? (
             paid
-              ? <Btn label={tr('n4.finish')} icon="check-badge" loading={busy} onPress={() => void run(() => api.completeAppointment(a.id), true)} />
-              : <Btn label={tr('n4.finishPay')} icon="wallet" onPress={() => setStep('checkout')} />
+              ? (may('booking.complete') ? <Btn label={tr('n4.finish')} icon="check-badge" loading={busy} onPress={() => void run(() => api.completeAppointment(a.id), true)} /> : null)
+              : (can(salon, 'sale.create') ? <Btn label={tr('n4.finishPay')} icon="wallet" onPress={() => setStep('checkout')} /> : null)
           ) : null}
           {/* One calm row of round icon actions instead of a stack of text buttons. */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingTop: 4 }}>
             {([
               phone ? ['phone', tr('n4.aCall'), () => void Linking.openURL(`tel:${phone}`), false] : null,
-              phone ? ['chat', tr('n4.aMsg'), () => setStep('wa'), false] : null,
-              open ? ['clock', tr('n4.aMove'), () => setStep('reschedule'), false] : null,
-              open ? ['edit', tr('p6.editBooking'), () => setStep('edit'), false] : null,
-              open && a.status === 'CONFIRMED' ? ['user', tr('n4.aNoShow'), () => void run(() => api.noShow(a.id)), false] : null,
-              open && a.status === 'CONFIRMED' ? ['x', tr('n4.aCancel'), () => setStep('cancel'), true] : null,
+              phone && can(salon, 'booking.reminders') ? ['chat', tr('n4.aMsg'), () => setStep('wa'), false] : null,
+              open && may('booking.move') ? ['clock', tr('n4.aMove'), () => setStep('reschedule'), false] : null,
+              open && may('booking.edit') ? ['edit', tr('p6.editBooking'), () => setStep('edit'), false] : null,
+              open && a.status === 'CONFIRMED' && may('booking.no_show') ? ['user', tr('n4.aNoShow'), () => void run(() => api.noShow(a.id)), false] : null,
+              open && a.status === 'CONFIRMED' && may('booking.cancel') ? ['x', tr('n4.aCancel'), () => setStep('cancel'), true] : null,
             ].filter(Boolean) as [string, string, () => void, boolean][]).map(([ic, label, on, danger]) => (
               <Pressable key={label} onPress={on} disabled={busy} accessibilityRole="button" accessibilityLabel={label} style={{ alignItems: 'center', gap: 6, minWidth: 56 }}>
                 <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: danger ? t.gsoft : t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name={ic} size={21} color={danger ? t.gink : t.ink} /></View>
@@ -156,7 +159,7 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
               </Pressable>
             ))}
           </View>
-          {a.status === 'CONFIRMED' && !paid ? (
+          {a.status === 'CONFIRMED' && !paid && may('booking.complete') ? (
             <Pressable onPress={() => void run(() => api.completeAppointment(a.id), true)} disabled={busy} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
               <Text style={{ fontFamily: font.s, fontSize: 13, color: t.ink3 }}>{tr('n4.finishFree')}</Text>
             </Pressable>

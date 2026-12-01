@@ -59,7 +59,7 @@ export function Inventory({ onBack }: { onBack: () => void }) {
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <KSkel blocks={[{ h: 200 }, { h: 200 }]} /> : (
         <FlatList numColumns={2} data={rows} keyExtractor={(p) => String(p.id)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 12 }} columnWrapperStyle={{ gap: 12 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
-          ListEmptyComponent={<EmptyState photo={'demo:f01'} title={tr('inv.empty')} action={{ label: tr('inv.add'), icon: 'plus', onPress: () => open('new') }} style={{ marginHorizontal: 0 }} />}
+          ListEmptyComponent={<EmptyState photo={'demo:f01'} title={tr('inv.empty')} action={can(salon, 'product.create') ? { label: tr('inv.add'), icon: 'plus', onPress: () => open('new') } : undefined} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: p, index }) => (
             <KCard onPress={() => open(p)} label={p.name} style={{ flex: 1, overflow: 'hidden', opacity: p.isActive ? 1 : 0.6 }}>
               <Photo src={demo ? PH[index % PH.length] : (p as { imageUrl?: string }).imageUrl} style={{ height: 108 }}>

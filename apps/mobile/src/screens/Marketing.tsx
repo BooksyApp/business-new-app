@@ -18,7 +18,7 @@ import { t as tr } from '@/i18n';
 import { apiB, type Automation } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
 import { toDay } from '@/lib/api';
-import { can, canAny } from '@/lib/access';
+import { can, canAny, canOpen } from '@/lib/access';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -40,13 +40,14 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   const sid = salon?.id ?? '';
   const { height: H } = useWindowDimensions();
   const [view, setView] = useState<View_>(initialView ?? 'home');
-  const [when, setWhen] = useState<'now' | 'draft'>('now');
+  const [when, setWhen] = useState<'now' | 'draft'>(can(salon, 'campaign.send') ? 'now' : 'draft');
   const [sheet, setSheet] = useState<Sheet_>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
-  const camps = useLoad(() => apiB.campaigns(sid), [sid]);
-  const promos = useLoad(() => apiB.promos(sid), [sid]);
+  // PERMS-2026-12: lists load only for a role that may see them (no 403 behind a hidden row).
+  const camps = useLoad(() => (can(salon, 'campaign.view') ? apiB.campaigns(sid) : Promise.resolve([] as Awaited<ReturnType<typeof apiB.campaigns>>)), [sid]);
+  const promos = useLoad(() => (can(salon, 'promo.view') ? apiB.promos(sid) : Promise.resolve([] as Awaited<ReturnType<typeof apiB.promos>>)), [sid]);
   const auto = useLoad(() => (view === 'auto' ? apiB.automation(sid).catch(() => null) : Promise.resolve(null)), [sid, view]);
   const [au, setAu] = useState<Automation | null>(null);
   useEffect(() => { if (auto.data) setAu(auto.data); }, [auto.data]);
@@ -79,7 +80,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
     if (!body.trim() || body.length > CH_MAX[channel]) { setErr(tr('mk.cNeedBody')); return; }
     void run(async () => {
       const c = await apiB.createCampaign(sid, { name: `${tr(`mk.seg.${seg}` as 'mk.seg.ALL_CLIENTS')} · ${new Date().toLocaleDateString()}`, channel, segment: seg, subject: channel === 'EMAIL' ? (subject.trim() || tr('mk.cSubjectDef', { name: salon?.name ?? '' })) : undefined, body: body.trim() });
-      if (when === 'now') await apiB.queueCampaign(sid, c.id as never);
+      if (when === 'now' && can(salon, 'campaign.send')) await apiB.queueCampaign(sid, c.id as never);
     }, () => { closeSheet(); setBody(''); setSubject(''); void camps.reload(); });
   };
   const sheetTitle = (s: string) => <Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 20, color: t.ink, marginBottom: 14 }}>{s}</Text>;
@@ -100,7 +101,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
       { k: 'loyalty', icon: 'star', title: tr('x3.loyalty'), sub: tr('mk.loySub') },
       { k: 'refs', icon: 'share', title: tr('x3.referrals'), sub: tr('mk.refsSub') },
       { k: 'ads', icon: 'send', title: tr('v3.adsRow'), sub: tr('v3.adsRowSub') },
-    ] as { k: View_ | 'ads'; icon: string; title: string; sub: string }[]).filter((r) => ({ share: true, campaigns: canAny(salon, 'campaign.view', 'campaign.create'), promos: canAny(salon, 'promo.view', 'promo.manage'), auto: can(salon, 'automation.manage'), members: canAny(salon, 'membership.manage', 'membership.members'), loyalty: canAny(salon, 'loyalty.view', 'loyalty.manage'), refs: canAny(salon, 'referral.view', 'referral.manage'), ads: can(salon, 'campaign.create') } as Record<string, boolean>)[r.k]);
+    ] as { k: View_ | 'ads'; icon: string; title: string; sub: string }[]).filter((r) => ({ share: true, campaigns: canAny(salon, 'campaign.view', 'campaign.create'), promos: canAny(salon, 'promo.view', 'promo.manage'), auto: can(salon, 'automation.manage'), members: can(salon, 'package.view') && canAny(salon, 'membership.manage', 'membership.members'), loyalty: canAny(salon, 'loyalty.view', 'loyalty.manage'), refs: canAny(salon, 'referral.view', 'referral.manage'), ads: canOpen(salon, 'promotion') } as Record<string, boolean>)[r.k]);
     content = (
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {rows.map((r, i) => (
@@ -215,7 +216,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
                 {[tr('mk.cEx1'), tr('mk.cEx2'), tr('mk.cEx3')].map((x) => <Chip key={x} label={x.length > 44 ? `${x.slice(0, 43)}…` : x} active={body === x} onPress={() => setBody(x.slice(0, CH_MAX[channel]))} />)}
               </View>
               {lbl(tr('mk.cWhen'))}
-              <Choice value={when} onChange={setWhen} options={[{ value: 'now' as const, label: tr('mk.cNow') }, { value: 'draft' as const, label: tr('mk.cDraft') }]} />
+              {can(salon, 'campaign.send') ? <Choice value={when} onChange={setWhen} options={[{ value: 'now' as const, label: tr('mk.cNow') }, { value: 'draft' as const, label: tr('mk.cDraft') }]} /> : null}
             </ScrollView>
             {errLine}
             <Btn label={when === 'draft' ? tr('mk.cDraftBtn') : aud.data?.reachable != null ? tr('mk.cSendN', { n: aud.data.reachable }) : tr('mk.cSendAll')} loading={busy} onPress={sendCampaign} />

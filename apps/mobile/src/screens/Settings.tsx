@@ -59,12 +59,13 @@ export function Settings({ onBack }: { onBack: () => void }) {
       <BackBar label={tr('v2.tabMore')} onBack={onBack} />
       <Title style={{ paddingBottom: 4 }}>{tr('sections.settings')}</Title>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 56 }} showsVerticalScrollIndicator={false}>
-        <SetGroup title={tr('set.salon')}>
+        {/* PERMS-2026-12: the salon group only when the role may open at least one of its rows */}
+        {canAny(salon, 'business.profile', 'business.hours', 'business.closures', 'business.notifications', 'owner.billing') ? <SetGroup title={tr('set.salon')}>
           {can(salon, 'business.profile') ? <KListItem first title={tr('v3.salonInfo')} sub={salon?.name} lead={lead('store')} right={chev} onPress={() => router.push('/section/profile')} /> : null}
           {canAny(salon, 'business.hours', 'business.closures') ? <KListItem title={tr('hr.title')} lead={lead('clock')} right={chev} onPress={() => setSub('hours')} /> : null}
           {can(salon, 'business.notifications') ? <KListItem title={tr('hx.textsTitle')} lead={lead('paper')} right={chev} onPress={() => setSub('texts')} /> : null}
           {can(salon, 'owner.billing') ? <KListItem title={tr('sub.title')} lead={lead('crown')} right={chev} onPress={() => setSub('subscription')} /> : null}
-        </SetGroup>
+        </SetGroup> : null}
         <SetGroup title={tr('set.app')}>
           <KListItem first title={tr('set.notifications')} lead={lead('bell')} right={chev} onPress={() => setSub('notif')} />
           <KListItem title={tr('more.language')} sub={langName} lead={lead('globe')} right={chev} onPress={() => setSheet('lang')} />

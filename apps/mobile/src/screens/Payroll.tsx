@@ -13,13 +13,14 @@ import { t as tr } from '@/i18n';
 import { api, toDay } from '@/lib/api';
 import { apiB, type TimeEntry } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
-import { can } from '@/lib/access';
+import { can, canAny } from '@/lib/access';
 import { addDays, money } from '@/lib/format';
 import { toCsv } from '@/lib/csv';
 import { shareAfterSheet } from '@/lib/share';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: payroll.view, payroll.advances (section payroll)
 
 const CATS = ['DEFAULT', 'SERVICES', 'PRODUCTS', 'GIFT_CARDS', 'MEMBERSHIPS', 'PACKAGES'] as const;
 const NUM = { fontVariant: ['tabular-nums' as const] };
@@ -47,11 +48,13 @@ export function Payroll({ onBack }: { onBack: () => void }) {
   const [view, setView] = useState<PayView>('main');
   const [mo, setMo] = useState(0);
   const month = toDay(new Date(new Date().getFullYear(), new Date().getMonth() - mo, 1)).slice(0, 7);
-  const rules = useLoad(() => apiB.commissionRules(sid), [sid]);
+  // PERMS-2026-12: commission rules (commission.view), timesheets (timesheet.view), payouts (commission.pay), line adjustments (payroll.run), targets (staff.targets).
+  const seeRules = can(salon, 'commission.view'); const seeTime = canAny(salon, 'timesheet.view', 'timesheet.clock');
+  const rules = useLoad(() => (seeRules ? apiB.commissionRules(sid) : Promise.resolve([] as Awaited<ReturnType<typeof apiB.commissionRules>>)), [sid, seeRules]);
   const staff = useLoad(() => api.staff(sid), [sid]);
   const targets = useLoad(() => apiB.targets(sid, month).catch(() => []), [sid, month]);
   const clocks = useLoad(() => (view === 'time' ? apiB.clockedIn(sid).catch(() => []) : Promise.resolve([])), [sid, view]);
-  const sheet = useLoad(() => (view === 'time' ? apiB.timesheets(sid, toDay(addDays(new Date(), -13)), toDay(new Date())).catch(() => null) : Promise.resolve(null)), [sid, view]);
+  const sheet = useLoad(() => (view === 'time' && can(salon, 'timesheet.view') ? apiB.timesheets(sid, toDay(addDays(new Date(), -13)), toDay(new Date())).catch(() => null) : Promise.resolve(null)), [sid, view]);
   const runs = useLoad(() => apiB.payrollRuns(sid).catch(() => []), [sid]);
   const [rc, setRc] = useState<(typeof CATS)[number]>('DEFAULT'); const [rt, setRt] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE'); const [rv, setRv] = useState(''); const [rs, setRs] = useState('');
   const [sp, setSp] = useState<string | null>(null); const [rev, setRev] = useState(''); const [bk, setBk] = useState('');
@@ -156,9 +159,9 @@ export function Payroll({ onBack }: { onBack: () => void }) {
                 );
               })}
               <View style={{ marginTop: 18 }}>
-                <ListItem first title={tr('pr.rulesRow')} onPress={() => setView('rules')} right={chev} />
-                <ListItem title={tr('pr.runsRow')} onPress={() => setView('runs')} right={chev} />
-                <ListItem title={tr('pr.time')} onPress={() => setView('time')} right={chev} />
+                {seeRules ? <ListItem first title={tr('pr.rulesRow')} onPress={() => setView('rules')} right={chev} /> : null}
+                <ListItem first={!seeRules} title={tr('pr.runsRow')} onPress={() => setView('runs')} right={chev} />
+                {seeTime ? <ListItem title={tr('pr.time')} onPress={() => setView('time')} right={chev} /> : null}
               </View>
             </>
           ) : null}
@@ -216,7 +219,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
               {(sheet.data?.byStaff ?? []).map((r, i) => <Row key={String(r.staff_id)} first={i === 0} label={r.staff_name ?? '-'} value={`${Number(r.hours).toFixed(1)} h · ${money(Number(r.pay), cur)}`} />)}
               {(Array.isArray(sheet.data?.entries) ? sheet.data.entries : []).filter((e) => e.clock_out).length ? <SecHead title={tr('tv.tsEntries')} style={{ marginHorizontal: 0, marginTop: 20, marginBottom: 4 }} /> : null}
               {(Array.isArray(sheet.data?.entries) ? sheet.data.entries : []).filter((e) => e.clock_out).map((e, i) => (
-                <ListItem key={String(e.id)} first={i === 0} title={`${e.staff_name ?? '-'} · ${String(e.work_date).slice(0, 10)}`} sub={`${ts16(e.clock_in).slice(11)} - ${ts16(e.clock_out).slice(11)}${e.break_minutes ? ` · ${e.break_minutes} ${tr('common.min')}` : ''}${e.note ? ` · ${e.note}` : ''}`} onPress={() => openEntry(e)} right={chev} />
+                <ListItem key={String(e.id)} first={i === 0} title={`${e.staff_name ?? '-'} · ${String(e.work_date).slice(0, 10)}`} sub={`${ts16(e.clock_in).slice(11)} - ${ts16(e.clock_out).slice(11)}${e.break_minutes ? ` · ${e.break_minutes} ${tr('common.min')}` : ''}${e.note ? ` · ${e.note}` : ''}`} onPress={can(salon, 'timesheet.edit') ? () => openEntry(e) : undefined} right={can(salon, 'timesheet.edit') ? chev : undefined} />
               ))}
             </>
           ) : null}
@@ -243,10 +246,12 @@ export function Payroll({ onBack }: { onBack: () => void }) {
                 <Row bold label={tr('sl.total')} value={money(selL.total, cur)} />
               </>
             ) : <T k="t2" color={t.muted} style={{ marginVertical: 8 }}>{tr('pr.noRunMonth')}</T>}
-            <Button block kind="fl" label={tr('tv.payoutBtn')} onPress={() => void openPayout(selP.id)} />
+            {can(salon, 'commission.pay') ? <Button block kind="fl" label={tr('tv.payoutBtn')} onPress={() => void openPayout(selP.id)} /> : null}
+            {can(salon, 'staff.targets') ? <>
             <SecHead title={tr('pr.monthTarget')} style={{ marginHorizontal: 0, marginTop: 18, marginBottom: 10 }} />
             <Field label={`${tr('pr.revTarget')} (${cur ?? 'AZN'})`} value={rev} onChangeText={setRev} keyboardType="decimal-pad" />
             <Field label={tr('pr.bkTarget')} value={bk} onChangeText={setBk} keyboardType="number-pad" />
+            </> : null}
             {err ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{err}</T> : null}
             {can(salon, 'staff.targets') ? <Button block label={tr('common.save')} loading={busy} onPress={() => sp != null && void run(() => apiB.setTarget(sid, sp, month, { revenueTarget: num(rev) || 0, bookingsTarget: Math.round(num(bk)) || 0 }), () => { setSp(null); void targets.reload(); }, setErr)} /> : null}
             <View style={{ height: 16 }} />
@@ -288,7 +293,7 @@ export function Payroll({ onBack }: { onBack: () => void }) {
           <>
             <T k="h2" lines={1} style={{ marginBottom: 6 }}>{detail.data.period_start} - {detail.data.period_end}</T>
             {(detail.data.lines ?? []).map((l, i) => (
-              <Pressable key={String(l.id)} disabled={detail.data!.status !== 'DRAFT'} onPress={() => { setErr(''); setAdjId(String(l.id)); setAdjAmt(String(Number(l.adjustment ?? 0))); setAdjNote(l.note ?? ''); }} accessibilityRole="button" accessibilityLabel={`${l.staff_name ?? ''} ${tr('tv.adjust')}`}>
+              <Pressable key={String(l.id)} disabled={detail.data!.status !== 'DRAFT' || !can(salon, 'payroll.run')} onPress={() => { setErr(''); setAdjId(String(l.id)); setAdjAmt(String(Number(l.adjustment ?? 0))); setAdjNote(l.note ?? ''); }} accessibilityRole="button" accessibilityLabel={`${l.staff_name ?? ''} ${tr('tv.adjust')}`}>
                 <Row first={i === 0} label={`${l.staff_name ?? '-'}${Number(l.adjustment ?? 0) ? ` (${Number(l.adjustment) > 0 ? '+' : ''}${money(Number(l.adjustment), cur)})` : ''}`} value={money(l.total, cur)} />
               </Pressable>
             ))}

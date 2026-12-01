@@ -1,3 +1,5 @@
+import { can } from '@/lib/access';
+import { useApp } from '@/lib/app';
 import { View } from 'react-native';
 import { BarRow, Card, SecHead, T } from '@/components/kit';
 import { Line } from '@/components/form';
@@ -20,11 +22,14 @@ const dayIdx = (k: string) => { const i = DAYS.indexOf(String(k).slice(0, 3).toU
 /** Reports > details for the chosen range: revenue by method / weekday / hour, no-show and discount impact, clients, per-staff detail, CSV export. */
 export function AnalyticsDetail({ sid, cur, from, to }: { sid: string; cur?: string; from: string; to: string }) {
   const { t } = useTheme();
-  const rev = useLoad(() => apiAn.revenue(sid, from, to).catch(() => null), [sid, from, to]);
-  const cli = useLoad(() => apiAn.clients(sid, from, to).catch(() => null), [sid, from, to]);
-  const per = useLoad(() => apiAn.performance(sid, from, to).catch(() => null), [sid, from, to]);
-  const ns = useLoad(() => apiAn.noShows(sid, from, to).catch(() => null), [sid, from, to]);
-  const dc = useLoad(() => apiAn.discounts(sid, from, to).catch(() => null), [sid, from, to]);
+  // PERMS-2026-12: each block (and its figures) only for the report key it needs; nothing is fetched for the others.
+  const { salon } = useApp();
+  const k = (key: string) => can(salon, key);
+  const rev = useLoad(() => (k('report.revenue') ? apiAn.revenue(sid, from, to).catch(() => null) : Promise.resolve(null)), [sid, from, to]);
+  const cli = useLoad(() => (k('report.clients') ? apiAn.clients(sid, from, to).catch(() => null) : Promise.resolve(null)), [sid, from, to]);
+  const per = useLoad(() => (k('report.team') ? apiAn.performance(sid, from, to).catch(() => null) : Promise.resolve(null)), [sid, from, to]);
+  const ns = useLoad(() => (k('report.bookings') ? apiAn.noShows(sid, from, to).catch(() => null) : Promise.resolve(null)), [sid, from, to]);
+  const dc = useLoad(() => (k('report.revenue') ? apiAn.discounts(sid, from, to).catch(() => null) : Promise.resolve(null)), [sid, from, to]);
   const m = (v: unknown) => money(N(v), cur);
   const sh = (s: string) => <SecHead title={s} style={{ marginHorizontal: 0 }} />;
   const R = rev.data; const C = cli.data; const P = per.data?.staffDetails ?? []; const NS = ns.data?.totals; const D = dc.data?.totals;

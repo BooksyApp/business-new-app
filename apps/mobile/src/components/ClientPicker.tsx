@@ -8,6 +8,8 @@ import { Text } from '@/components/Text';
 import { t as tr } from '@/i18n';
 import { api, validId, type ClientWithStats } from '@/lib/api';
 import { toast } from '@/lib/toast';
+import { can } from '@/lib/access';
+import { useApp } from '@/lib/app';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
@@ -19,6 +21,7 @@ export function ClientPicker({ open, sid, list, onClose, onPick, onCreated }: { 
   const { height: H } = useWindowDimensions();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const { salon } = useApp();
   const [first, setFirst] = useState(''); const [phone, setPhone] = useState(''); const [busy, setBusy] = useState(false);
   const s = q.trim().toLowerCase();
   const rows = list.filter((c) => !s || `${c.firstName} ${c.lastName ?? ''} ${c.phone ?? ''}`.toLowerCase().includes(s)).slice(0, 60);
@@ -36,7 +39,7 @@ export function ClientPicker({ open, sid, list, onClose, onPick, onCreated }: { 
       <View style={{ height: H * 0.68 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <T k="h2" style={{ fontSize: 18 }}>{tr('v2.pickClient')}</T>
-          <Button size="sm" kind="fl" icon={adding ? 'x' : 'plus'} label={adding ? tr('common.cancel') : tr('v2.newClient')} onPress={() => setAdding((v) => !v)} />
+          {can(salon, 'client.create') ? <Button size="sm" kind="fl" icon={adding ? 'x' : 'plus'} label={adding ? tr('common.cancel') : tr('v2.newClient')} onPress={() => setAdding((v) => !v)} /> : null}
         </View>
         {adding ? (
           <View style={{ gap: 10 }}>

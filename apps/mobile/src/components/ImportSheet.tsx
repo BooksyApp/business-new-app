@@ -10,6 +10,7 @@ import { useApp } from '@/lib/app';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: client.import (opener in clients tab)
 
 type Field = 'name' | 'phone' | 'email' | 'birthday' | 'note';
 const FIELDS: { k: Field; label: 'ux.colName' | 'ux.colPhone' | 'ux.colEmail' | 'ux.colNote' | 'cl.email'; guess: RegExp }[] = [

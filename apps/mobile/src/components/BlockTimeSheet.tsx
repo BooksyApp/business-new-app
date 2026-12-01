@@ -10,10 +10,12 @@ import { Btn, Chip, Field, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, toDay, type Staff, type TimeOff } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { canOnTimeOff } from '@/lib/access';
 import { addDays, dateLabel, fromIso, fromMin } from '@/lib/format';
 import { apiM } from '@/lib/api-more';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: timeoff.request, timeoff.manage (canOnTimeOff helper)
 
 function Stepper({ label, value, onChange, min, max }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number }) {
   const { t } = useTheme();
@@ -51,9 +53,10 @@ export function BlockTimeSheet({ open, date, masters, preset, existing, onClose,
   const [weeks, setWeeks] = useState(8);
   const [first, setFirst] = useState(date);
   const [last, setLast] = useState(date);
-  useEffect(() => { if (open) { setFirst(date); setLast(date); setStaffId(String(preset ?? masters[0]?.id ?? '')); setFull(false); setFrom(12 * 60); setTo(13 * 60); setReason(''); setRep(''); setWeeks(8); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setFirst(date); setLast(date); setStaffId(String((preset && canOnTimeOff(salon, preset) ? preset : null) ?? masters.find((m) => canOnTimeOff(salon, m.id))?.id ?? '')); setFull(false); setFrom(12 * 60); setTo(13 * 60); setReason(''); setRep(''); setWeeks(8); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const usable = masters.filter((m) => m.id !== '__none');
+  // PERMS-2026-12: without timeoff.manage a member blocks only their own time.
+  const usable = masters.filter((m) => m.id !== '__none' && canOnTimeOff(salon, m.id));
   const who = staffId || String(usable[0]?.id ?? ''); // masters may arrive after the sheet opened (live: staff list still loading)
   const multi = toDay(last) !== toDay(first);
   const spanDays = Math.round((new Date(last.getFullYear(), last.getMonth(), last.getDate()).getTime() - new Date(first.getFullYear(), first.getMonth(), first.getDate()).getTime()) / 86400000) + 1;
@@ -89,7 +92,7 @@ export function BlockTimeSheet({ open, date, masters, preset, existing, onClose,
         {existing.recurrenceEndDate ? <Text style={{ fontFamily: font.m, fontSize: 14.5, color: t.muted, marginTop: 6 }}>{tr('ux.repUntilDate', { d: dateLabel(fromIso(existing.recurrenceEndDate)) })}</Text> : null}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, paddingBottom: 16 }}>
           <Btn label={tr('common.close')} variant="secondary" style={{ flex: 1 }} onPress={onClose} />
-          <Btn label={tr('block.remove')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => void remove()} />
+          {canOnTimeOff(salon, existing.staffId) ? <Btn label={tr('block.remove')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => void remove()} /> : null}
         </View>
       </BottomSheet>
     );

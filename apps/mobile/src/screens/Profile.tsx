@@ -83,7 +83,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
     if (!(f.name ?? '').trim()) { setErr(tr('tm.needName')); setGrp('basics'); return; }
     const body: Partial<BizProfile> = { name: f.name.trim(), description: f.description, phone: f.phone, email: f.email, website: f.website, address: f.address, city: f.city, latitude: pin.latitude, longitude: pin.longitude, onlineBookingEnabled: online, minBookingNoticeMinutes: int('notice'), maxBookingDaysAhead: int('ahead'), cancellationWindowHours: int('cancelH'), depositPercent: int('deposit'), category: f.category || undefined, taxRate: f.tax?.trim() ? num(f.tax) : undefined, lateCancellationFee: f.lateFee?.trim() ? num(f.lateFee) : undefined, receiptFooter: f.footer ?? '', acceptedPaymentMethods: pay.join(','), staffAssignmentMode: assign, allowParallelServices: parallel, healthSafetyNote: f.hsNote ?? '', buildingNumber: (f.building ?? '').trim(), zipCode: (f.zip ?? '').trim(), country: (f.country ?? '').trim(), apartmentNumber: (f.apartment ?? '').trim(), ...(/^#[0-9a-fA-F]{6}$/.test(f.brand ?? '') ? { brandColor: f.brand } : {}) } as Partial<BizProfile>;
     setBusy(true);
-    try { await apiB.updateBusiness(sid, body); if ((f.review ?? '') !== (q.data?.googleReviewUrl ?? '')) await apiB.setReviewLink(sid, f.review ? f.review : null); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); bump(); toast(tr('ns.saved'), 'success'); if (!keepOpen) setGrp(null); void q.reload(); }
+    try { await apiB.updateBusiness(sid, body); if ((f.review ?? '') !== (q.data?.googleReviewUrl ?? '') && can(salon, 'business.google_review')) await apiB.setReviewLink(sid, f.review ? f.review : null); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); bump(); toast(tr('ns.saved'), 'success'); if (!keepOpen) setGrp(null); void q.reload(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   async function pickLogo() {
@@ -108,7 +108,8 @@ export function Profile({ onBack }: { onBack: () => void }) {
   const empty = tr('pa.sumEmpty');
   const payLabel: Record<string, string> = { CASH: tr('sales.m.CASH'), CARD: tr('sales.m.CARD_TERMINAL'), ONLINE: tr('pa.payOnline') };
   const assignLabel: Record<string, string> = { FAIR_EARNINGS: tr('pa.assignFair'), ROUND_ROBIN: tr('pa.assignRound'), PRIORITY: tr('pa.assignPriority') };
-  const rows: { key: Group; icon: string; title: string; sub: string }[] = [
+  const GROUP_KEY: Partial<Record<Group, string>> = { booking: 'business.online_booking', pay: 'finance.settings', team: 'business.staff_assignment' };
+  const rows: { key: Group; icon: string; title: string; sub: string }[] = ([
     { key: 'basics', icon: 'store', title: tr('ux.secBasics'), sub: join([f.name, catLabel]) || empty },
     { key: 'contact', icon: 'phone', title: tr('ux.secContact'), sub: join([f.phone, f.email, f.website]) || empty },
     { key: 'address', icon: 'pin', title: tr('pa.gAddress'), sub: pin ? (join([f.address, f.city], ', ') || tr('pa.pinSet')) : tr('pa.noPin') },
@@ -116,7 +117,8 @@ export function Profile({ onBack }: { onBack: () => void }) {
     { key: 'pay', icon: 'wallet', title: tr('pa.gPay'), sub: join([pay.map((x) => payLabel[x] ?? x).join(', '), f.tax ? `${tr('pa.tax')}: ${f.tax}` : undefined]) || empty },
     { key: 'team', icon: 'users', title: tr('pa.gTeam'), sub: join([assignLabel[assign] ?? assign, parallel ? tr('pa.parallel') : undefined]) },
     { key: 'look', icon: 'img', title: tr('pa.gLook'), sub: tr('pa.sumLook') },
-  ];
+  // PERMS-2026-12: each group only for a role holding its key (booking rules, money settings, specialist choice).
+  ] as { key: Group; icon: string; title: string; sub: string }[]).filter((r) => !GROUP_KEY[r.key] || can(salon, GROUP_KEY[r.key]!));
   const sub = (label: string) => <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: font.b, fontSize: 15, color: t.ink, marginTop: 6 }}>{label}</Text>;
   const hint = (label: string) => <Text style={{ fontFamily: font.r, fontSize: 13, color: t.muted }}>{label}</Text>;
   const two = (a: React.ReactNode, b: React.ReactNode) => <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}>{a}</View><View style={{ flex: 1 }}>{b}</View></View>;
@@ -174,7 +176,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
         <MultiChoice value={pay} onChange={setPay} options={[{ value: 'CASH', label: tr('sales.m.CASH') }, { value: 'CARD', label: tr('sales.m.CARD_TERMINAL') }, { value: 'ONLINE', label: tr('pa.payOnline') }]} />
         <Field label={tr('pa.tax')} value={f.tax ?? ''} onChangeText={set('tax')} keyboardType="decimal-pad" />
         <Field label={tr('pa.footer')} value={f.footer ?? ''} onChangeText={set('footer')} multiline maxLength={2000} style={{ minHeight: 70, paddingTop: 6, textAlignVertical: 'top' }} />
-        <Field label={tr('pf.reviewUrl')} value={f.review ?? ''} onChangeText={set('review')} keyboardType="url" autoCapitalize="none" />
+        {can(salon, 'business.google_review') ? <Field label={tr('pf.reviewUrl')} value={f.review ?? ''} onChangeText={set('review')} keyboardType="url" autoCapitalize="none" /> : null}
       </>);
       case 'team': return (<>
         {sub(tr('pa.assignMode'))}
@@ -184,11 +186,11 @@ export function Profile({ onBack }: { onBack: () => void }) {
       </>);
       case 'look': return (<>
         <View style={{ gap: 8 }}>
-          {logo ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Photo src={logo} style={{ width: 52, height: 52, borderRadius: 14 }} /><Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.ink }}>{tr('v8f.logo')}</Text><Btn small label={tr('v8f.removeLogo')} variant="danger" onPress={() => void clearImage('logo')} /></View> : null}
+          {logo ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Photo src={logo} style={{ width: 52, height: 52, borderRadius: 14 }} /><Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.ink }}>{tr('v8f.logo')}</Text>{can(salon, 'business.photos') ? <Btn small label={tr('v8f.removeLogo')} variant="danger" onPress={() => void clearImage('logo')} /> : null}</View> : null}
           {can(salon, 'business.photos') ? <Btn label={tr('ux.changePhoto')} variant="secondary" icon="img" onPress={() => void pickLogo()} /> : null}
-          {cover ? <View style={{ gap: 8 }}><Photo src={cover} w={720} style={{ width: '100%', height: 120, borderRadius: 16 }} /><Btn small label={tr('v8f.removeCover')} variant="danger" onPress={() => void clearImage('cover')} /></View> : null}
+          {cover ? <View style={{ gap: 8 }}><Photo src={cover} w={720} style={{ width: '100%', height: 120, borderRadius: 16 }} />{can(salon, 'business.photos') ? <Btn small label={tr('v8f.removeCover')} variant="danger" onPress={() => void clearImage('cover')} /> : null}</View> : null}
           {can(salon, 'business.photos') ? <Btn label={cover ? tr('pa.changeCover') : tr('pa.addCover')} variant="secondary" icon="img" onPress={() => void pickCover()} /> : null}
-          <Btn label={tr('hx.galTitle')} variant="secondary" icon="img" onPress={() => { setGrp(null); setGal(true); }} />
+          {can(salon, 'business.photos') ? <Btn label={tr('hx.galTitle')} variant="secondary" icon="img" onPress={() => { setGrp(null); setGal(true); }} /> : null}
         </View>
         {sub(tr('ux.secBrand'))}
         <View style={{ flexDirection: 'row', gap: 12, marginBottom: 2 }}>

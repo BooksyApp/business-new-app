@@ -1,3 +1,4 @@
+import { guarded } from '@/components/RouteGuard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContentWidth } from '@/lib/responsive';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
@@ -27,6 +28,7 @@ import { bookingErrorText } from '@/lib/booking-errors';
 import { useTheme } from '@/theme/ThemeContext';
 import { cardShadow, font } from '@/theme/tokens';
 import { salonNow } from '@/lib/salonClock';
+// perm-guard: booking.create (route guarded(newbooking))
 
 const ANY = '__any';
 
@@ -35,7 +37,9 @@ const ANY = '__any';
  * "İlk boş"), Vaxt (week strip + slot pills, taken times crossed out), Təsdiq (service photo card, client, salonda ödəniş).
  * Combos with a party, group classes, several services and repeats keep the full form at /booking/classic.
  */
-export default function NewBooking() {
+export default guarded('newbooking', NewBooking);
+
+function NewBooking() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();

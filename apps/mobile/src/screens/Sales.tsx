@@ -40,8 +40,11 @@ export function Sales({ onBack }: { onBack: () => void }) {
   const [sel, setSel] = useState<Sale | null>(null);
   const desk = useIsDesktop();
   const picked = React.useRef(false);
+  // PERMS-2026-12: the sales list and its totals need sale.view; a till-only role (sale.create) goes straight to the till.
+  const mayView = can(salon, 'sale.view');
   const list = useLoad(async () => {
     const sid = salon?.id ?? '';
+    if (!mayView) return [] as Sale[];
     if (period === 'day') return api.sales(sid, date) as Promise<Sale[]>;
     const end = salonNow();
     const all = await apiX.salesBetween(sid, addDays(end, period === '7' ? -7 : -30), end);
@@ -101,7 +104,7 @@ export function Sales({ onBack }: { onBack: () => void }) {
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
   const maySell = can(salon, 'sale.create');
-  if (adding && maySell) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
+  if ((adding || !mayView) && maySell) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => (mayView ? setAdding(false) : onBack())} onDone={() => { if (mayView) { setAdding(false); void list.reload(); } else onBack(); }} />;
   const addBtn = maySell ? <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} /> : undefined;
   const cur = salon?.currency;
   const METH_ALL = ['ALL', ...METHODS];
@@ -178,7 +181,7 @@ export function Sales({ onBack }: { onBack: () => void }) {
               <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: t.ink }}>{money(total, cur)}</Text>
             </View>
           ) : null}
-          ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
+          ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={maySell ? { label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) } : undefined} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: s, index }) => (
             <View style={desk && sel?.id === s.id ? { backgroundColor: t.vsoft, marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 14 } : null}><KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
               onPress={() => setSel(s)}
@@ -225,7 +228,7 @@ export function Sales({ onBack }: { onBack: () => void }) {
               <Text style={{ fontFamily: font.x, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: t.ink }}>{money(total, cur)}</Text>
             </View>
           ) : null}
-          ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={{ label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) }} style={{ marginHorizontal: 0 }} />}
+          ListEmptyComponent={filtered && all.length ? <EmptyState photo="demo:f02" title={tr('tl.noMatch')} style={{ marginHorizontal: 0 }} /> : <EmptyState photo="demo:f02" title={tr('sales.empty')} body={tr('sales.emptyBody')} action={maySell ? { label: tr('sl.add'), icon: 'plus', onPress: () => setAdding(true) } : undefined} style={{ marginHorizontal: 0 }} />}
           renderItem={({ item: s, index }) => (
             <View style={desk && sel?.id === s.id ? { backgroundColor: t.vsoft, marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 14 } : null}><KListItem first={index === 0} title={s.clientName || tr('sales.walkIn')} sub={rowLine(s)}
               onPress={() => setSel(s)}

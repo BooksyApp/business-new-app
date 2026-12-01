@@ -137,7 +137,7 @@ export function Services({ onBack }: { onBack: () => void }) {
         <FlatList initialNumToRender={12} windowSize={9} data={rows} keyExtractor={(s) => String(s.id)} contentContainerStyle={{ paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => { void list.reload(); void cats.reload(); }} tintColor={t.violet} />}
           ListEmptyComponent={<EmptyState photo={'demo:p3997381'} title={tr('create.noServices')} action={!can(salon, 'service.create') ? undefined : { label: tr('sx.add'), icon: 'plus', onPress: () => { setEdit(null); setView('edit'); } }} />}
-          ListFooterComponent={<View style={{ marginTop: 18, marginHorizontal: 20 }}><SecHead title={tr('v3.more')} style={{ marginHorizontal: 0, marginTop: 8 }} />{more.map(([ic, l, fn], i) => <ListItem key={l} first={i === 0} title={l} onPress={fn} lead={<Icon name={ic} size={20} color={t.ink} />} right={<Icon name="chev" size={16} color={t.ink3} />} />)}</View>}
+          ListFooterComponent={!more.length ? null : <View style={{ marginTop: 18, marginHorizontal: 20 }}><SecHead title={tr('v3.more')} style={{ marginHorizontal: 0, marginTop: 8 }} />{more.map(([ic, l, fn], i) => <ListItem key={l} first={i === 0} title={l} onPress={fn} lead={<Icon name={ic} size={20} color={t.ink} />} right={<Icon name="chev" size={16} color={t.ink3} />} />)}</View>}
           renderItem={({ item: s, index }) => {
             const on = local[s.id] ?? s.isActive;
             const isQuick = (quick.data ?? []).some((q) => String(q.serviceId) === String(s.id));
@@ -153,7 +153,7 @@ export function Services({ onBack }: { onBack: () => void }) {
                   right={<View style={{ alignItems: 'flex-end', gap: 10 }}>
                     <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{servicePrice(s, salon?.currency)}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Pressable onPress={toggleQuick} accessibilityRole="button" accessibilityLabel={tr('sl.quick')} accessibilityState={{ selected: isQuick }} hitSlop={10}><Icon name="star" size={20} color={isQuick ? t.star : t.faint} filled={isQuick} /></Pressable>
+                      {can(salon, 'quick_sale.manage') ? <Pressable onPress={toggleQuick} accessibilityRole="button" accessibilityLabel={tr('sl.quick')} accessibilityState={{ selected: isQuick }} hitSlop={10}><Icon name="star" size={20} color={isQuick ? t.star : t.faint} filled={isQuick} /></Pressable> : null}
                       {can(salon, 'service.edit') ? <Toggle on={on} onChange={(v) => void toggle(s, v)} label={s.name} /> : null}
                     </View>
                   </View>} />

@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import { useState } from 'react';
 import { toast } from '@/lib/toast';
 import { Alert, FlatList, View } from 'react-native';
@@ -19,6 +20,8 @@ import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: addon.manage (Addons: Services "more" row)
+// perm-guard: package.view (Packages: Services "more" row)
 
 const plus = (_t: { violet: string }, on: () => void, label: string) => <Circ icon="plus" violet label={label} onPress={on} />;
 
@@ -42,7 +45,7 @@ export function Packages({ onBack }: { onBack: () => void }) {
   }
   return (
     <Screen>
-      <Header title={tr('ad.packages')} subtitle={salon?.name} onBack={onBack} right={pfOff ? undefined : plus(t, () => setOpen(true), tr('ad.newPackage'))} />
+      <Header title={tr('ad.packages')} subtitle={salon?.name} onBack={onBack} right={pfOff || !can(salon, 'package.manage') ? undefined : plus(t, () => setOpen(true), tr('ad.newPackage'))} />
       {pfOff ? <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}><ComingSoonNote kind="feature" /></View> : null}
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={3} /> : (
         <FlatList data={list.data ?? []} keyExtractor={(p) => String(p.id)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 10 }}
@@ -54,7 +57,8 @@ export function Packages({ onBack }: { onBack: () => void }) {
                 <Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 17.5, letterSpacing: -0.3, color: t.ink }}>{p.name}</Text>
                 <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('sx.sessions', { n: p.sessions_total })} · {money(p.price, salon?.currency)}</Text>
               </View>
-              <Toggle on={p.active} onChange={(v) => void apiB.setPackageActive(sid, p.id, v).then(() => list.reload()).catch((e: Error) => toast(e.message, 'error'))} label={p.name} />
+              {/* PERMS-2026-12: switching a package on/off is package.manage */}
+              {can(salon, 'package.manage') ? <Toggle on={p.active} onChange={(v) => void apiB.setPackageActive(sid, p.id, v).then(() => list.reload()).catch((e: Error) => toast(e.message, 'error'))} label={p.name} /> : null}
             </Card>
           )} />
       )}

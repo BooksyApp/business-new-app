@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import { useState } from 'react';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -23,6 +24,9 @@ type Target = { kind: 'all' } | { kind: 'one'; row: ServiceDiscount };
 /** Service offers: a time-limited percent off one service or the whole menu (hub OffersPage), plus a door to quiet-hour / last-minute offers. */
 export function OffersHub({ onBack }: { onBack: () => void }) {
   const [slot, setSlot] = useState(false);
+  const { salon } = useApp();
+  // PERMS-2026-12: service discounts are service.price, quiet-hour / last-minute offers booking.slot_discounts; a role with only the latter lands on them directly.
+  if (!can(salon, 'service.price')) return <SlotOffers onBack={onBack} />;
   return slot ? <SlotOffers onBack={() => setSlot(false)} /> : <ServiceOffers onBack={onBack} onSlot={() => setSlot(true)} />;
 }
 
@@ -72,7 +76,7 @@ export function ServiceOffers({ onBack, onSlot }: { onBack: () => void; onSlot: 
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 10 }} refreshControl={<RefreshControl refreshing={q.refreshing} onRefresh={() => void q.reload()} tintColor={t.violet} />}>
           <Btn label={tr('mn.oAllBtn')} icon="tag" onPress={() => open({ kind: 'all' })} />
           {onOffer.length ? <Btn label={tr('mn.oRemoveAll')} variant="secondary" onPress={removeAll} /> : null}
-          <ListRow icon="clock" title={tr('mn.oSlot')} onPress={onSlot} />
+          {can(salon, 'booking.slot_discounts') ? <ListRow icon="clock" title={tr('mn.oSlot')} onPress={onSlot} /> : null}
           {onOffer.length === 0 && rest.length === 0 ? <StateView icon="tag" title={tr('mn.oNone')} body={tr('mn.oNoneBody')} /> : null}
           {onOffer.length ? <Text accessibilityRole="header" style={{ fontFamily: font.x, fontSize: 17, color: t.ink, marginTop: 6 }}>{tr('mn.oOnOffer')}</Text> : null}
           {onOffer.map((r) => (

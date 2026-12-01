@@ -8,6 +8,7 @@ import { Chip, Field } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, type Appointment } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { parseRefund, refundState } from '@/lib/calendarLogic';
 import { money } from '@/lib/format';
 import { toast } from '@/lib/toast';
@@ -28,7 +29,9 @@ export function RefundBlock({ a, onChanged }: { a: Appointment; onChanged: () =>
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const fee = Number(a.cancellationFee ?? 0);
-  const rs = refundState(a);
+  const rs0 = refundState(a);
+  // PERMS-2026-12: the refund button only for a role with sale.refund.
+  const rs = { ...rs0, refundable: rs0.refundable && can(salon, 'sale.refund') };
   const parsed = parseRefund(amount, rs.ceiling, partial);
 
   async function send() {

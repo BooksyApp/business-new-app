@@ -1,3 +1,4 @@
+import { can, canOpen } from '@/lib/access';
 import React from 'react';
 import { useContentWidth } from '@/lib/responsive';
 import { RefreshControl, ScrollView, View } from 'react-native';
@@ -40,6 +41,8 @@ export default function LooksTab() {
   const own = (stories.data ?? []).length > 0;
   const manage = () => router.push('/section/views');
   const addStory = () => router.push('/story/create');
+  // PERMS-2026-12: posting is story.create, the manager is the views section, the profile is business.profile.
+  const mayStory = can(salon, 'story.create'); const mayManage = canOpen(salon, 'views'); const mayProfile = canOpen(salon, 'profile');
   const openStory = () => router.push('/story/view?mode=own');
   // Highlights = only the services actually tagged on a look (one bubble per service, with that look's photo).
   const hl = [...new Map(list.filter((l) => l.serviceName).map((l) => [l.serviceName as string, { c: l.serviceName as string, photo: l.photoUrl, id: l.id }])).values()].slice(0, 8);
@@ -51,11 +54,11 @@ export default function LooksTab() {
 
   return (
     <Screen style={{ paddingTop: ins.top }}>
-      <TopBar title={tr('v2.looksTitle')} right={<><IconBtn icon="plus" label={tr('v2.storyAdd')} onPress={addStory} /><IconBtn icon="gear" label={tr('sections.views')} onPress={manage} /></>} />
+      <TopBar title={tr('v2.looksTitle')} right={<>{mayStory ? <IconBtn icon="plus" label={tr('v2.storyAdd')} onPress={addStory} /> : null}{mayManage ? <IconBtn icon="gear" label={tr('sections.views')} onPress={manage} /> : null}</>} />
       <ScrollView contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={looks.refreshing} onRefresh={() => void looks.reload()} tintColor={t.violet} />}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 22, paddingHorizontal: 20, paddingTop: 6 }}>
-          <StoryBubble size={86} uri={(salon as { logoUrl?: string } | null)?.logoUrl} name={salon?.name} label="" add={!own} onPress={own ? openStory : addStory} />
+          <StoryBubble size={86} uri={(salon as { logoUrl?: string } | null)?.logoUrl} name={salon?.name} label="" add={!own && mayStory} onPress={own ? openStory : mayStory ? addStory : undefined} />
           <View style={{ flex: 1, flexDirection: 'row' }}>
             {([[String(list.length), tr('v2.posts')], [savers ? fmt(savers) : '0', tr('n4.savers')], [sum.data?.average ? String(sum.data.average.toFixed(1)).replace('.', ',') : '–', tr('v2.rating')]] as const).map(([v, l]) => (
               <View key={l} style={{ flex: 1, alignItems: 'center' }}>
@@ -70,8 +73,8 @@ export default function LooksTab() {
           <T k="h2" style={{ fontSize: 15 }}>{salon?.name}</T>
           <T k="sm" color={t.muted}>{[cats.slice(0, 3).join(' · ').toLowerCase(), salon?.address].filter(Boolean).join(' · ')}</T>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Button size="sm" kind="fl" label={tr('v2.editProfile')} style={{ flex: 1, height: 38 }} onPress={() => router.push('/section/profile')} />
-            <Button size="sm" kind="fl" label={tr('v2.storyAdd')} style={{ flex: 1, height: 38 }} onPress={addStory} />
+            {mayProfile ? <Button size="sm" kind="fl" label={tr('v2.editProfile')} style={{ flex: 1, height: 38 }} onPress={() => router.push('/section/profile')} /> : null}
+            {mayStory ? <Button size="sm" kind="fl" label={tr('v2.storyAdd')} style={{ flex: 1, height: 38 }} onPress={addStory} /> : null}
           </View>
         </View>
         {hl.length ? (
@@ -105,7 +108,7 @@ export default function LooksTab() {
               <View style={{ width: 62, height: 62, borderRadius: 31, borderWidth: 1.5, borderColor: t.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="cam" size={24} color={t.ink} /></View>
               <T k="h2" style={{ fontSize: 18, marginTop: 12, textAlign: 'center' }}>{tr('v2.firstWorkTitle')}</T>
               <T k="sm" color={t.muted} style={{ textAlign: 'center', marginTop: 4, marginBottom: 14 }}>{tr('v2.firstWorkBody')}</T>
-              <Button icon="plus" label={tr('v2.firstStory')} onPress={addStory} />
+              {mayStory ? <Button icon="plus" label={tr('v2.firstStory')} onPress={addStory} /> : null}
             </View>
           </View>
         )}

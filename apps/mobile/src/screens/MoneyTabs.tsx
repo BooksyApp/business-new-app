@@ -1,3 +1,5 @@
+import { can } from '@/lib/access';
+import { useApp } from '@/lib/app';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -15,6 +17,9 @@ import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: payout.view (PayoutsTab: Finance tab)
+// perm-guard: deposit.view (DepositsTab: Finance tab)
+// perm-guard: finance.settings (MoneySettingsTab: Finance tab)
 
 const N = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const d = (s?: string | null) => (s ? dateLabel(fromIso(String(s).slice(0, 10))) : '');
@@ -78,8 +83,11 @@ export function PayoutsTab({ sid, cur }: { sid: string; cur?: string }) {
 export function DepositsTab({ sid, cur }: { sid: string; cur?: string }) {
   const { t } = useTheme();
   const from = toDay(addDays(new Date(), -90)); const to = toDay(new Date());
+  // PERMS-2026-12: keeping a deposit is deposit.forfeit; the eligible list and its buttons are hidden without it.
+  const { salon } = useApp();
+  const mayKeep = can(salon, 'deposit.forfeit');
   const rep = useLoad(() => apiM.forfeits(sid, from, to), [sid]);
-  const cand = useLoad(() => apiM.forfeitCandidates(sid), [sid]);
+  const cand = useLoad(() => (mayKeep ? apiM.forfeitCandidates(sid) : Promise.resolve([] as Awaited<ReturnType<typeof apiM.forfeitCandidates>>)), [sid, mayKeep]);
   const [busy, setBusy] = useState<string | null>(null);
   const m = (v: unknown) => money(N(v), cur);
   const keep = (id: string, name: string | null) => Alert.alert(tr('mn.keepAsk'), `${name ?? ''} ${tr('mn.keepBody')}`.trim(), [
@@ -93,8 +101,8 @@ export function DepositsTab({ sid, cur }: { sid: string; cur?: string }) {
     <>
       <Card><Line bold label={tr('mn.kept')} value={m(r.totals?.kept)} /><Line label={tr('mn.keptBookings', { n: N(r.totals?.bookings) })} value="" />
         {N(r.uncovered?.bookings) > 0 ? <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('mn.lost', { n: N(r.uncovered.bookings), m: m(r.uncovered.lost) })}</Text> : null}</Card>
-      <Text accessibilityRole="header" style={{ fontFamily: font.x, fontSize: 17, color: t.ink, marginTop: 6 }}>{tr('mn.eligible')}</Text>
-      {(cand.data ?? []).length === 0 ? <Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{tr('mn.noEligible')}</Text> : (cand.data ?? []).map((c) => (
+      {mayKeep ? <Text accessibilityRole="header" style={{ fontFamily: font.x, fontSize: 17, color: t.ink, marginTop: 6 }}>{tr('mn.eligible')}</Text> : null}
+      {!mayKeep ? null : (cand.data ?? []).length === 0 ? <Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{tr('mn.noEligible')}</Text> : (cand.data ?? []).map((c) => (
         <Card key={c.id} style={{ gap: 4 }}>
           <Line label={c.client_name ?? c.client_phone ?? '-'} value={m(c.deposit_amount)} bold />
           <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{[d(c.appointment_date), String(c.start_time ?? '').slice(0, 5), c.staff_name].filter(Boolean).join(' · ')}</Text>

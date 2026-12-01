@@ -65,7 +65,7 @@ export function Looks({ onBack }: { onBack: () => void }) {
   } }]);
   return (
     <Screen>
-      <BackBar label={tr('v2.tabMore')} onBack={onBack} right={can(salon, 'look.create') ? <IconBtn icon="plus" label={tab === 'photos' ? tr('ad.upload') : tr('ad.story')} onPress={() => { router.push('/story/create'); }} /> : undefined} />
+      <BackBar label={tr('v2.tabMore')} onBack={onBack} right={can(salon, 'story.create') ? <IconBtn icon="plus" label={tab === 'photos' ? tr('ad.upload') : tr('ad.story')} onPress={() => { router.push('/story/create'); }} /> : undefined} />
       <Title sub={salon?.name} style={{ paddingBottom: 12 }}>{tr('sections.views')}</Title>
       {tab === 'photos' && cfg.data && can(salon, 'look.settings') ? <View style={{ paddingHorizontal: 20 }}><ToggleRow label={tr('lk.autoPublish')} hint={tr('lk.autoPublishHint')} value={autoOn} onChange={(v) => void toggleAuto(v)} /></View> : null}
       <ChipRow style={{ marginBottom: 12 }}>
@@ -75,7 +75,7 @@ export function Looks({ onBack }: { onBack: () => void }) {
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <KSkel blocks={[{ h: 160, r: 0 }, { h: 160, r: 0 }]} /> : (
         <FlatList data={list.data ?? []} numColumns={3} keyExtractor={(x) => String(x.id)} columnWrapperStyle={{ gap: 2 }} contentContainerStyle={{ paddingBottom: 60, gap: 2 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
-          ListEmptyComponent={<EmptyState photo="demo:f03" title={tr('lk.empty')} body={tr('v2.firstWorkBody')} action={{ label: tab === 'photos' ? tr('ad.upload') : tr('ad.story'), icon: 'plus', onPress: () => { router.push('/story/create'); } }} />}
+          ListEmptyComponent={<EmptyState photo="demo:f03" title={tr('lk.empty')} body={tr('v2.firstWorkBody')} action={can(salon, 'story.create') ? { label: tab === 'photos' ? tr('ad.upload') : tr('ad.story'), icon: 'plus', onPress: () => { router.push('/story/create'); } } : undefined} />}
           renderItem={({ item: x, index }) => (
             <Pressable onPress={() => (tab === 'photos' ? router.push(`/post/${x.id}`) : router.push(`/story/view?mode=own&i=${index}`))} onLongPress={can(salon, tab === 'photos' ? 'look.delete' : 'story.delete') ? () => del(x.id) : undefined} noScale accessibilityRole="imagebutton" accessibilityLabel={x.cap || tr('lk.photos')} style={{ flex: 1 / 3 }}>
               <KPhoto src={x.url} w={480} style={{ width: '100%', aspectRatio: 0.8 }}>

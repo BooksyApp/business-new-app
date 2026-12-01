@@ -1,4 +1,4 @@
-import { can, presetKey } from '@/lib/access';
+import { can, canAny, canOnTimeOff, isOwn, presetKey } from '@/lib/access';
 import type { StringKey } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/lib/toast';
@@ -39,6 +39,9 @@ const okTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
+  // PERMS-2026-12: tools only with their keys; another member's calendar link needs calendar.sync_all.
+  const mayPort = can(salon, 'portfolio.manage'); const mayRent = can(salon, 'chair_rent.view');
+  const mayFeed = can(salon, 'calendar.sync_all') || (can(salon, 'calendar.sync') && isOwn(salon, staff?.id));
   const maySave = can(salon, staff ? 'staff.edit' : 'staff.create'); const mayInvite = can(salon, 'staff.invite'); const mayTimeOff = can(salon, 'timeoff.manage');
   const sid = salon?.id ?? '';
   const svc = useLoad(() => api.services(sid), [sid]);
@@ -106,7 +109,7 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
       const saved = staff ? await apiX.updateStaff(sid, staff.id, body) : await apiX.createStaff(sid, body);
       if (!staff) id = saved?.id;
       let st: InviteStatus | undefined = !staff || (mail && mail.toLowerCase() !== (staff.email ?? '').toLowerCase()) ? saved?.inviteStatus : undefined;
-      if (id != null) await apiX.setStaffServiceIds(sid, id, ids);
+      if (id != null && can(salon, 'service.assign_staff')) await apiX.setStaffServiceIds(sid, id, ids);
       if (id != null && roleId && roleId !== roleInit && can(salon, 'role.assign')) await apiX.setStaffRoleId(id, roleId).catch(() => undefined);
       if (invite && id != null && !st) { const r = await apiX.inviteStaff(id); st = (r && r.status) || 'SENT'; }
       if (st === 'SENT') toast(tr('tm.invited'), 'success'); else if (st === 'FAILED') toast(tr('tm.inviteFailed'), 'error');
@@ -139,8 +142,9 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
         </Section>} />
         {staff && can(salon, 'staff.deactivate') ? <ToggleRow label={active ? tr('tm.deactivate') : tr('tm.activate')} value={active} onChange={setActive} /> : null}
         {can(salon, 'role.assign') && (roles.data ?? []).filter((r) => !r.isOwner).length ? (<><SectionTitle>{tr('tm.role')}</SectionTitle><Choice value={roleId} onChange={setRoleId} options={(roles.data ?? []).filter((r) => !r.isOwner || String(r.id) === roleId).map((r) => ({ value: String(r.id), label: roleLabel(r) }))} /></>) : null}
-        <SectionTitle>{tr('tm.services')}</SectionTitle>
-        <MultiChoice value={ids} onChange={setIds} options={(svc.data ?? []).filter((s) => s.isActive).map((s) => ({ value: String(s.id), label: s.name }))} />
+        {/* PERMS-2026-12: who does which service is service.assign_staff */}
+        {can(salon, 'service.assign_staff') ? <><SectionTitle>{tr('tm.services')}</SectionTitle>
+        <MultiChoice value={ids} onChange={setIds} options={(svc.data ?? []).filter((s) => s.isActive).map((s) => ({ value: String(s.id), label: s.name }))} /></> : null}
         <SectionTitle>{tr('tm.schedule')}</SectionTitle>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 10 }}>
           <Chip soft icon="repeat" label={tr('tv.copyAll')} onPress={() => copyMonday(DAYS)} />
@@ -168,17 +172,17 @@ function Editor({ staff, onClose, onSaved }: { staff: StaffFull | null; onClose:
               <Card key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, padding: 12 }}>
                 <Icon name="clock-alert" size={20} color={t.vtext} />
                 <Text style={{ flex: 1, fontFamily: font.s, fontSize: 14.5, color: t.ink }}>{dateLabel(fromIso(o.startDate))}{o.endDate !== o.startDate ? ` - ${dateLabel(fromIso(o.endDate))}` : ''}{!o.isFullDay && o.startTime ? ` · ${o.startTime.slice(0, 5)}-${(o.endTime ?? '').slice(0, 5)}` : ''}{o.reason ? ` · ${o.reason}` : ''}{o.recurrenceEndDate ? ` · ${tr('ux.repUntilDate', { d: dateLabel(fromIso(o.recurrenceEndDate)) })}` : ''}</Text>
-                {o.isApproved === false ? (
+                {o.isApproved === false && can(salon, 'timeoff.approve') ? (
                   <Pressable onPress={() => void api.approveTimeOff(o.id, sid).then(() => { toast(tr('tv.toApproved'), 'success'); return off.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('tv.toApprove')}><Icon name="check" size={22} color={t.ok} /></Pressable>
                 ) : null}
-                <Pressable onPress={() => void api.deleteTimeOff(o.id).then(() => off.reload()).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={o.isApproved === false ? tr('tv.toReject') : tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable>
+                {canOnTimeOff(salon, staff.id) && (o.isApproved !== false || can(salon, 'timeoff.approve') || can(salon, 'timeoff.manage')) ? <Pressable onPress={() => void api.deleteTimeOff(o.id).then(() => off.reload()).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={o.isApproved === false ? tr('tv.toReject') : tr('lk.delete')}><Icon name="trash" size={20} color={t.gink} /></Pressable> : null}
               </Card>
             ))}
-            {mayTimeOff ? <Btn label={tr('tm.addTimeOff')} variant="secondary" icon="plus" onPress={() => setBlock(true)} style={{ marginBottom: 8 }} /> : null}
-            <SectionTitle>{tr('hx.toolsPortfolio')}</SectionTitle>
-            {can(salon, 'portfolio.manage') ? <Btn label={tr('hx.toolsPortfolio')} variant="secondary" icon="img" onPress={() => setTool('port')} style={{ marginBottom: 8 }} /> : null}
-            {can(salon, 'chair_rent.view') ? <Btn label={tr('hx.toolsRent')} variant="secondary" icon="cash" onPress={() => setTool('rent')} style={{ marginBottom: 8 }} /> : null}
-            {can(salon, 'calendar.sync') ? <Btn label={tr('hx.toolsFeed')} variant="secondary" icon="cal" onPress={() => setTool('feed')} style={{ marginBottom: 8 }} /> : null}
+            {mayTimeOff || canOnTimeOff(salon, staff.id) ? <Btn label={tr('tm.addTimeOff')} variant="secondary" icon="plus" onPress={() => setBlock(true)} style={{ marginBottom: 8 }} /> : null}
+            {mayPort || mayRent || mayFeed ? <SectionTitle>{tr('hx.toolsPortfolio')}</SectionTitle> : null}
+            {mayPort ? <Btn label={tr('hx.toolsPortfolio')} variant="secondary" icon="img" onPress={() => setTool('port')} style={{ marginBottom: 8 }} /> : null}
+            {mayRent ? <Btn label={tr('hx.toolsRent')} variant="secondary" icon="cash" onPress={() => setTool('rent')} style={{ marginBottom: 8 }} /> : null}
+            {mayFeed ? <Btn label={tr('hx.toolsFeed')} variant="secondary" icon="cal" onPress={() => setTool('feed')} style={{ marginBottom: 8 }} /> : null}
           </>
         ) : null}
       </ScrollView>
@@ -200,12 +204,12 @@ export function Team({ onBack }: { onBack: () => void }) {
   if (sel) return <Editor staff={sel === 'new' ? null : sel} onClose={() => setSel(null)} onSaved={() => { setSel(null); void list.reload(); }} />;
   const addBtn = can(salon, 'staff.create') ? <IconBtn icon="plus" label={tr('tm.add')} onPress={() => setSel('new')} /> : undefined;
   const rows = list.data ?? [];
-  const cells: (StaffFull | 'invite')[] = [...rows, 'invite'];
+  const cells: (StaffFull | 'invite')[] = can(salon, 'staff.create') ? [...rows, 'invite'] : rows;
   return (
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} right={addBtn} />
       <Title sub={`${rows.length} ${tr('v3.specN')}`} style={{ paddingBottom: 12 }}>{tr('sections.team')}</Title>
-      {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <KSkel blocks={[{ h: 190, w: '48%' }, { h: 190 }]} /> : !rows.length ? <EmptyState photo={'demo:a-salon'} title={tr('team.empty')} action={{ label: tr('tm.add'), icon: 'plus', onPress: () => setSel('new') }} /> : (
+      {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <KSkel blocks={[{ h: 190, w: '48%' }, { h: 190 }]} /> : !rows.length ? <EmptyState photo={'demo:a-salon'} title={tr('team.empty')} action={can(salon, 'staff.create') ? { label: tr('tm.add'), icon: 'plus', onPress: () => setSel('new') } : undefined} /> : (
         <FlatList numColumns={2} initialNumToRender={12} windowSize={9} data={cells} keyExtractor={(s) => (s === 'invite' ? 'invite' : String(s.id))} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 12 }} columnWrapperStyle={{ gap: 12 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}
           renderItem={({ item: s }) => s === 'invite' ? (

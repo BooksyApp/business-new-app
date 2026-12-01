@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, View, useWindowDimensions } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -15,6 +16,7 @@ import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: loyalty.view (loyalty sections)
 
 type Tier = { name: string; minPoints: number; bonusPercent: number };
 
@@ -28,6 +30,7 @@ export function LoyaltyView() {
   const { salon } = useApp();
   const { height: H } = useWindowDimensions();
   const sid = salon?.id ?? '';
+  const mayManage = can(salon, 'loyalty.manage');
   const loy = useLoad(() => apiB.loyaltySettings(sid).catch(() => null), [sid]);
   const tiers = useLoad(() => apiB.tiers(sid).catch(() => [] as Tier[]), [sid]);
   const [lp, setLp] = useState('1'); const [lv, setLv] = useState('10');
@@ -91,19 +94,20 @@ export function LoyaltyView() {
         ) : null}
         <Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13, color: 'rgba(255,255,255,.85)' }}>{nShow > 0 ? tr('mk.lyAfter', { n: visits }) : ' '}</Text>
       </View>
-      <Card style={{ gap: 4 }}>
+      {/* PERMS-2026-12: the rule and tier editors are loyalty.manage */}
+      {mayManage ? <Card style={{ gap: 4 }}>
         <Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13, color: t.muted, marginBottom: 6 }}>{tr('mk.lyQuick')}</Text>
         <Choice value={lp} onChange={setLp} options={['1', '2', '5', '10'].map((v) => ({ value: v, label: v }))} />
         <Field label={tr('x3.pointsPerUnit')} value={lp} onChangeText={setLp} keyboardType="decimal-pad" />
         <Field label={tr('x3.visitsForReward')} value={lv} onChangeText={setLv} keyboardType="number-pad" />
         {perr ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginBottom: 8 }}>{perr}</Text> : null}
         <Btn label={tr('common.save')} loading={busy} onPress={() => void saveRule()} />
-      </Card>
+      </Card> : null}
 
       {h(tr('mk.lyTiers'))}
       {meta(tr('mk.lyTiersHint'))}
       {order.length === 0 ? meta(tr('mk.lyNoTiers')) : order.map(({ x, i }, k) => (
-        <Pressable key={`${x.name}-${i}`} onPress={() => openTier(i)} accessibilityRole="button" accessibilityLabel={x.name} noScale>
+        <Pressable key={`${x.name}-${i}`} onPress={mayManage ? () => openTier(i) : undefined} disabled={!mayManage} accessibilityRole="button" accessibilityLabel={x.name} noScale>
           <Card style={{ gap: 6, marginLeft: k * 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.b, fontSize: 13, color: t.ink }}>{k + 1}</Text></View>
@@ -117,7 +121,7 @@ export function LoyaltyView() {
           </Card>
         </Pressable>
       ))}
-      <Btn label={tr('mk.newTier')} icon="plus" variant="secondary" onPress={() => openTier('new')} />
+      {mayManage ? <Btn label={tr('mk.newTier')} icon="plus" variant="secondary" onPress={() => openTier('new')} /> : null}
 
       {h(tr('mk.lyStamps'))}
       <StampCards />

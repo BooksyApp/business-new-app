@@ -17,6 +17,7 @@ import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
+// perm-guard: booking.edit (opened from BookingSheet only with booking.edit)
 
 /**
  * Full edit of an existing booking (hub handleEditAppointment -> PUT /api/bookings/{id}): service, price override, note and client; time and

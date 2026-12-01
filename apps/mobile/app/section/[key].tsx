@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Header, Screen, StateView } from '@/components/ui';
 import { CustomReports } from '@/screens/CustomReports';
 import { Expenses } from '@/screens/Expenses';
@@ -51,7 +51,8 @@ export default function Section() {
 function SectionBody({ k: key, back }: { k: string; back: () => void }) {
   const router = useRouter();
   const { salon } = useApp();
-  if (!canOpen(salon, String(key))) return <Screen><Header title={tr('ob.noAccessTitle')} onBack={back} /><StateView icon="shield" title={tr('ob.noAccessTitle')} body={tr('ob.noAccessBody')} /></Screen>;
+  // PERMS-2026-12: a section the role leaves out, opened by a link or a typed URL, goes home (no broken or empty page).
+  if (!canOpen(salon, String(key))) return <Redirect href="/today" />;
   switch (key) {
     case 'services': return <Services onBack={back} />;
     case 'groups': return <Groups onBack={back} />;

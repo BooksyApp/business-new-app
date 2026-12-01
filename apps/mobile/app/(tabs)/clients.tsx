@@ -23,6 +23,8 @@ import { font } from '@/theme/tokens';
 import { ContentWidthContext, WIDE_MAX, useContentWidth, useIsDesktop } from '@/lib/responsive';
 import { ClientCardView } from '../client/[id]';
 import { PickHint } from '@/components/desktop/DesktopShell';
+import { guarded } from '@/components/RouteGuard';
+import { can } from '@/lib/access';
 
 type Seg = 'all' | 'vip' | 'new' | 'lapsed' | 'regular' | 'never' | 'cancelled' | 'invited';
 const visitsOf = (c: ClientWithStats) => c.pastVisits ?? c.totalVisits ?? 0;
@@ -35,7 +37,9 @@ const inSeg = (c: ClientWithStats, s: Seg, invited?: Set<string>) =>
   s === 'cancelled' ? cancelledBefore(c) : s === 'invited' ? isPendingClient(c) || !!invited?.has(String(c.id)) : isPendingClient(c) && s !== 'all' ? false : s === 'all' ? true : s === 'vip' ? isVip(c) : s === 'new' ? isNew(c) : s === 'lapsed' ? isLapsed(c) : s === 'regular' ? visitsOf(c) >= 3 : visitsOf(c) === 0;
 
 /** Müştərilər (artifact "Müştərilər"): like an Instagram follower list. Search, segment chips with counts, photo, one line, last visit. */
-export default function Clients() {
+export default guarded('clients', Clients);
+
+function Clients() {
   const { t } = useTheme();
   const router = useRouter();
   const ins = useSafeAreaInsets();
@@ -46,7 +50,9 @@ export default function Clients() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const list = useLoad(async () => { const r = await api.clientsWithStats(salon?.id ?? ''); rememberClients(r); return r; }, [salon?.id, version]);
-  const inv = useLoad(() => api.invitations(salon?.id ?? '').catch(() => []), [salon?.id, version]);
+  // PERMS-2026-12: invitations are client.invite; import / add need their keys (hidden, not disabled).
+  const mayInvite = can(salon, 'client.invite'); const mayAdd = can(salon, 'client.create'); const mayImport = can(salon, 'client.import');
+  const inv = useLoad(() => (mayInvite ? api.invitations(salon?.id ?? '').catch(() => []) : Promise.resolve([])), [salon?.id, version, mayInvite]);
   const [sort, setSort] = useState<SortState>({ key: 'last', dir: 'desc' });
   const [sorting, setSorting] = useState(false);
   const desk = useIsDesktop();
@@ -73,13 +79,13 @@ export default function Clients() {
 
   const listBody = (
     <>
-      <TopBar title={tr('v2.clientsTitle')} right={<><IconBtn icon="sliders" label={tr('ux.import')} onPress={() => setImporting(true)} /><IconBtn icon="plus" label={tr('v2.addClient')} onPress={() => setAdding(true)} /></>} />
+      <TopBar title={tr('v2.clientsTitle')} right={<>{mayImport ? <IconBtn icon="sliders" label={tr('ux.import')} onPress={() => setImporting(true)} /> : null}{mayAdd ? <IconBtn icon="plus" label={tr('v2.addClient')} onPress={() => setAdding(true)} /> : null}</>} />
       <View style={{ paddingHorizontal: 20, marginTop: 4 }}>
         <SearchBar value={q} onChangeText={setQ} placeholder={tr('v2.searchClient')} />
       </View>
       {empty ? (
         <EmptyState photo="demo:p7755235" title={tr('v2.emptyClientsTitle')} body={tr('v2.emptyClientsBody')}
-          action={{ label: tr('v2.addClient'), icon: 'plus', onPress: () => setAdding(true) }} secondary={{ label: tr('ux.import'), icon: 'users', onPress: () => setImporting(true) }} />
+          action={mayAdd ? { label: tr('v2.addClient'), icon: 'plus', onPress: () => setAdding(true) } : undefined} secondary={mayImport ? { label: tr('ux.import'), icon: 'users', onPress: () => setImporting(true) } : undefined} />
       ) : (
         <>
           <ChipRow style={{ marginTop: 14, marginBottom: 6 }}>
@@ -133,8 +139,8 @@ export default function Clients() {
           ))}
         </View>
       </BottomSheet>
-      <ImportSheet open={importing} onClose={() => setImporting(false)} onDone={() => { void list.reload(); }} />
-      <AddClientSheet open={adding} onClose={() => setAdding(false)} onCreated={(c) => { setAdding(false); openClient(String(c.id)); }} />
+      {mayImport ? <ImportSheet open={importing} onClose={() => setImporting(false)} onDone={() => { void list.reload(); }} /> : null}
+      {mayAdd ? <AddClientSheet open={adding} onClose={() => setAdding(false)} onCreated={(c) => { setAdding(false); openClient(String(c.id)); }} /> : null}
     </>
   );
   if (desk) {
