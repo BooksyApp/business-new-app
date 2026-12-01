@@ -34,7 +34,7 @@ export function Reports({ onBack }: { onBack: () => void }) {
   const topMax = Math.max(1, ...(d.data?.topServices ?? []).map((x) => x.revenue));
   const srcRows = (d.data?.sources ?? []).filter((x) => x.bookings > 0);
   const srcMax = Math.max(1, ...srcRows.map((x) => x.bookings));
-  const srcLabel = (k: string) => (['marketplace', 'widget', 'link', 'hub', 'other'].includes(k) ? tr(`rp.src_${k}` as 'rp.src_hub') : k);
+  const srcLabel = (k: string) => (['marketplace', 'widget', 'link', 'hub', 'other'].includes(k) ? tr(`rp.src_${k}` as 'rp.src_hub') : k === 'web' ? tr('fx.srcWeb') : k === 'manual' ? tr('fx.srcManual') : k);
   const series = d.data?.series && Math.max(...d.data.series) > 0 ? d.data.series : null;
   const isEmpty = !!d.data && Object.values(d.data.kpis).every((x) => !x.value && !x.previous) && !d.data.topServices.length && !d.data.staff.some((x) => x.visits || x.revenue) && !srcRows.length;
   return (

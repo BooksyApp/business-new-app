@@ -80,7 +80,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
                     <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.violet, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 14, color: '#fff' }}>{i + 1}</Text></View>
                     <ServiceThumb name={sv?.name ?? ''} cat={sv?.categoryName} size={44} />
                     <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 16.5, color: t.ink }}>{sv?.name}</Text><Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{sv?.durationMinutes} {tr('common.min')} · {money(sv?.price, salon?.currency)}</Text></View>
-                    <Pressable onPress={() => i > 0 && move(i - 1)} accessibilityRole="button" accessibilityLabel="up" hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: i ? 1 : 0.3 }}><Icon name="chevu" size={20} color={t.ink} /></Pressable>
+                    <Pressable onPress={() => i > 0 && move(i - 1)} accessibilityRole="button" accessibilityLabel={tr('fx.moveUp')} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: i ? 1 : 0.3 }}><Icon name="chevu" size={20} color={t.ink} /></Pressable>
                     <Pressable onPress={() => setD({ ...d, steps: d.steps.filter((_, j) => j !== i) })} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={6} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" size={20} color={t.gink} /></Pressable>
                   </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

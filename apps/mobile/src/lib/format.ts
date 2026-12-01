@@ -79,6 +79,8 @@ export function money(n: number | null | undefined, currency = 'AZN') {
     return new Intl.NumberFormat(intlLocale(), {
       style: 'currency',
       currency,
+      currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(n);
   } catch {

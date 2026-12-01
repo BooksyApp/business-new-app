@@ -9,6 +9,7 @@ import { parAz } from './par';
 import { extraAz } from './extra';
 import { moreAz } from './more';
 import { bizAz } from './biz';
+import { fxAz } from './fx';
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]> };
 
@@ -61,11 +62,11 @@ export const az: DeepPartial<Strings> = {
     prevWeek: 'Əvvəlki həftə',
     nextWeek: 'Növbəti həftə',
     title: 'Təqvim',
-    empty: 'Qeyd yoxdur',
+    empty: 'Rezerv yoxdur',
     allMasters: 'Hamısı',
     unassigned: 'Təyin olunmayıb',
     waiting: 'Gözləmə siyahısı',
-    newAppointment: 'Yeni qeyd',
+    newAppointment: 'Yeni rezerv',
     densityComfy: 'Rahat',
     densityCompact: 'Yığcam',
     density: 'Sıxlıq',
@@ -93,7 +94,7 @@ export const az: DeepPartial<Strings> = {
     atSalon: 'Salonda',
     time: 'Vaxt',
     team: 'Komanda',
-    title: 'Qeyd',
+    title: 'Rezerv',
     client: 'Müştəri',
     service: 'Xidmət',
     master: 'Usta',
@@ -136,8 +137,8 @@ export const az: DeepPartial<Strings> = {
     clientRequired: 'Müştəri seçin və ya əlavə edin',
     done: 'Rezerv yaradıldı',
     noServices: 'Hələ xidmət yoxdur',
-    noMasters: 'Bu xidməti göstərən mütəxəssis yoxdur',
-    title: 'Yeni qeyd',
+    noMasters: 'Bu xidməti göstərən usta yoxdur',
+    title: 'Yeni rezerv',
     client: 'Müştəri',
     searchClient: 'Ad və ya telefonla axtar',
     newClient: 'Yeni müştəri',
@@ -205,7 +206,7 @@ export const az: DeepPartial<Strings> = {
   sections: {
     sales: 'Kassa və satışlar',
     views: 'Görünüşlər',
-    viewsHint: 'Salonun şəkilləri və hekayələri',
+    viewsHint: 'Salonun şəkilləri və story-ləri',
     services: 'Xidmətlər',
     servicesHint: 'Qiymət və müddət',
     team: 'Komanda',
@@ -224,7 +225,7 @@ export const az: DeepPartial<Strings> = {
     vip: 'VIP müştəri',
     isNew: 'Yeni müştəri',
     paid: 'Ödənilib / depozit',
-    chosen: 'Mütəxəssisi özü seçib',
+    chosen: 'Ustanı özü seçib',
     group: 'Qrup rezervi',
     birthday: 'Ad günü',
   },
@@ -247,4 +248,5 @@ export const az: DeepPartial<Strings> = {
   ...v5Az,
   ...obAz,
   ...parAz,
+  ...fxAz,
 };

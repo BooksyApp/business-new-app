@@ -12,6 +12,7 @@ import { Button, EmptyState, ListItem, Pill as KPill } from '@/components/kit';
 import { PromoteSheet } from '@/components/PromoteSheet';
 import { LoyaltyView } from '@/screens/Loyalty';
 import { t as tr } from '@/i18n';
+import { statusLabel } from '@/i18n/fx';
 import { apiB, type Automation } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
 import { money } from '@/lib/format';
@@ -113,7 +114,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
         renderItem={({ item: c, index }) => (
           <ListItem first={index === 0} title={c.name} sub={`${tr(`mk.seg.${c.segment}` as 'mk.seg.ALL_CLIENTS')} · ${c.channel} · ${c.status === 'SENT' ? (c.sentCount ?? c.recipientCount) : c.recipientCount}`}
             lead={tile(c.channel === 'SMS' ? 'chat' : 'mail')}
-            right={c.status === 'DRAFT' ? <Button size="sm" kind="fl" label={tr('mk.send')} loading={busy} onPress={() => confirmSend(c)} /> : <KPill text={c.status === 'SENT' ? tr('v3.sent') : c.status} tone={c.status === 'SENT' ? 'ok' : c.status === 'FAILED' ? 'g' : 'fl'} />} />
+            right={c.status === 'DRAFT' ? <Button size="sm" kind="fl" label={tr('mk.send')} loading={busy} onPress={() => confirmSend(c)} /> : <KPill text={c.status === 'SENT' ? tr('v3.sent') : statusLabel(tr as never, c.status)} tone={c.status === 'SENT' ? 'ok' : c.status === 'FAILED' ? 'g' : 'fl'} />} />
         )} />
     );
   } else if (view === 'promos') {

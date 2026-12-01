@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 import { Btn, Card, ErrorState, Header, HeroCard, Pill, Screen, Section, Skeleton, Spark, StatCard } from '@/components/ui';
 import { Pressable } from '@/components/Pressable';
 import { getLocale, t as tr } from '@/i18n';
+import { statusLabel } from '@/i18n/fx';
 import { apiM, type PromoPackage, type PromoRow } from '@/lib/api-more';
 import { useApp } from '@/lib/app';
 import { dateLabel, fromIso, money } from '@/lib/format';
@@ -68,7 +69,7 @@ export function Promotion({ onBack }: { onBack: () => void }) {
               <Card key={String(r.id)} style={{ gap: 12, padding: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1 }}><Text style={{ fontFamily: font.x, fontSize: 17, color: t.ink }}>{dateLabel(fromIso(r.startsAt))} – {dateLabel(fromIso(r.endsAt))}</Text><Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{r.source === 'FREE_GRANT' ? tr('ux.free') : money(r.amount, r.currency ?? cur)}{r.status === 'ACTIVE' ? ` · ${tr('ux.daysLeft', { n: r.daysLeft })}` : ''}</Text></View>
-                  <Pill text={r.status} tone={TONE[r.status]} />
+                  <Pill text={statusLabel(tr as never, r.status)} tone={TONE[r.status]} />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <StatCard label={tr('ux.impressions')} value={String(r.impressions)} style={{ backgroundColor: t.fill, boxShadow: 'none' } as any} />

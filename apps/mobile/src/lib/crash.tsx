@@ -1,5 +1,6 @@
 import React from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { t as tr } from '@/i18n';
 
 /**
  * Last line of defence against a blank app: plain React Native only (no theme, fonts, i18n or router),
@@ -36,14 +37,14 @@ export function CrashScreen({ error, onRetry }: { error: unknown; onRetry: () =>
   const i = error && typeof error === 'object' && 'message' in (error as object) && 'stack' in (error as object) ? (error as Info) : describe(error);
   return (
     <View style={{ flex: 1, backgroundColor: '#fbf7f2', paddingTop: Platform.OS === 'ios' ? 64 : 48, paddingHorizontal: 20, paddingBottom: 24 }}>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: '#1D1730' }}>Xəta baş verdi</Text>
-      <Text style={{ fontSize: 14, color: '#5b5470', marginTop: 6 }}>Ekranın şəklini çəkib bizə göndərin.</Text>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: '#1D1730' }}>{tr('fx.crashTitle')}</Text>
+      <Text style={{ fontSize: 14, color: '#5b5470', marginTop: 6 }}>{tr('fx.crashBody')}</Text>
       <ScrollView style={{ flex: 1, marginTop: 16, backgroundColor: '#fff', borderRadius: 12 }} contentContainerStyle={{ padding: 12 }}>
         <Text selectable style={{ fontSize: 13, fontWeight: '700', color: '#b3261e' }}>{i.message}</Text>
         {!!i.stack && <Text selectable style={{ fontSize: 10, color: '#333', marginTop: 8 }}>{i.stack.slice(0, 2500)}</Text>}
       </ScrollView>
       <Pressable accessibilityRole="button" onPress={onRetry} style={{ marginTop: 16, height: 52, borderRadius: 26, backgroundColor: '#1D1730', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Yenidən cəhd et</Text>
+        <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{tr('common.retry')}</Text>
       </Pressable>
     </View>
   );

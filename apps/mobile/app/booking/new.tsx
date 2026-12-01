@@ -322,7 +322,7 @@ function ClientPicker({ open, sid, list, onClose, onPick, onCreated }: { open: b
         {adding ? (
           <View style={{ gap: 10 }}>
             <TextInput value={first} onChangeText={setFirst} placeholder={tr('v2.firstName')} placeholderTextColor={t.ink3} style={input} accessibilityLabel={tr('v2.client')} />
-            <TextInput value={phone} onChangeText={setPhone} placeholder="+994" keyboardType="phone-pad" placeholderTextColor={t.ink3} style={input} accessibilityLabel="phone" />
+            <TextInput value={phone} onChangeText={setPhone} placeholder="+994" keyboardType="phone-pad" placeholderTextColor={t.ink3} style={input} accessibilityLabel={tr('fx.phone')} />
             <Button label={tr('common.save')} disabled={!first.trim()} loading={busy} onPress={() => void create()} />
           </View>
         ) : (

@@ -5,6 +5,7 @@ import { API_BASE } from './config';
 import { setOnline } from './net';
 import * as storage from './secureStorage';
 import { onSuccess } from './rate';
+import { t as tr } from '@/i18n';
 
 export { ApiError };
 export type { Id };
@@ -343,8 +344,8 @@ function xhrPost(url: string, form: FormData, tok: string | null): Promise<{ sta
     x.setRequestHeader('Accept', 'application/json');
     if (tok) x.setRequestHeader('Authorization', `Bearer ${tok}`);
     x.onload = () => resolve({ status: x.status, text: x.responseText ?? '' });
-    x.onerror = () => reject(new Error('şəbəkə'));
-    x.ontimeout = () => reject(new Error('vaxt bitdi'));
+    x.onerror = () => reject(new Error(tr('fx.network')));
+    x.ontimeout = () => reject(new Error(tr('fx.timeout')));
     x.send(form as unknown as XMLHttpRequestBodyInit);
   });
 }
@@ -353,7 +354,7 @@ export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
   if ((require('@/demo') as { isDemo: () => boolean }).isDemo()) { await fetch(`${API_BASE}/api${path}`, { method: 'POST' }).catch(() => null); return { id: 'demo', url: '' } as unknown as T; }
   const go = async (tok: string | null) => {
     try { return await xhrPost(`${API_BASE}/api${path}`, form, tok); }
-    catch (e) { throw new ApiError(`Yükləmə alınmadı (${(e as Error)?.message || 'şəbəkə'})`, 0); }
+    catch (e) { throw new ApiError(tr('fx.uploadFailed', { e: (e as Error)?.message || tr('fx.network') }), 0); }
   };
   let res = await go(accessToken);
   if (res.status === 401) { const nt = await renew().catch(() => null); if (nt) res = await go(nt); }
