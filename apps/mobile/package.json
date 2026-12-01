@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@booqi/business-shared": "*",
+    "@expo-google-fonts/manrope": "0.4.2",
     "@expo-google-fonts/plus-jakarta-sans": "0.4.2",
     "@maplibre/maplibre-react-native": "11.5.1",
     "@react-native-async-storage/async-storage": "2.2.0",
