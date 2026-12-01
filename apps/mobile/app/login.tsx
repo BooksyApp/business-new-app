@@ -10,7 +10,9 @@ import { Text } from '@/components/Text';
 import { Wordmark } from '@/components/Wordmark';
 import { SUPPORTED, getLocale, setLocale, t as tr } from '@/i18n';
 import { api, saveSession, ApiError } from '@/lib/api';
-import { authErrorKey } from '@/lib/api-onboard';
+import { authErrorKey, otpErrorCode } from '@/lib/api-onboard';
+import { EmailCodeStep } from '@/components/EmailCodeStep';
+import type { AuthResponse } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from '@/lib/insets';
@@ -32,24 +34,40 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const pw = useRef<any>(null);
+  // Email OTP: an unverified account is sent to the code screen instead of being signed in.
+  const [verify, setVerify] = useState<{ resendAfter: number } | null>(null);
+
+  /** Signed in (password or code): the same role gate and salon load either way. */
+  async function enter(u: AuthResponse) {
+    // Same role gate as the hub: only owners and their team.
+    if (!['BUSINESS_OWNER', 'STAFF'].includes(u.role.toUpperCase())) throw new Error(tr('login.wrongApp'));
+    await saveSession(u); // the token must be live before the first authenticated call
+    const salons = await api.salonsForUser(u);
+    await signedIn(u, salons);
+  }
 
   async function submit() {
     setBusy(true);
     setError('');
     try {
-      const u = await api.login(email.trim(), password);
-      // Same role gate as the hub: only owners and their team.
-      if (!['BUSINESS_OWNER', 'STAFF'].includes(u.role.toUpperCase())) throw new Error(tr('login.wrongApp'));
-      await saveSession(u); // the token must be live before the first authenticated call
-      const salons = await api.salonsForUser(u);
-      await signedIn(u, salons);
+      await enter(await api.login(email.trim(), password));
     } catch (e) {
+      if (otpErrorCode(e) === 'EMAIL_NOT_VERIFIED') {
+        const d = ((e as { data?: Record<string, unknown> }).data ?? {}) as Record<string, unknown>;
+        setVerify({ resendAfter: Number(d.resendAfterSeconds ?? 60) });
+        return;
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       const k = authErrorKey(e);
       setError(e instanceof ApiError && e.status === 0 ? tr('common.offline') : k ? tr(k) : (e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (verify) {
+    return <EmailCodeStep email={email.trim()} mode="verify" resendAfter={verify.resendAfter} notice={tr('ob.otpNeeded')}
+      onAuthed={enter} onChangeEmail={() => setVerify(null)} />;
   }
 
   return (

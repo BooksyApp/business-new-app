@@ -10,7 +10,9 @@ import { getLocale, t as tr } from '@/i18n';
 import { api, ApiError, saveSession } from '@/lib/api';
 import { apiX } from '@/lib/api-ext';
 import { apiB } from '@/lib/api-biz';
-import { apiO, authErrorKey, type BizCategory } from '@/lib/api-onboard';
+import { apiO, authErrorKey, isVerifyNeeded, type BizCategory } from '@/lib/api-onboard';
+import { EmailCodeStep } from '@/components/EmailCodeStep';
+import type { AuthResponse } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { WEB_BASE } from '@/lib/config';
 import { num } from '@/components/form';
@@ -70,6 +72,8 @@ export default function Register() {
   const lastRef = useRef<any>(null);
   const emailRef = useRef<any>(null);
   const pwRef = useRef<any>(null);
+  // Email OTP: sign-up answered with a code; the salon setup below runs once the code is in.
+  const [verify, setVerify] = useState<{ resendAfter: number; noService?: boolean } | null>(null);
 
   useEffect(() => {
     void apiO.categories(getLocale()).then(setCats).catch(() => undefined);
@@ -89,7 +93,20 @@ export default function Register() {
   async function submit(noService?: boolean) {
     setBusy(true); setError('');
     try {
-      const auth = await apiO.register({ firstName: first.trim(), lastName: last.trim(), email: email.trim(), password: pw, phone: phone.trim(), businessName: bizName.trim(), marketingOptIn: marketing, referralCode: ref.trim() || undefined });
+      const res = await apiO.register({ firstName: first.trim(), lastName: last.trim(), email: email.trim(), password: pw, phone: phone.trim(), businessName: bizName.trim(), marketingOptIn: marketing, referralCode: ref.trim() || undefined });
+      if (isVerifyNeeded(res)) { setVerify({ resendAfter: res.resendAfterSeconds ?? 60, noService }); return; }
+      await setup(res, noService);
+    } catch (e) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      const k = authErrorKey(e);
+      setError(e instanceof ApiError && e.status === 0 ? tr('common.offline') : e instanceof ApiError && e.status === 409 ? tr('ob.errTaken') : k ? tr(k) : (e as Error).message);
+      if (e instanceof ApiError && e.status === 409) setStep(0);
+    } finally { setBusy(false); }
+  }
+
+  /** Signed in as the new owner (straight away, or after the email code): the salon follow-up. */
+  async function setup(auth: AuthResponse, noService?: boolean) {
+    {
       await saveSession(auth); // every call below is authenticated
       const bid = auth.businessId;
       if (bid == null) throw new Error(tr('ob.noBusiness'));
@@ -117,18 +134,19 @@ export default function Register() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await signedIn(auth, salons);
       router.replace('/today');
-    } catch (e) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      const k = authErrorKey(e);
-      setError(e instanceof ApiError && e.status === 0 ? tr('common.offline') : e instanceof ApiError && e.status === 409 ? tr('ob.errTaken') : k ? tr(k) : (e as Error).message);
-      if (e instanceof ApiError && e.status === 409) setStep(0);
-    } finally { setBusy(false); }
+    }
   }
 
   function next() {
     if (step === 1 && !pin) { setPinMiss(true); return; }
     if (step < 3) { setStep(step + 1); return; }
     void submit();
+  }
+
+  if (verify) {
+    // "E-poçtu dəyiş": back to step 1; the unverified account stays behind and a new address signs up afresh.
+    return <EmailCodeStep email={email.trim()} mode="verify" resendAfter={verify.resendAfter}
+      onAuthed={(u) => setup(u, verify.noService)} onChangeEmail={() => { setVerify(null); setStep(0); }} />;
   }
 
   const label = (s2: string) => <T k="sm" color={t.muted} style={{ fontFamily: font.b, marginTop: 8, marginBottom: -2, marginLeft: 4 }}>{s2}</T>;
