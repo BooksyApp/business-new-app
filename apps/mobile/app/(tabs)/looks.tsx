@@ -2,7 +2,8 @@ import React from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/Icon';
-import { Avatar, Button, IconBtn, Photo, Skeleton, StoryBubble, T, TopBar } from '@/components/kit';
+import { lookStatus } from '@/lib/lookStatus';
+import { Avatar, Button, IconBtn, Photo, Pill, Skeleton, StoryBubble, T, TopBar } from '@/components/kit';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { ErrorState, Screen } from '@/components/ui';
@@ -90,6 +91,8 @@ export default function LooksTab() {
             {list.map((l, i) => (
               <Pressable key={String(l.id)} onPress={() => router.push(`/post/${l.id}`)} noScale accessibilityRole="imagebutton" accessibilityLabel={l.title ?? l.serviceName ?? ''}>
                 <Photo src={l.photoUrl} w={480} style={{ width: cell, height: cell * 1.25 }}>
+                  {/* Only posts customers cannot see get a badge (in review / hidden / rejected); published ones stay clean. */}
+                  {l.status && lookStatus(l.status) !== 'approved' ? <View style={{ position: 'absolute', left: 6, top: 6 }}><Pill tone={lookStatus(l.status) === 'pending' ? 'wh' : 'g'} text={tr(`lk.${lookStatus(l.status)}`)} /></View> : null}
                 </Photo>
               </Pressable>
             ))}
