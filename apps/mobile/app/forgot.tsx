@@ -32,12 +32,12 @@ export default function Forgot() {
   }
   if (codeStep !== null) {
     return <EmailCodeStep email={email.trim()} mode="reset" resendAfter={codeStep}
-      onReset={() => { toast(tr('ob.resetDone'), 'success'); router.back(); }} onChangeEmail={() => setCodeStep(null)} />;
+      onReset={() => { toast(tr('ob.resetDone'), 'success'); if (router.canGoBack()) router.back(); else router.replace('/login'); }} onChangeEmail={() => setCodeStep(null)} />;
   }
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <BackBar label={tr('v2.signIn')} onBack={() => router.back()} />
+        <BackBar label={tr('v2.signIn')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/login'))} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40, gap: 10 }}>
           <T k="h1" style={{ fontSize: 26 }}>{tr('ob.forgotTitle')}</T>
           <T k="body" color={t.muted} style={{ marginBottom: 8 }}>{tr('ob.forgotSub')}</T>
