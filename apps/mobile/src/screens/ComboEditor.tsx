@@ -1,3 +1,5 @@
+import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -40,6 +42,8 @@ export function ComboEditor({ draft, names, exclude, svc, staff, cats, currency,
   onClose: () => void; onSave: (d: ComboDraft, next: boolean) => Promise<void>; onRemove?: () => void;
 }) {
   const { t } = useTheme();
+  const { salon } = useApp();
+  const mayManage = can(salon, 'combo.manage');
   const desk = useIsDesktop();
   const cur = currency ?? 'AZN';
   const sym = cur === 'AZN' ? '₼' : cur;
@@ -218,7 +222,7 @@ export function ComboEditor({ draft, names, exclude, svc, staff, cats, currency,
         </FGroup>
       </Disclosure>
 
-      {onRemove ? (
+      {onRemove && mayManage ? (
         <Pressable onPress={onRemove} disabled={busy} accessibilityRole="button" accessibilityLabel={tr('ux.removeCombo')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginBottom: 10 }}>
           <Icon name="trash" size={18} color={t.gink} />
           <Text style={{ fontFamily: font.s, fontSize: 14.5, color: t.gink }}>{tr('ux.removeCombo')}</Text>
@@ -256,8 +260,8 @@ export function ComboEditor({ draft, names, exclude, svc, staff, cats, currency,
         </ScrollView>
         {desk ? <View style={{ width: 320, paddingTop: 4 }}>{aside}</View> : null}
       </View>
-      <FormFooter maxWidth={desk ? 1072 : undefined} summary={summary} primary={{ label: tr('fm.save'), onPress: () => void save(false), loading: busy }}
-        secondary={d.id ? { label: tr('fm.cancel'), onPress: onClose } : { label: tr('fm.saveNext'), onPress: () => void save(true) }} />
+      <FormFooter maxWidth={desk ? 1072 : undefined} summary={summary} primary={mayManage ? { label: tr('fm.save'), onPress: () => void save(false), loading: busy } : { label: tr('fm.cancel'), onPress: onClose }}
+        secondary={!mayManage ? undefined : d.id ? { label: tr('fm.cancel'), onPress: onClose } : { label: tr('fm.saveNext'), onPress: () => void save(true) }} />
 
       <SelectSheet open={sheet?.k === 'svc'} onClose={() => setSheet(null)} title={tr('fm.addService')} search emptyText={tr('fm.noMore')}
         options={choices.map((s) => ({ value: String(s.id), label: s.name, sub: [fmtDur(s.durationMinutes ?? 60), s.categoryName].filter(Boolean).join(' · '), right: money(s.price, cur) }))}

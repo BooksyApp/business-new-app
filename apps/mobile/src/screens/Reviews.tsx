@@ -13,6 +13,7 @@ import { Avatar, BackBar, Button, Chip, ChipRow, EmptyState, Skeleton, Stars, T,
 import { t as tr } from '@/i18n';
 import { apiX, type Review } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { dateLabel } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -114,8 +115,8 @@ export function Reviews({ onBack }: { onBack: () => void }) {
               <T k="xs" color={t.ink3} lines={1}>{[r.staffName, r.serviceName].filter(Boolean).join(' · ')}</T>
               {r.reply ? <View style={{ backgroundColor: t.fill, borderRadius: 16, padding: 12 }}><T k="body"><Text style={{ fontFamily: font.b }}>{tr('rv.yourReply')}</Text> · {r.reply}</T></View> : null}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
-                <Button size="sm" kind="ol" icon="chat" label={r.reply ? tr('v3.editReply') : tr('rv.reply')} onPress={() => open(r, 'reply')} />
-                <Button size="sm" kind="ghost" label={tr('rv.report')} onPress={() => open(r, 'report')} />
+                {can(salon, 'review.reply') ? <Button size="sm" kind="ol" icon="chat" label={r.reply ? tr('v3.editReply') : tr('rv.reply')} onPress={() => open(r, 'reply')} /> : null}
+                {can(salon, 'review.report') ? <Button size="sm" kind="ghost" label={tr('rv.report')} onPress={() => open(r, 'report')} /> : null}
               </View>
             </View>
           )} />

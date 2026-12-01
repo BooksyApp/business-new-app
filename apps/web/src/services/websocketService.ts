@@ -656,7 +656,7 @@ export const websocketService = new WebSocketService();
 function appointmentsTopic(businessId: Id): string {
   try {
     const b = JSON.parse(localStorage.getItem("currentBusiness") || "{}");
-    const own = !b?.isOwner && Array.isArray(b?.myPermissions) && !b.myPermissions.includes("CALENDAR_ALL");
+    const own = !b?.isOwner && Array.isArray(b?.myPermissions) && !b.myPermissions.includes("calendar.view_all");
     if (own && b?.myStaffId && String(b.id) === String(businessId)) {
       return `/topic/appointments/${businessId}/staff/${b.myStaffId}`;
     }

@@ -13,6 +13,7 @@ import { t as tr } from '@/i18n';
 import { apiB } from '@/lib/api-biz';
 import { apiX, type Category, type ServiceFull } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { money, servicePrice } from '@/lib/format';
 import { Addons, Packages } from '@/screens/ServiceExtras';
 import { ServiceEditor } from '@/screens/ServiceEditor';
@@ -122,8 +123,8 @@ export function Services({ onBack }: { onBack: () => void }) {
       </Screen>
     );
   }
-  const addBtn = <IconBtn icon="plus" label={tr('sx.add')} onPress={() => { setEdit(null); setView('edit'); }} />;
-  const more: [string, string, () => void][] = [['gift', tr('ux.combos'), () => router.push('/section/combos')], ['edit', tr('sx.categories'), () => setView('cats')], ['gift', tr('sx.packages'), () => setView('packages')], ['plus', tr('ad.addons'), () => setView('addons')], ['box', tr('sx.archived'), () => setView('archived')]];
+  const addBtn = can(salon, 'service.create') ? <IconBtn icon="plus" label={tr('sx.add')} onPress={() => { setEdit(null); setView('edit'); }} /> : undefined;
+  const more = ([can(salon, 'combo.manage') && ['gift', tr('ux.combos'), () => router.push('/section/combos')], can(salon, 'category.manage') && ['edit', tr('sx.categories'), () => setView('cats')], (can(salon, 'package.view') || can(salon, 'package.manage')) && ['gift', tr('sx.packages'), () => setView('packages')], can(salon, 'addon.manage') && ['plus', tr('ad.addons'), () => setView('addons')], can(salon, 'service.delete') && ['box', tr('sx.archived'), () => setView('archived')]].filter(Boolean)) as [string, string, () => void][];
   return (
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} right={addBtn} />
@@ -135,7 +136,7 @@ export function Services({ onBack }: { onBack: () => void }) {
       {list.error && !list.data ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <KSkel blocks={[{ h: 90 }, { h: 90 }, { h: 90 }, { h: 90 }]} /> : (
         <FlatList initialNumToRender={12} windowSize={9} data={rows} keyExtractor={(s) => String(s.id)} contentContainerStyle={{ paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => { void list.reload(); void cats.reload(); }} tintColor={t.violet} />}
-          ListEmptyComponent={<EmptyState photo={'demo:p3997381'} title={tr('create.noServices')} action={{ label: tr('sx.add'), icon: 'plus', onPress: () => { setEdit(null); setView('edit'); } }} />}
+          ListEmptyComponent={<EmptyState photo={'demo:p3997381'} title={tr('create.noServices')} action={!can(salon, 'service.create') ? undefined : { label: tr('sx.add'), icon: 'plus', onPress: () => { setEdit(null); setView('edit'); } }} />}
           ListFooterComponent={<View style={{ marginTop: 18, marginHorizontal: 20 }}><SecHead title={tr('v3.more')} style={{ marginHorizontal: 0, marginTop: 8 }} />{more.map(([ic, l, fn], i) => <ListItem key={l} first={i === 0} title={l} onPress={fn} lead={<Icon name={ic} size={20} color={t.ink} />} right={<Icon name="chev" size={16} color={t.ink3} />} />)}</View>}
           renderItem={({ item: s, index }) => {
             const on = local[s.id] ?? s.isActive;
@@ -143,7 +144,7 @@ export function Services({ onBack }: { onBack: () => void }) {
             const toggleQuick = () => { const ids = (quick.data ?? []).map((q) => String(q.serviceId)); const next = ids.includes(String(s.id)) ? ids.filter((x) => x !== String(s.id)) : [...ids, String(s.id)]; void apiB.setQuickSale(sid, next).then(() => quick.reload()).catch((e: Error) => toast(e.message, 'error')); };
             return (
               <View style={{ opacity: on ? 1 : 0.6 }}>
-                <PhotoRow first={index === 0} photo={(s as { imageUrl?: string }).imageUrl} title={s.name} onPress={() => { setEdit(s); setView('edit'); }}
+                <PhotoRow first={index === 0} photo={(s as { imageUrl?: string }).imageUrl} title={s.name} onPress={can(salon, 'service.edit') ? () => { setEdit(s); setView('edit'); } : undefined}
                   chips={<>
                     {s.durationMinutes ? <KPill icon="clock" text={`${s.durationMinutes} ${tr('common.min')}`} /> : null}
                     {s.categoryName ? <KPill text={s.categoryName} /> : null}
@@ -153,7 +154,7 @@ export function Services({ onBack }: { onBack: () => void }) {
                     <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{servicePrice(s, salon?.currency)}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Pressable onPress={toggleQuick} accessibilityRole="button" accessibilityLabel={tr('sl.quick')} accessibilityState={{ selected: isQuick }} hitSlop={10}><Icon name="star" size={20} color={isQuick ? t.star : t.faint} filled={isQuick} /></Pressable>
-                      <Toggle on={on} onChange={(v) => void toggle(s, v)} label={s.name} />
+                      {can(salon, 'service.edit') ? <Toggle on={on} onChange={(v) => void toggle(s, v)} label={s.name} /> : null}
                     </View>
                   </View>} />
               </View>

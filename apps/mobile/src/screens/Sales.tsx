@@ -16,6 +16,7 @@ import { api, type Sale } from '@/lib/api';
 import { methodLabel, saleReceipt } from '@/lib/receipt';
 import { shareAfterSheet } from '@/lib/share';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { addDays, dateLabel, fromIso, hhmm, money, sameDay } from '@/lib/format';
 import * as Haptics from 'expo-haptics';
 import { useLoad } from '@/lib/useLoad';
@@ -99,8 +100,9 @@ export function Sales({ onBack }: { onBack: () => void }) {
     try { await apiX.refundSale(String(refund.id), { amount: a, reason: why.trim() || undefined }); setRefund(null); toast(tr('sl.refunded'), 'success'); void list.reload(); }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   }
-  if (adding) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
-  const addBtn = <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} />;
+  const maySell = can(salon, 'sale.create');
+  if (adding && maySell) return <NewSale apptId={typeof appt === 'string' ? appt : undefined} apptDate={date} apptTime={typeof timeParam === 'string' ? timeParam : undefined} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />;
+  const addBtn = maySell ? <Circ icon="plus" violet label={tr('sl.add')} onPress={() => setAdding(true)} /> : undefined;
   const cur = salon?.currency;
   const METH_ALL = ['ALL', ...METHODS];
   const rowLine = (x: Sale) => [period === 'day' ? '' : dateLabel(fromIso(x.saleDate)), hhmm(x.saleTime), x.staffName, (x.items ?? []).map((i) => i.name ?? i.itemName ?? i.serviceName).filter(Boolean).join(', ')].filter(Boolean).join(' · ');
@@ -129,11 +131,11 @@ export function Sales({ onBack }: { onBack: () => void }) {
           </ScrollView>
           <View style={{ gap: 10, paddingTop: 12, paddingBottom: 16 }}>
             <Btn label={tr('tl.shareReceipt')} variant="secondary" icon="share" onPress={() => { const x = sel; setSel(null); shareAfterSheet(saleReceipt(x, salon?.name, cur)); }} />
-            {stOf(sel) === 'PAID' ? <Btn label={tr('mn.issueInvoice')} variant="secondary" icon="receipt" onPress={() => { const x = sel; setSel(null); setTimeout(() => { setInv({ id: x.id }); setBf({ name: x.clientName ?? '', tax: '', email: '', addr: '' }); }, 350); }} /> : null}
+            {stOf(sel) === 'PAID' && can(salon, 'invoice.create') ? <Btn label={tr('mn.issueInvoice')} variant="secondary" icon="receipt" onPress={() => { const x = sel; setSel(null); setTimeout(() => { setInv({ id: x.id }); setBf({ name: x.clientName ?? '', tax: '', email: '', addr: '' }); }, 350); }} /> : null}
             {stOf(sel) === 'PAID' ? (
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Btn label={tr('sl.refund')} variant="secondary" style={{ flex: 1 }} onPress={() => { const x = sel; setSel(null); setTimeout(() => { setRefund({ id: x.id, total: x.total ?? 0 }); setAmt(String(x.total ?? '')); setWhy(''); }, 350); }} />
-                <Btn label={tr('tl.void')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => doVoid(sel)} />
+                {can(salon, 'sale.refund') ? <Btn label={tr('sl.refund')} variant="secondary" style={{ flex: 1 }} onPress={() => { const x = sel; setSel(null); setTimeout(() => { setRefund({ id: x.id, total: x.total ?? 0 }); setAmt(String(x.total ?? '')); setWhy(''); }, 350); }} /> : null}
+                {can(salon, 'sale.void') ? <Btn label={tr('tl.void')} variant="danger" style={{ flex: 1 }} loading={busy} onPress={() => doVoid(sel)} /> : null}
               </View>
             ) : null}
           </View>

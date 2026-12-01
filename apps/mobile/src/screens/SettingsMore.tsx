@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { apiX, type BillingOverview, type NotifSettings, type SubStatus } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { can, canAny } from '@/lib/access';
 import { dateLabel, fromIso, money } from '@/lib/format';
 import { WEB_BASE } from '@/lib/config';
 import { usePushPerm } from '@/lib/push';
@@ -126,7 +127,7 @@ export function HoursEditor({ onBack }: { onBack: () => void }) {
             {(ex.data ?? []).map((x, i) => (
               <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: t.hair }}>
                 <T k="body" lines={1} style={{ flex: 1 }}>{dateLabel(fromIso(x.startDate))}{x.endDate !== x.startDate ? ` - ${dateLabel(fromIso(x.endDate))}` : ''}{!x.closed && x.openTime ? ` \u00b7 ${hm(x.openTime)}-${hm(x.closeTime ?? '')}` : ''}{x.notes ? ` \u00b7 ${x.notes}` : ''}</T>
-                <Pressable onPress={() => void apiX.removeHoursException(sid, x.id).then(() => { bump(); return ex.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" size={20} color={t.ink3} /></Pressable>
+                {can(salon, 'business.closures') ? <Pressable onPress={() => void apiX.removeHoursException(sid, x.id).then(() => { bump(); return ex.reload(); }).catch((e: Error) => toast(e.message, 'error'))} accessibilityRole="button" accessibilityLabel={tr('lk.delete')} hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash" size={20} color={t.ink3} /></Pressable> : null}
               </View>
             ))}
             <Pressable onPress={() => { setXerr(''); setExOpen(true); }} accessibilityRole="button" noScale style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: (ex.data ?? []).length ? 1 : 0, borderTopColor: t.hair }}>
@@ -137,7 +138,7 @@ export function HoursEditor({ onBack }: { onBack: () => void }) {
           {err ? <T k="t2" color={t.gink} style={{ marginTop: 12, marginLeft: 4 }}>{err}</T> : null}
         </ScrollView>
       )}
-      {q.data ? <StickyCta label={tr('hr.save')} loading={busy} onPress={() => void save()} /> : null}
+      {q.data && can(salon, 'business.hours') ? <StickyCta label={tr('hr.save')} loading={busy} onPress={() => void save()} /> : null}
       <BottomSheet open={edDay !== null} onClose={() => setEdDay(null)}>
         <T k="h2" lines={1} style={{ marginBottom: 10 }}>{edDay ? dayName(edDay) : ''}</T>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -166,7 +167,7 @@ export function HoursEditor({ onBack }: { onBack: () => void }) {
           <View style={{ flex: 1 }}><Field label={tr('hx.exOpenTo')} value={xc} onChangeText={setXc} keyboardType="numbers-and-punctuation" maxLength={5} /></View>
         </View>) : null}
         {xerr ? <T k="t2" color={t.gink} style={{ marginBottom: 8 }}>{xerr}</T> : null}
-        <Btn label={tr('hr.addException')} icon="plus" disabled={!xf} onPress={() => void addEx()} />
+        {can(salon, 'business.closures') ? <Btn label={tr('hr.addException')} icon="plus" disabled={!xf} onPress={() => void addEx()} /> : null}
       </BottomSheet>
     </Screen>
   );
@@ -300,7 +301,7 @@ export function NotificationsEditor({ onBack }: { onBack: () => void }) {
           {err ? <T k="t2" color={t.gink} style={{ marginTop: 12, marginLeft: 4 }}>{err}</T> : null}
         </ScrollView>
       )}
-      {ready ? <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} /> : null}
+      {ready && can(salon, 'business.notifications') ? <StickyCta label={tr('common.save')} loading={busy} onPress={() => void save()} /> : null}
     </Screen>
   );
 }

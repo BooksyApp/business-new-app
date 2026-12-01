@@ -9,6 +9,7 @@ import { apiM, type Combo, type ComboStep } from '@/lib/api-more';
 import { buildComboService, buildComboSteps, type ComboDraft } from '@/lib/comboForm';
 import { ComboEditor } from '@/screens/ComboEditor';
 import { useApp } from '@/lib/app';
+import { can } from '@/lib/access';
 import { money } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
@@ -66,7 +67,7 @@ export function Combos({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <Header title={tr('ux.combos')} subtitle={salon?.name} onBack={onBack} right={<Circ icon="plus" violet label={tr('ux.comboNew')} onPress={() => open(null)} />} />
+      <Header title={tr('ux.combos')} subtitle={salon?.name} onBack={onBack} right={can(salon, 'combo.manage') ? <Circ icon="plus" violet label={tr('ux.comboNew')} onPress={() => open(null)} /> : undefined} />
       {list.error ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : list.loading && !list.data ? <Skeleton rows={3} height={150} /> : (
         <FlatList data={list.data ?? []} keyExtractor={(c) => String(c.serviceId)} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 12 }} showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} tintColor={t.violet} />}

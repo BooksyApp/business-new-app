@@ -3923,6 +3923,7 @@
     "tokenInvalidOrExpired": "Sessiya etibarsızdır və ya vaxtı bitib",
     "noAuthenticationToken": "Giriş tokeni yoxdur",
     "unauthorizedPleaseLoginAgain": "Giriş vaxtı bitib — yenidən daxil olun",
+    "roleLacksPermission": "Rolunuzda «{label}» icazəsi yoxdur",
     "httpErrorStatus": "HTTP xətası, status: {status}",
     "staffEmailExists": "Bu e-poçtla usta artıq mövcuddur",
     "staffPhoneExists": "Bu telefon nömrəsi ilə usta artıq mövcuddur",
