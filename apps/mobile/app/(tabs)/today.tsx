@@ -1,3 +1,4 @@
+import { can } from '@/lib/access';
 import React, { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { shareAfterSheet } from '@/lib/share';
@@ -57,7 +58,7 @@ export default function Today() {
   const clients = useLoad(async () => { const r = await api.clientsWithStats(sid).catch(() => [] as ClientWithStats[]); rememberClients(r); return r; }, [sid, version]);
   const stories = useLoad(() => apiX.stories(sid).catch(() => []), [sid, version]);
   // The salon's collected revenue for today comes from the same report the Reports screen shows, so the two numbers always agree.
-  const dash = useLoad(() => apiX.dashboard(sid, now, now).catch(() => null), [sid, version]);
+  const dash = useLoad(() => (can(salon, 'ANALYTICS') ? apiX.dashboard(sid, now, now).catch(() => null) : Promise.resolve(null)), [sid, version]);
 
   const all = range.data ?? [];
   const todayKey = toDay(now);
@@ -75,8 +76,10 @@ export default function Today() {
   const prev = s7.slice(0, -1).filter((d) => d.bookings > 0);
   const avg = (k: 'revenue' | 'bookings' | 'occ') => (prev.length ? prev.reduce((n, d) => n + d[k], 0) / prev.length : 0);
   const pct = (v: number, b: number) => (b > 0 ? `${v >= b ? '+' : ''}${Math.round(((v - b) / b) * 100)}%` : '');
+  // ROLES-2026-12: amounts are shown only to a role that may see sales or reports.
+  const seeMoney = can(salon, 'ANALYTICS') || can(salon, 'SALES_VIEW');
   const kpis = [
-    { l: tr('v2.revenue'), v: money(dash.data?.kpis.revenue?.value ?? td.revenue, salon?.currency), d: pct(td.revenue, avg('revenue')), s: s7.map((d) => d.revenue) },
+    ...(seeMoney ? [{ l: tr('v2.revenue'), v: money(dash.data?.kpis.revenue?.value ?? td.revenue, salon?.currency), d: pct(td.revenue, avg('revenue')), s: s7.map((d) => d.revenue) }] : []),
     { l: tr('v2.bookings'), v: String(td.bookings), d: prev.length ? `${td.bookings >= avg('bookings') ? '+' : ''}${Math.round(td.bookings - avg('bookings'))}` : '', s: s7.map((d) => d.bookings) },
     { l: tr('v2.occupancy'), v: `${Math.round(td.occ * 100)}%`, d: prev.length ? `${td.occ >= avg('occ') ? '+' : ''}${Math.round((td.occ - avg('occ')) * 100)}%` : '', s: s7.map((d) => d.occ) },
   ];
@@ -102,11 +105,11 @@ export default function Today() {
         <T k="h2" style={{ fontSize: 18, marginBottom: 12 }}>{tr('v2.create')}</T>
         <View style={{ gap: 10, marginTop: 6 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Tile icon="cal" title={tr('v2.newBooking')} sub={tr('v2.newBookingSub')} onPress={() => { setQuick(false); newBooking(); }} />
+            {can(salon, 'BOOKINGS_CREATE') ? <Tile icon="cal" title={tr('v2.newBooking')} sub={tr('v2.newBookingSub')} onPress={() => { setQuick(false); newBooking(); }} /> : null}
             <Tile icon="spark" title={tr('v2.story')} sub={tr('v2.storySub')} onPress={() => { setQuick(false); router.navigate('/looks'); }} />
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Tile icon="receipt" title={tr('v2.sale')} sub={tr('v2.saleSub')} onPress={() => { setQuick(false); router.push('/section/sales'); }} />
+            {can(salon, 'TILL') ? <Tile icon="receipt" title={tr('v2.sale')} sub={tr('v2.saleSub')} onPress={() => { setQuick(false); router.push('/section/sales'); }} /> : null}
             <Tile icon="lock" title={tr('v2.block')} sub={tr('v2.blockSub')} onPress={() => { setQuick(false); setBlock(true); }} />
           </View>
         </View>
@@ -169,7 +172,7 @@ export default function Today() {
                       <T k="h2" style={{ fontSize: 18 }}>{tr('v2.emptyTodayTitle')}</T>
                       <T k="sm" color={t.muted} style={{ marginTop: 2 }}>{tr('v2.emptyTodayBody')}</T>
                       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                        <Button label={tr('v2.addBooking')} icon="plus" onPress={newBooking} />
+                        {can(salon, 'BOOKINGS_CREATE') ? <Button label={tr('v2.addBooking')} icon="plus" onPress={newBooking} /> : null}
                         <Button label={tr('v2.shareLink')} icon="share" kind="ol" onPress={() => setLink(true)} />
                       </View>
                     </View>
@@ -247,8 +250,8 @@ export default function Today() {
                     <T k="h3" style={{ marginBottom: 12 }}>{tr('dk.quick')}</T>
                     <View style={{ gap: 10 }}>
                       <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <Tile icon="cal" title={tr('v2.newBooking')} sub={tr('v2.newBookingSub')} onPress={newBooking} />
-                        <Tile icon="receipt" title={tr('v2.sale')} sub={tr('v2.saleSub')} onPress={() => router.navigate('/section/sales' as never)} />
+                        {can(salon, 'BOOKINGS_CREATE') ? <Tile icon="cal" title={tr('v2.newBooking')} sub={tr('v2.newBookingSub')} onPress={newBooking} /> : null}
+                        {can(salon, 'TILL') ? <Tile icon="receipt" title={tr('v2.sale')} sub={tr('v2.saleSub')} onPress={() => router.navigate('/section/sales' as never)} /> : null}
                       </View>
                       <View style={{ flexDirection: 'row', gap: 10 }}>
                         <Tile icon="spark" title={tr('v2.story')} sub={tr('v2.storySub')} onPress={() => router.push('/story/create')} />
@@ -308,7 +311,7 @@ export default function Today() {
             <T k="h2" style={{ fontSize: 18 }}>{tr('v2.emptyTodayTitle')}</T>
             <T k="sm" color={t.muted} style={{ marginTop: 2 }}>{tr('v2.emptyTodayBody')}</T>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <Button label={tr('v2.addBooking')} icon="plus" onPress={newBooking} style={{ flex: 1 }} />
+              {can(salon, 'BOOKINGS_CREATE') ? <Button label={tr('v2.addBooking')} icon="plus" onPress={newBooking} style={{ flex: 1 }} /> : null}
               <Button label={tr('v2.shareLink')} icon="share" kind="ol" onPress={() => setLink(true)} style={{ flex: 1 }} />
             </View>
           </View>
