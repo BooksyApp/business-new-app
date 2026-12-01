@@ -12,7 +12,6 @@ import { v8FormsEn } from './v8forms';
 import { v7ShareEn } from './v7share';
 import { forms2En } from './forms2';
 import { deskEn } from './desk';
-import { approvalEn } from './approval';
 import { obEn } from './ob';
 import { pendingEn } from './pending';
 import { parEn } from './par';
@@ -248,7 +247,6 @@ export const en = {
   ...v7ShareEn,
   ...forms2En,
   ...deskEn,
-  ...approvalEn,
   ...obEn,
   ...pendingEn,
   ...parEn,

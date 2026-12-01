@@ -10,7 +10,7 @@ import { loadNotifications, registerIfGranted, unregisterPush } from '@/lib/push
 import { enterDemo as startDemo, exitDemo as stopDemo, isDemo } from '@/demo';
 
 /** Salon review gate: set while the owner's salon is PENDING or REJECTED (the approval screen replaces the app). */
-export type Approval = { status: 'PENDING' | 'REJECTED'; reason: string | null };
+export type Approval = { status: 'PENDING' | 'REJECTED'; reason: string | null; salonName?: string | null; submittedAt?: string | null };
 const isBlocked = (s: string | null | undefined): s is 'PENDING' | 'REJECTED' => s === 'PENDING' || s === 'REJECTED';
 
 type Status = 'boot' | 'offline' | 'out' | 'in';
@@ -74,7 +74,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Any API 403 BUSINESS_PENDING_APPROVAL / BUSINESS_REJECTED lands on the approval screen (no sign-out, the session stays).
   useEffect(() => {
-    setApprovalBlockedHandler((st, reason) => { if (!isDemo()) setApproval((c) => (c && c.status === st && c.reason === reason ? c : { status: st, reason })); });
+    setApprovalBlockedHandler((st, reason) => { if (!isDemo()) setApproval((c) => (c && c.status === st && c.reason === reason ? c : { ...c, status: st, reason })); });
     return () => setApprovalBlockedHandler(null);
   }, []);
 
@@ -93,9 +93,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // A stored session may predate the decision: ask the server (offline keeps the tokens and retries).
         let st: string | null = s.user.approvalStatus ?? null;
         let reason: string | null = null;
-        try { const a = await api.salonApproval(); st = a.status; reason = a.rejectedReason; } catch (e) { if (e instanceof ApiError && e.status === 0) throw e; }
+        let info: Pick<Approval, 'salonName' | 'submittedAt'> = {};
+        try { const a = await api.salonApproval(); st = a.status; reason = a.rejectedReason; info = { salonName: a.businessName, submittedAt: a.submittedAt }; } catch (e) { if (e instanceof ApiError && e.status === 0) throw e; }
         if (!alive) return;
-        if (isBlocked(st)) { setUser(s.user); setSalons([]); setSalon(null); setApproval({ status: st, reason }); setStatus('in'); return; }
+        if (isBlocked(st)) { setUser(s.user); setSalons([]); setSalon(null); setApproval({ status: st, reason, ...info }); setStatus('in'); return; }
         const list = await api.salonsForUser(s.user);
         if (!alive) return;
         setApproval(null);
@@ -186,7 +187,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     approval,
     refreshApproval: async () => {
       const a = await api.salonApproval();
-      if (isBlocked(a.status)) { setApproval({ status: a.status, reason: a.rejectedReason }); return; }
+      if (isBlocked(a.status)) { setApproval({ status: a.status, reason: a.rejectedReason, salonName: a.businessName, submittedAt: a.submittedAt }); return; }
       const u = userRef.current;
       if (u) {
         await replayPendingSetup(u.userId); // wizard data kept while the salon waited; failures keep it and never block entry
