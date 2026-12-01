@@ -4,7 +4,6 @@ import { v2Ru } from './v2';
 import { v3Ru } from './v3';
 import { v4Ru } from './v4';
 import { v5Ru } from './v5';
-import { approvalRu } from './approval';
 import { obRu } from './ob';
 import { pendingRu } from './pending';
 import { parRu } from './par';
@@ -235,7 +234,6 @@ export const ru: DeepPartial<Strings> = {
   ...v3Ru,
   ...v4Ru,
   ...v5Ru,
-  ...approvalRu,
   ...obRu,
   ...pendingRu,
   ...parRu,
