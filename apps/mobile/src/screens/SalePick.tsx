@@ -73,7 +73,12 @@ export function ItemPicker({ services, products, recent, qty, onChange, cur }: {
           <View style={{ marginBottom: 6 }}>
             <T k="h3" style={{ marginBottom: 8 }}>{tr('sp.recent')}</T>
             <ChipRow style={{ marginHorizontal: -20 }}>
-              {recent.slice(0, 8).map((r, i) => <Chip key={`r${r.serviceId}-${i}`} label={`${r.serviceName} · ${money(r.price, cur)}`} onPress={() => onChange({ id: String(r.serviceId), name: r.serviceName, price: r.price ?? 0, product: false }, 1)} />)}
+              {recent.slice(0, 8).map((r, i) => {
+                // Quick-sale rows carry no price type: take it from the catalogue so a FROM / RANGE service still asks for its final price.
+                const sv = services.find((x) => String(x.id) === String(r.serviceId));
+                const it: PickItem = { id: String(r.serviceId), name: r.serviceName, price: r.price ?? sv?.price ?? 0, product: false, priceType: sv?.priceType, priceMax: sv?.priceMax };
+                return <Chip key={`r${r.serviceId}-${i}`} label={`${r.serviceName} · ${servicePrice(it, cur)}`} onPress={() => onChange(it, 1)} />;
+              })}
             </ChipRow>
           </View>
         ) : null}

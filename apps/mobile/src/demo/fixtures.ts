@@ -40,6 +40,9 @@ export function buildDemo(): { routes: Route[]; user: Record<string, unknown>; b
     sv('men', 'Saç + saqqal', 'barber', 25, 40, 'p3998417', ['kamran']), sv('mencut', 'Kişi saç kəsimi', 'barber', 20, 40, 'p7447142', ['kamran']),
     sv('mk', 'Gün makiyajı', 'mk', 70, 60, 'f04', ['rena']),
   ];
+  // Two variable prices so the demo shows "ən azı" / a range and the till's final-price prompt.
+  Object.assign(services.find((x) => x.id === 'art')!, { priceType: 'FROM' });
+  Object.assign(services.find((x) => x.id === 'mk')!, { priceType: 'RANGE', priceMax: 110 });
   const C = (id: string, first: string, last: string, img: string, cover: string, tags: string[], lastDays: number | null, v: number, spent: number, phone: string, since?: string) => ({
     id, firstName: first, lastName: last, email: `${id}@mail.az`, phone, notes: id === 'nermin' ? 'Lateks yapışqana həssasdır. Hipoallergen yapışqan istifadə edin.' : null,
     totalVisits: v, pastVisits: v, totalSpent: spent, lastVisitDate: lastDays == null ? null : D(-lastDays), avatarUrl: ph(img), coverUrl: ph(cover), vip: tags.includes('VIP'), tags,
@@ -62,7 +65,7 @@ export function buildDemo(): { routes: Route[]; user: Record<string, unknown>; b
   const ap = (date: string, start: string, end: string, client: string, service: string, st: string, status: string, extra: Record<string, unknown> = {}) => {
     const c = cl(client); const s = services.find((x) => x.id === service)!; const m = staff.find((x) => x.id === st)!;
     return { id: `bk${++seq}`, businessId: biz.id, staffId: m.id, staffName: m.name, clientId: c.id, clientName: `${c.firstName} ${c.lastName}`, clientPhone: c.phone, serviceId: s.id, serviceName: s.name,
-      appointmentDate: date, startTime: start, endTime: end, status, paymentStatus: status === 'COMPLETED' ? 'PAID' : null, price: s.price, bookingSource: status === 'PENDING' ? 'web' : 'manual', ...extra };
+      appointmentDate: date, startTime: start, endTime: end, status, paymentStatus: status === 'COMPLETED' ? 'PAID' : null, price: s.price, priceType: s.priceType, priceMax: (s as { priceMax?: number }).priceMax ?? null, bookingSource: status === 'PENDING' ? 'web' : 'manual', ...extra };
   };
   // Today, exactly the artifact's day (B[]), shifted to the device clock.
   const day0 = [
