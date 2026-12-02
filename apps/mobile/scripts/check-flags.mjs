@@ -2,7 +2,7 @@
 // Why not render: the screens import Expo / React Native native modules and the app ships no jest-expo / test renderer, so rendering
 // them in plain node is impossible. Instead (1) the pure gate table (src/lib/featureGates.ts) is EXECUTED with every switch off and
 // every switch on, and (2) the source of each gated surface is checked to still read its switch and to hold no disabled / "Tezlikle" leftovers.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,11 +36,16 @@ const MUST = {
   'src/components/ClientPackages.tsx': ["flag('packages')"], 'app/client/[id].tsx': ["flag('loyalty_cards')"], 'app/notifications.tsx': ["flag('waitlist')"],
   'app/(tabs)/today.tsx': ["flag('waitlist')"], 'src/components/TodayHome.tsx': ["flag('waitlist')"],
   'app/register.tsx': ["flag('platform_referral')", 'signupsOpen'], 'app/login.tsx': ['signupsOpen'], 'src/screens/Integrations.tsx': ["flag('white_label')"],
-  'src/screens/More2.tsx': ["flag('gift_cards')", 'walletEnabled'], 'app/post-stats/[id].tsx': ["flag('promotions')"], 'src/screens/Services.tsx': ["flag('packages')", "flag('group_booking')", 'onlinePayments'],
+  'src/screens/More2.tsx': ["flag('gift_cards')", 'walletEnabled'], 'app/post-stats/[id].tsx': ["flag('promotions')"], 'src/screens/Services.tsx': ["flag('packages')", "flag('group_booking')"],
   'src/screens/Profile.tsx': ['onlinePayments'], 'src/screens/SettingsMore.tsx': ['onlinePayments'], 'src/screens/NewSale.tsx': ['methodOn', 'saleKindOn'], 'src/components/CheckoutSheet.tsx': ['methodOn'],
   'app/_layout.tsx': ['usePlatformBlock', 'AnnouncementBanner'], 'src/components/PlatformGate.tsx': ['maintenance', 'minAppVersion', 'announcement'],
 };
 for (const [f, needles] of Object.entries(MUST)) { const s = src(f); for (const n of needles) ok(s.includes(n), `${f} must read ${n}`); }
+// the service editor lives in Services.tsx (main line) or ServiceEditor.tsx (web-preview line); the deposit field must follow onlinePayments
+ok(['src/screens/Services.tsx', 'src/screens/ServiceEditor.tsx'].some((f) => existsSync(join(root, f)) && src(f).includes('onlinePayments')), 'service editor reads onlinePayments (deposit)');
+// files that exist on the web-preview line only
+const OPTIONAL = { 'src/screens/Finance.tsx': ["flag('booqi_payouts')", 'onlinePayments'], 'src/screens/MoneyTabs.tsx': ['onlinePayments'], 'src/components/desktop/DesktopShell.tsx': ['sectionOn', "flag('waitlist')"] };
+for (const [f, needles] of Object.entries(OPTIONAL)) if (existsSync(join(root, f))) { const s = src(f); for (const n of needles) ok(s.includes(n), `${f} must read ${n}`); }
 
 // 3. no leftovers anywhere in app/ and src/
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? (n === 'node_modules' ? [] : walk(p)) : /\.(tsx?|mjs)$/.test(n) ? [p] : []; });
