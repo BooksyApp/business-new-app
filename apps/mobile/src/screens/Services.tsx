@@ -127,7 +127,7 @@ export function Services({ onBack }: { onBack: () => void }) {
     );
   }
   const addBtn = can(salon, 'service.create') ? <IconBtn icon="plus" label={tr('sx.add')} onPress={() => { setEdit(null); setView('edit'); }} /> : undefined;
-  const more = ([plat.flag('group_booking') && can(salon, 'combo.manage') && ['gift', tr('ux.combos'), () => router.push('/section/combos')], can(salon, 'category.manage') && ['edit', tr('sx.categories'), () => setView('cats')], pkgOn && (can(salon, 'package.view') || can(salon, 'package.manage')) && ['gift', tr('sx.packages'), () => setView('packages')], can(salon, 'addon.manage') && ['plus', tr('ad.addons'), () => setView('addons')], can(salon, 'service.delete') && ['box', tr('sx.archived'), () => setView('archived')]].filter(Boolean)) as [string, string, () => void][];
+  const more = ([can(salon, 'combo.manage') && ['gift', tr('ux.combos'), () => router.push('/section/combos')], can(salon, 'category.manage') && ['edit', tr('sx.categories'), () => setView('cats')], pkgOn && (can(salon, 'package.view') || can(salon, 'package.manage')) && ['gift', tr('sx.packages'), () => setView('packages')], can(salon, 'addon.manage') && ['plus', tr('ad.addons'), () => setView('addons')], can(salon, 'service.delete') && ['box', tr('sx.archived'), () => setView('archived')]].filter(Boolean)) as [string, string, () => void][];
   return (
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} right={addBtn} />
