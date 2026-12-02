@@ -88,15 +88,18 @@ export function refreshPlatform(force = false): Promise<void> {
   if (inflight) return inflight;
   inflight = (async () => {
     await hydrate();
+    // 8 s cap: a hanging request must never block the forced re-read (inflight) that follows a 403 or the demo start.
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => ctl?.abort(), 8000);
     try {
-      const res = await fetch(`${API_BASE}/api/public/platform`, { headers: { Accept: 'application/json' } });
+      const res = await fetch(`${API_BASE}/api/public/platform`, { headers: { Accept: 'application/json' }, signal: ctl?.signal });
       if (res.ok) {
         raw = ((await res.json()) ?? {}) as PlatformRaw; fetchedAt = Date.now(); emit();
         AsyncStorage.setItem(STORE_KEY, JSON.stringify(raw)).catch(() => {});
       } else if (!raw) { raw = {}; emit(); } // answered but unusable: everything off
     } catch {
       if (!raw) { raw = {}; emit(); }
-    } finally { inflight = null; }
+    } finally { clearTimeout(timer); inflight = null; }
   })();
   return inflight;
 }
