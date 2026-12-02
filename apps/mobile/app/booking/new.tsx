@@ -17,7 +17,7 @@ import { api, ApiError, toDay, validId, type ClientWithStats, type Service, type
 import { useApp } from '@/lib/app';
 import { rememberClients } from '@/lib/client-cache';
 import { firstName } from '@/lib/day';
-import { addDays, dayMonth, fromIso, fromMin, money, servicePrice, sameDay, startOfWeek, toMin, weekdayLong, weekdayMini } from '@/lib/format';
+import { addDays, dayMonth, fromIso, fromMin, estimatedTotal, money, servicePrice, sameDay, startOfWeek, toMin, weekdayLong, weekdayMini } from '@/lib/format';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { toast } from '@/lib/toast';
 import { ToastHost } from '@/components/ToastHost';
@@ -261,7 +261,7 @@ function NewBooking() {
             </Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18 }}>
               <T k="body" color={t.muted}>{tr('v2.payLater')}</T>
-              <Text style={{ fontFamily: font.x, fontSize: 32, letterSpacing: -0.96, color: t.ink, fontVariant: ['tabular-nums'] }}>{money(priceOf(priceTxt, svc.price ?? 0), salon?.currency)}</Text>
+              <Text style={{ fontFamily: font.x, fontSize: 32, letterSpacing: -0.96, color: t.ink, fontVariant: ['tabular-nums'] }}>{priceTxt == null ? estimatedTotal([svc], salon?.currency) : money(priceOf(priceTxt, svc.price ?? 0), salon?.currency)}</Text>
             </View>
             <View style={{ marginTop: 14, gap: 10 }}>
               <Field label={tr('p6.priceOverride')} value={priceTxt ?? String(svc.price ?? '')} onChangeText={setPriceTxt} keyboardType="decimal-pad" />

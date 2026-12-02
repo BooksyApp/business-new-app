@@ -1,4 +1,5 @@
-import { getLocale, intlLocale, t as tr } from '@/i18n';
+import { getLocale, intlLocale } from '@/i18n';
+import { CURRENCY_SYMBOL, formatAmount, formatServicePrice, formatTotal, type PriceInfo } from './servicePrice';
 
 // Azerbaijani names are fixed tables: Intl 'az' data is missing on some runtimes (it printed "M11" / "Mon"), and the product is AZ-first.
 const AZ_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
@@ -74,7 +75,6 @@ export const weekdayShort = (d: Date) =>
 
 /** Symbols we print ourselves: Intl `style: 'currency'` is not trusted (Hermes on iOS printed the
  * phone region's currency — "PLN" in a Baku salon for an owner whose iPhone region was Poland). */
-const CURRENCY_SYMBOL: Record<string, string> = { AZN: '₼', PLN: 'zł', EUR: '€', GBP: '£', USD: '$', TRY: '₺', GEL: '₾', RUB: '₽' };
 const AZ_COUNTRY = /^(az|aze|azerbaijan|azərbaycan|azerbaycan|азербайджан)$/i;
 
 /**
@@ -89,16 +89,7 @@ export function salonCurrency(b: { currency?: string | null; country?: string | 
   return /^[A-Z]{3}$/.test(code) ? code : 'AZN';
 }
 
-/** Digits only, by the app language (az "1 250.5", en "1,250.5", ru "1 250,5"); max two decimals. No Intl. */
-function amount(n: number) {
-  const loc = getLocale();
-  const [i, f] = (Math.round(Math.abs(n) * 100) / 100).toFixed(2).split('.');
-  const group = loc === 'en' ? ',' : loc === 'ru' ? '\u00a0' : ' ';
-  const dec = loc === 'ru' ? ',' : '.';
-  const int = i.replace(/\B(?=(\d{3})+(?!\d))/g, group);
-  const frac = f === '00' ? '' : `${dec}${f.replace(/0$/, '')}`;
-  return `${n < 0 ? '-' : ''}${int}${frac}`;
-}
+const amount = (n: number) => formatAmount(n, getLocale());
 
 /** "1 250 ₼": the number follows the app language, the currency is the salon's (default AZN). */
 export function money(n: number | null | undefined, currency?: string | null) {
@@ -113,17 +104,13 @@ export function readableServerText(s: string) {
   return az() ? out.replace(/(\d(?:[\d.,]*\d)?)\s?AZN\b/g, '$1 ₼') : out;
 }
 
-/** A service's list price: "30 ₼" (fixed), "30-dan" (FROM, "Başlayaraq") or "30–50 ₼" (RANGE with a maximum). */
-export function servicePrice(s: { price?: number | null; priceType?: string | null; priceMax?: number | null }, currency?: string | null) {
-  const lo = money(s.price, currency);
-  if (s.price == null) return lo;
-  if (s.priceType === 'RANGE' && s.priceMax != null && s.priceMax > s.price) {
-    const hi = money(s.priceMax, currency);
-    return `${lo.replace(/\s\S+$/, '')}–${hi}`;
-  }
-  if (s.priceType === 'FROM') return az() ? `${lo}-dan` : `${tr('sx.from')} ${lo}`;
-  return lo;
+/** A service's / booking's price in the app language and the salon's currency: "30 ₼", "Pulsuz", "ən azı 30 ₼", "30–50 ₼" (rules in servicePrice.ts). */
+export function servicePrice(s: PriceInfo, currency?: string | null) {
+  return formatServicePrice({ ...s, currency: salonCurrency({ currency }) }, getLocale());
 }
+
+/** A booking total, "təxmini 80 ₼" when any item is FROM/RANGE. */
+export const estimatedTotal = (items: PriceInfo[], currency?: string | null) => formatTotal(items, salonCurrency({ currency }), getLocale());
 
 export const initials = (name: string | undefined | null) =>
   (name ?? '?')

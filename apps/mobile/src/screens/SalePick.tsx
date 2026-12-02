@@ -12,11 +12,11 @@ import { t as tr } from '@/i18n';
 import { api, type ClientWithStats, type Service } from '@/lib/api';
 import type { Membership, Product } from '@/lib/api-biz';
 import type { Pkg } from '@/lib/api-biz';
-import { money } from '@/lib/format';
+import { money, servicePrice } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
-export type PickItem = { id: string; name: string; price: number; product: boolean };
+export type PickItem = { id: string; name: string; price: number; product: boolean; priceType?: string | null; priceMax?: number | null };
 type Row = PickItem & { sub?: string; cat?: string };
 
 /** "+" that turns into a (- n +) stepper once the item is in the cart. */
@@ -47,7 +47,7 @@ export function ItemPicker({ services, products, recent, qty, onChange, cur }: {
   const [seg, setSeg] = useState<'svc' | 'prod'>('svc');
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
-  const svcRows: Row[] = useMemo(() => services.filter((s) => s.isActive !== false).map((s) => ({ id: String(s.id), name: s.name, price: s.price ?? 0, product: false, cat: s.categoryName ?? '', sub: s.durationMinutes ? `${s.durationMinutes} ${tr('common.min')}` : undefined })), [services]);
+  const svcRows: Row[] = useMemo(() => services.filter((s) => s.isActive !== false).map((s) => ({ id: String(s.id), name: s.name, price: s.price ?? 0, priceType: s.priceType, priceMax: s.priceMax, product: false, cat: s.categoryName ?? '', sub: s.durationMinutes ? `${s.durationMinutes} ${tr('common.min')}` : undefined })), [services]);
   const prodRows: Row[] = useMemo(() => products.filter((p) => p.isActive !== false).map((p) => ({ id: String(p.id), name: p.name, price: p.price ?? 0, product: true, sub: p.quantityOnHand != null ? tr('sp.stock', { n: p.quantityOnHand }) : undefined })), [products]);
   const cats = useMemo(() => Array.from(new Set(svcRows.map((r) => r.cat).filter(Boolean) as string[])), [svcRows]);
   const base = seg === 'svc' ? svcRows : prodRows;
@@ -83,7 +83,7 @@ export function ItemPicker({ services, products, recent, qty, onChange, cur }: {
             <ServiceThumb name={r.name} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T k="t1" lines={2}>{r.name}</T>
-              <T k="xs" color={t.muted} lines={1}>{[money(r.price, cur), r.sub].filter(Boolean).join(' · ')}</T>
+              <T k="xs" color={t.muted} lines={1}>{[r.product ? money(r.price, cur) : servicePrice(r, cur), r.sub].filter(Boolean).join(' · ')}</T>
             </View>
             <Stepper n={qty(r.id, r.product)} onChange={(d) => onChange(r, d)} label={r.name} />
           </View>

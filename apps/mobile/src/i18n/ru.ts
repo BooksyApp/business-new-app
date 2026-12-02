@@ -1,4 +1,5 @@
 import type { Strings } from './en';
+import { forms2Ru } from './forms2';
 import { uxRu } from './ux';
 import { v2Ru } from './v2';
 import { v3Ru } from './v3';
@@ -179,6 +180,7 @@ export const ru: DeepPartial<Strings> = {
   days: { mon: 'Пн', tue: 'Вт', wed: 'Ср', thu: 'Чт', fri: 'Пт', sat: 'Сб', sun: 'Вс' },
   ...extraRu,
   ...moreRu,
+  ...forms2Ru,
   ...bizRu,
   ...uxRu,
   ...v2Ru,

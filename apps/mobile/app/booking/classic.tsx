@@ -20,7 +20,7 @@ import { api, ApiError, toDay, validId, type Client, type ClientWithStats, type 
 import { useApp } from '@/lib/app';
 import { recallClient } from '@/lib/client-cache';
 import { apiM, type Combo } from '@/lib/api-more';
-import { addDays, dateLabel, fromIso, fromMin, hhmm, money, monthLabel, servicePrice, toMin } from '@/lib/format';
+import { addDays, dateLabel, fromIso, fromMin, estimatedTotal, hhmm, money, monthLabel, servicePrice, toMin } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { bookingErrorText } from '@/lib/booking-errors';
 import { useTheme } from '@/theme/ThemeContext';
@@ -178,7 +178,7 @@ function NewBooking() {
                   <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 22, letterSpacing: -0.5, color: t.ink }}>{client.name}</Text><Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 14.5, color: t.muted }}>{picked.map((x) => x.name).join(' + ')}</Text></View>
                   {master ? <Avatar name={master.name} size={44} uri={master.avatarUrl} /> : null}
                 </View>
-                {([[tr('create.client'), client.name], [tr('create.service'), picked.map((x) => x.name).join(' + ')], [tr('create.master'), master?.name ?? tr('ux.anyone')], [tr('create.date'), dateLabel(date)], [tr('create.time'), `${time} – ${fromMin(toMin(time) + totalMin)}`], [tr('appt.price'), money(totalPrice, salon?.currency)]] as const).map(([k, v]) => (
+                {([[tr('create.client'), client.name], [tr('create.service'), picked.map((x) => x.name).join(' + ')], [tr('create.master'), master?.name ?? tr('ux.anyone')], [tr('create.date'), dateLabel(date)], [tr('create.time'), `${time} – ${fromMin(toMin(time) + totalMin)}`], [tr('appt.price'), estimatedTotal(picked, salon?.currency)]] as const).map(([k, v]) => (
                   <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                     <Text style={{ fontFamily: font.m, fontSize: 15, color: t.muted }}>{k}</Text>
                     <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink, flexShrink: 1, textAlign: 'right' }}>{v}</Text>

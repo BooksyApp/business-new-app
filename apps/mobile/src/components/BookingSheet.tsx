@@ -18,7 +18,7 @@ import { api, toDay, type Appointment } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { can, canOnBooking } from '@/lib/access';
 import { recallClient } from '@/lib/client-cache';
-import { addDays, dateLabel, digits, fromIso, fromMin, hhmm, money, toMin } from '@/lib/format';
+import { addDays, dateLabel, digits, fromIso, fromMin, hhmm, money, servicePrice, toMin } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { cardShadow, font, mesh } from '@/theme/tokens';
@@ -93,7 +93,7 @@ function Body({ initial, onClose }: { initial: Appointment; onClose: () => void 
             <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
               {([
                 ['appt.service', a.serviceName], ['appt.team', a.staffName], ['appt.time', `${hhmm(a.startTime)} – ${hhmm(a.endTime)}`],
-                ['appt.payment', a.paymentStatus === 'PAID' ? tr('appt.paid') : money(a.price, cur) !== '—' ? `${money(a.price, cur)} · ${tr('appt.unpaid')}` : tr('appt.atSalon')],
+                ['appt.payment', a.paymentStatus === 'PAID' ? tr('appt.paid') : a.price != null ? `${servicePrice(a, cur)} · ${tr('appt.unpaid')}` : tr('appt.atSalon')],
               ] as const).map(([k, v]) => (
                 <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 38 }}>
                   <Text numberOfLines={1} style={{ fontFamily: font.r, fontSize: 13.5, color: t.muted }}>{tr(k)}</Text>

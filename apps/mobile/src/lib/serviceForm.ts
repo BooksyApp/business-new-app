@@ -3,6 +3,7 @@
  * Pure: no React Native imports, so the payload is unit-tested (serviceForm.test.ts). The screen (screens/Services.tsx) only edits a ServiceDraft.
  */
 import type { ServiceBody, ServiceFull } from './api-ext';
+import { priceMaxError } from './servicePrice';
 
 /** Decimal typed with comma or dot; NaN when empty/invalid (same as components/form `num`). */
 export const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
@@ -44,7 +45,7 @@ export function draftFromService(service: ServiceFull | null): ServiceDraft {
   };
 }
 
-export type FieldError = 'name' | 'price' | 'dur' | 'priceMax';
+export type FieldError = 'name' | 'price' | 'dur' | 'priceMax' | 'priceMaxLow';
 
 /** Which required fields are wrong (empty list = savable). */
 export function serviceErrors(d: ServiceDraft): FieldError[] {
@@ -53,7 +54,7 @@ export function serviceErrors(d: ServiceDraft): FieldError[] {
   if (!d.name.trim()) e.push('name');
   if (!Number.isFinite(m) || m <= 0 || m > 720) e.push('dur');
   if (!Number.isFinite(p) || p < 0) e.push('price');
-  else if (d.ptype === 'RANGE') { const hi = num(d.priceMax); if (!Number.isFinite(hi) || hi < p) e.push('priceMax'); }
+  else { const pm = priceMaxError(d.ptype, p, d.priceMax); if (pm) e.push(pm); } // RANGE needs a max >= min; FROM/FIXED/FREE never have one
   return e;
 }
 

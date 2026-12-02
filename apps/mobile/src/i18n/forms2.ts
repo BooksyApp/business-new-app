@@ -9,7 +9,7 @@ export const forms2En = {
     pFixed: 'Fixed', pFrom: 'From', pRange: 'Range', pFree: 'Free', priceMin: 'From', priceMax: 'To', freeNote: 'Shown to clients as free.',
     category: 'Category', noCategory: 'No category', catSearch: 'Search or type a new one', catCreate: 'Create “{{name}}”', catEmpty: 'No categories yet. Type a name to create one.',
     description: 'Description', descPh: 'What the client gets, in a sentence or two', color: 'Calendar colour', type: 'Service type',
-    errName: 'Enter a name', errDur: 'Pick a duration (up to 12 h)', errPrice: 'Enter a price', errPriceMax: 'The top price cannot be below the bottom one', errFix: 'Fix the highlighted fields',
+    errName: 'Enter a name', errDur: 'Pick a duration (up to 12 h)', errPrice: 'Enter a price', errPriceMax: 'The top price cannot be below the bottom one', errPriceMaxMissing: 'Enter the top price of the range', errFix: 'Fix the highlighted fields',
     all: 'Everyone', selected: '{{n}} of {{m}} selected', nobody: 'Nobody yet. Pick who performs it.', ownPrice: 'Own price and time', ownHint: 'Leave empty to use the service price.', ownSet: 'Own: {{v}}',
     online: 'Online booking', onlineHint: 'Clients can find and book it on booqi', interval: 'Booking step', intervalHint: 'How often start times are offered', intervalSalon: 'Salon setting',
     group: 'Group class', groupHint: 'Several clients book the same session', groupMax: 'Max participants',
@@ -39,7 +39,7 @@ export const forms2Az: typeof forms2En = {
     pFixed: 'Sabit', pFrom: 'Ən azı', pRange: 'Aralıq', pFree: 'Pulsuz', priceMin: 'Minimum', priceMax: 'Maksimum', freeNote: 'Müştəriyə pulsuz kimi görünəcək.',
     category: 'Kateqoriya', noCategory: 'Kateqoriyasız', catSearch: 'Axtarın və ya yenisini yazın', catCreate: '“{{name}}” yarat', catEmpty: 'Hələ kateqoriya yoxdur. Ad yazıb yaradın.',
     description: 'Təsvir', descPh: 'Müştəri nə alacaq, bir-iki cümlə', color: 'Təqvim rəngi', type: 'Xidmət növü',
-    errName: 'Adı yazın', errDur: 'Müddəti seçin (12 saata qədər)', errPrice: 'Qiyməti yazın', errPriceMax: 'Maksimum minimumdan az ola bilməz', errFix: 'Qırmızı xanalara baxın',
+    errName: 'Adı yazın', errDur: 'Müddəti seçin (12 saata qədər)', errPrice: 'Qiyməti yazın', errPriceMax: 'Maksimum minimumdan az ola bilməz', errPriceMaxMissing: 'Aralığın maksimum qiymətini yazın', errFix: 'Qırmızı xanalara baxın',
     all: 'Hamısı', selected: '{{m}} nəfərdən {{n}} seçilib', nobody: 'Hələ heç kim seçilməyib. Bu xidməti kim edir?', ownPrice: 'Fərdi qiymət və vaxt', ownHint: 'Boş qalsa, xidmətin öz qiyməti götürülür.', ownSet: 'Fərdi: {{v}}',
     online: 'Onlayn rezerv', onlineHint: 'Müştərilər booqi-də tapıb yazıla bilər', interval: 'Rezerv addımı', intervalHint: 'Başlama saatları hansı aralıqla təklif olunsun', intervalSalon: 'Salonun ayarı',
     group: 'Qrup dərsi', groupHint: 'Bir seansa bir neçə müştəri yazılır', groupMax: 'Maks. iştirakçı',
@@ -56,5 +56,13 @@ export const forms2Az: typeof forms2En = {
     wait: '{{n}} dəq fasilə', addWait: 'Fasilə əlavə et', together: 'Eyni vaxtda', anyone: 'İstənilən usta', specialist: 'Usta',
     pricing: 'Qiymət', priceSum: 'Xidmətlərin cəmi', priceSumHint: 'Xidmətlər dəyişəndə özü yenilənir', priceOwn: 'Öz qiyməti', priceOwnHint: 'Endirim və ya paket qiyməti', ownAmount: 'Combo qiyməti', save2: '{{v}} qənaət',
     total: 'Cəmi', start: 'Başlanğıc', extras: 'Əlavə', party: 'Maks. nəfər', moveUp: 'Yuxarı', moveDown: 'Aşağı', remove: 'Sil',
+  },
+};
+
+/** Russian: only the price-related editor strings so far; the rest falls back to English per key. */
+export const forms2Ru = {
+  fm: {
+    priceType: 'Тип цены', price: 'Цена', pFixed: 'Фиксированная', pFrom: 'От', pRange: 'Диапазон', pFree: 'Бесплатно', priceMin: 'Минимум', priceMax: 'Максимум', freeNote: 'Клиенты видят «Бесплатно».',
+    errPrice: 'Укажите цену', errPriceMax: 'Максимум не может быть ниже минимума', errPriceMaxMissing: 'Укажите максимальную цену диапазона',
   },
 };

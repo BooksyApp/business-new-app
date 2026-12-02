@@ -61,8 +61,17 @@ describe('service payload', () => {
   it('inline validation names the wrong fields', () => {
     const d = { ...draftFromService(null), name: ' ', dur: '0', price: '' };
     expect(serviceErrors(d)).toEqual(['name', 'dur', 'price']);
-    expect(serviceErrors({ ...d, name: 'A', dur: '30', price: '50', ptype: 'RANGE', priceMax: '40' })).toEqual(['priceMax']);
+    expect(serviceErrors({ ...d, name: 'A', dur: '30', price: '50', ptype: 'RANGE', priceMax: '40' })).toEqual(['priceMaxLow']);
     expect(serviceErrors({ ...d, name: 'A', dur: '721', price: '5' })).toEqual(['dur']);
+    const ok = { ...d, name: 'A', dur: '30', price: '50' };
+    expect(serviceErrors({ ...ok, ptype: 'RANGE', priceMax: '' })).toEqual(['priceMax']);
+    expect(serviceErrors({ ...ok, ptype: 'RANGE', priceMax: '50' })).toEqual([]);
+    for (const ptype of ['FROM', 'FIXED', 'FREE'] as const) expect(serviceErrors({ ...ok, ptype, priceMax: '' })).toEqual([]);
+  });
+  it('only a RANGE sends a priceMax (others send null, which clears a stale one)', () => {
+    const ok = { ...draftFromService(null), name: 'A', dur: '30', price: '50', priceMax: '80' };
+    expect(buildServiceBody({ ...ok, ptype: 'RANGE' }, true)).toMatchObject({ priceType: 'RANGE', priceMax: 80 });
+    for (const ptype of ['FROM', 'FIXED', 'FREE'] as const) expect(buildServiceBody({ ...ok, ptype }, true).priceMax).toBeNull();
   });
 });
 

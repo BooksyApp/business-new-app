@@ -94,7 +94,7 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
   const [active, setActive] = useState<Sec>('main');
 
   const errs = showErr ? serviceErrors(d) : [];
-  const err = (k: 'name' | 'price' | 'dur' | 'priceMax', msg: string) => (errs.includes(k) ? msg : null);
+  const err = (k: 'name' | 'price' | 'dur' | 'priceMax' | 'priceMaxLow', msg: string) => (errs.includes(k) ? msg : null);
   const activeStaff = (staff.data ?? []).filter((s) => s.isActive !== false);
   const catName = allCats.find((c) => String(c.id) === d.cat)?.name;
 
@@ -168,7 +168,7 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
         {d.ptype === 'FREE' ? null : d.ptype === 'RANGE' ? (
           <Pair>
             <FInput label={tr('fm.priceMin')} value={d.price} onChangeText={(v) => set('price', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('price', tr('fm.errPrice'))} />
-            <FInput label={tr('fm.priceMax')} value={d.priceMax} onChangeText={(v) => set('priceMax', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('priceMax', tr('fm.errPriceMax'))} />
+            <FInput label={tr('fm.priceMax')} value={d.priceMax} onChangeText={(v) => set('priceMax', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('priceMax', tr('fm.errPriceMaxMissing')) ?? err('priceMaxLow', tr('fm.errPriceMax'))} />
           </Pair>
         ) : (
           <FInput label={tr('fm.price')} value={d.price} onChangeText={(v) => set('price', v)} editable={mayPrice} keyboardType="decimal-pad" placeholder="0" suffix={cur === 'AZN' ? '₼' : cur} error={err('price', tr('fm.errPrice'))} />

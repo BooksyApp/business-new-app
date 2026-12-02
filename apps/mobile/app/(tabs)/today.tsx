@@ -24,7 +24,7 @@ import { rememberClients } from '@/lib/client-cache';
 import { clientPhoto, firstName, live, nextUp, nowMin, series } from '@/lib/day';
 import { useDockInset } from '@/lib/dock';
 import { useSafeAreaInsets } from '@/lib/insets';
-import { addDays, hhmm, money, toMin } from '@/lib/format';
+import { addDays, hhmm, money, servicePrice, toMin } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -213,7 +213,7 @@ export default function Today() {
                             {compact ? null : <T k="sm" lines={1} style={{ flex: 1 }}>{firstName(st?.name ?? a.staffName)}</T>}
                           </View>
                           <View style={{ width: compact ? undefined : 120, alignItems: 'flex-end' }}><UPill text={tr(`status.${a.status}`)} tone={TONE[a.status] ?? 'violet'} /></View>
-                          {compact ? null : <Text style={{ width: 90, textAlign: 'right', fontFamily: font.b, fontSize: 14, color: t.ink, fontVariant: ['tabular-nums'] }}>{a.price != null ? money(a.price, salon?.currency) : ''}</Text>}
+                          {compact ? null : <Text style={{ width: 90, textAlign: 'right', fontFamily: font.b, fontSize: 14, color: t.ink, fontVariant: ['tabular-nums'] }}>{a.price != null ? servicePrice(a, salon?.currency) : ''}</Text>}
                         </Pressable>
                       );
                     })}
