@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { BottomSheet } from '@/components/BottomSheet';
+import { DemoSheet } from '@/components/DemoSheet';
 import { Icon } from '@/components/Icon';
-import { Button, Field, Pill, T } from '@/components/kit';
+import { Button, Field, T } from '@/components/kit';
 import { BizPill } from '@/components/Opening';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
@@ -14,6 +14,7 @@ import { authErrorKey, otpErrorCode } from '@/lib/api-onboard';
 import { EmailCodeStep } from '@/components/EmailCodeStep';
 import type { AuthResponse } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { track } from '@/lib/funnel';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { usePlatform } from '@/lib/platform';
@@ -26,13 +27,15 @@ const AURA = 'radial-gradient(55% 32% at 12% 8%, rgba(216,204,255,.55), rgba(216
 export default function Login() {
   const { t } = useTheme();
   const ins = useSafeAreaInsets();
-  const { signedIn, enterDemo } = useApp();
+  const { signedIn } = useApp();
   const router = useRouter();
   const signupsOpen = usePlatform().signupsOpen; // closed by the admin: no "create account" link (sign in stays)
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Wrong email/password: the generic error plus a "no account yet?" card (never says whether the email exists).
+  const [badCreds, setBadCreds] = useState(false);
   const [show, setShow] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const pw = useRef<any>(null);
@@ -53,6 +56,7 @@ export default function Login() {
   async function submit() {
     setBusy(true);
     setError('');
+    setBadCreds(false);
     try {
       await enter(await api.login(email.trim(), password));
     } catch (e) {
@@ -63,7 +67,9 @@ export default function Login() {
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       const k = authErrorKey(e);
-      setError(e instanceof ApiError && e.status === 0 ? tr('common.offline') : k ? tr(k) : (e as Error).message);
+      const wrong = !k && isBadCredentials(e);
+      if (wrong) { setBadCreds(true); track('login_failed_shown'); }
+      setError(e instanceof ApiError && e.status === 0 ? tr('common.offline') : k ? tr(k) : wrong ? tr('wel.badCreds') : (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -77,6 +83,11 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, experimental_backgroundImage: AURA, opacity: t.dark ? 0.3 : 1 } as object} />
+      <Pressable onPress={() => router.push('/welcome')} accessibilityRole="link" hitSlop={8}
+        style={{ position: 'absolute', zIndex: 2, top: ins.top + 12, right: 16, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.7)', borderWidth: 1, borderColor: t.hair }}>
+        <Icon name="info" size={16} color={t.ink} />
+        <Text style={{ fontFamily: font.s, fontSize: 13, color: t.ink }}>{tr('wel.about')}</Text>
+      </Pressable>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: ins.top + 94, paddingBottom: ins.bottom + 24, flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center' }}>
           <Wordmark height={72} color={t.dark ? wordmarkOnDark : undefined} />
@@ -93,6 +104,21 @@ export default function Login() {
             <View accessibilityRole="alert" style={{ backgroundColor: t.gsoft, borderRadius: 16, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <Icon name="info" size={18} color={t.gink} />
               <Text style={{ flex: 1, fontFamily: font.s, fontSize: 13.5, lineHeight: 19, color: t.gink }}>{error}</Text>
+            </View>
+          ) : null}
+          {badCreds ? (
+            <View style={{ borderRadius: 20, padding: 16, backgroundColor: t.surface, borderWidth: 1, borderColor: t.hair, gap: 12, boxShadow: '0 1px 2px rgba(29,23,48,.04), 0 10px 24px -14px rgba(29,23,48,.22)' } as object}>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="store" size={20} color={t.vtext} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: font.b, fontSize: 15, lineHeight: 20, color: t.ink }}>{tr('wel.failTitle')}</Text>
+                  <Text style={{ fontFamily: font.r, fontSize: 13.5, lineHeight: 19, color: t.muted, marginTop: 2 }}>{tr('wel.failBody')}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                {signupsOpen ? <Button label={tr('wel.failCta')} size="sm" kind="dk" icon="user-plus" onPress={() => { track('login_failed_register_tap'); router.push('/register'); }} /> : null}
+                <Button label={tr('ob.forgotLink')} size="sm" kind="ghost" onPress={() => router.push('/forgot')} />
+              </View>
             </View>
           ) : null}
           <Button label={tr('v2.signIn')} onPress={() => void submit()} loading={busy} disabled={!email || !password} style={{ marginTop: 4 }} />
@@ -116,23 +142,16 @@ export default function Login() {
           ))}
         </View>
       </ScrollView>
-      <BottomSheet open={demoOpen} onClose={() => setDemoOpen(false)}>
-        <View style={{ paddingBottom: Math.max(ins.bottom, 12) }}>
-          <Pill text={tr('v2.demoPill')} tone="v" />
-          <T k="h1" style={{ fontSize: 24, marginTop: 12, marginBottom: 6 }}>{tr('v2.demoTitle')}</T>
-          <T k="body" color={t.muted} style={{ marginBottom: 16 }}>{tr('v2.demoBody')}</T>
-          {([['cal', 'v2.demoF1'], ['spark', 'v2.demoF2'], ['receipt', 'v2.demoF3']] as const).map(([i, k], n) => (
-            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: n ? 1 : 0, borderTopColor: t.hair }}>
-              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name={i} size={19} color={t.ink} /></View>
-              <Text style={{ fontFamily: font.b, fontSize: 14.5, color: t.ink }}>{tr(k)}</Text>
-            </View>
-          ))}
-          <Button label={tr('v2.demoTry')} onPress={() => { setDemoOpen(false); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); enterDemo(); }} style={{ marginTop: 14 }} />
-          <Button label={tr('v2.close')} kind="ghost" onPress={() => setDemoOpen(false)} style={{ marginTop: 8 }} />
-        </View>
-      </BottomSheet>
+      <DemoSheet open={demoOpen} onClose={() => setDemoOpen(false)} />
     </KeyboardAvoidingView>
   );
+}
+
+/** 401 (or a 400 that says so) from /public/auth/login: wrong email/phone or password. */
+function isBadCredentials(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return false;
+  if (e.status === 401) return true;
+  return e.status === 400 && /credential|password|invalid/i.test(e.message);
 }
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenError';

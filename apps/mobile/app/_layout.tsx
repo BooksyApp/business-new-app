@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import React, { useEffect, useState } from 'react';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -31,6 +31,7 @@ import { WebAlertHost, installWebAlert } from '@/components/WebAlertHost';
 
 // react-native-web's Alert.alert is a no-op: route it to an in-app dialog on web (native untouched).
 installWebAlert();
+import { trackAppOpen } from '@/lib/funnel';
 
 // Demo mode ("Demo-ya bax") answers API calls locally while it is on; a pass-through otherwise. Works in release builds.
 installDemoFetch();
@@ -55,6 +56,8 @@ function Shell() {
   const block = usePlatformBlock(demo);
   const router = useRouter();
   const desk = useIsDesktop();
+  // The welcome screen has its own wide two-column layout: no auth card frame around it.
+  const bare = usePathname() === '/welcome';
   // A tapped push notification opens its booking (or the alerts tab) once the user is signed in.
   useEffect(() => {
     if (status !== 'in') return;
@@ -83,6 +86,7 @@ function Shell() {
         screenLayout={desk ? ({ route, children }) => (DRAWER_ROUTES.has(route.name) ? <DesktopDrawer>{children}</DesktopDrawer> : children) : undefined}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />
+          <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
           <Stack.Screen name="register" />
           <Stack.Screen name="forgot" />
           <Stack.Screen name="accept-invite" />
@@ -110,7 +114,7 @@ function Shell() {
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <OfflineBanner />
       <AnnouncementBanner />
-      {desk ? (signedIn ? <DesktopShell>{stack}</DesktopShell> : <DesktopAuthFrame>{stack}</DesktopAuthFrame>) : stack}
+      {desk ? (signedIn ? <DesktopShell>{stack}</DesktopShell> : (bare ? stack : <DesktopAuthFrame>{stack}</DesktopAuthFrame>)) : stack}
     </>
   );
 }
@@ -121,6 +125,7 @@ export default function Root() {
     Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   const [locale, setLocale] = useState(0);
   useEffect(() => subscribeLocale(() => setLocale((n) => n + 1)), []);
+  useEffect(() => { trackAppOpen(); }, []);
   // Fonts failing or taking >3s must not hold the app hostage: fall back to system fonts.
   const [fontWait, setFontWait] = useState(true);
   useEffect(() => { const id = setTimeout(() => setFontWait(false), 3000); return () => clearTimeout(id); }, []);
