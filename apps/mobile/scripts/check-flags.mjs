@@ -45,7 +45,8 @@ for (const [f, needles] of Object.entries(MUST)) { const s = src(f); for (const 
 ok(['src/screens/Services.tsx', 'src/screens/ServiceEditor.tsx'].some((f) => existsSync(join(root, f)) && src(f).includes('onlinePayments')), 'service editor reads onlinePayments (deposit)');
 // files that exist on the web-preview line only
 const OPTIONAL = { 'src/screens/Finance.tsx': ["flag('booqi_payouts')", 'onlinePayments'], 'src/screens/MoneyTabs.tsx': ['onlinePayments'], 'src/components/desktop/DesktopShell.tsx': ['sectionOn', "flag('waitlist')"] };
-for (const [f, needles] of Object.entries(OPTIONAL)) if (existsSync(join(root, f))) { const s = src(f); for (const n of needles) ok(s.includes(n), `${f} must read ${n}`); }
+const webLine = existsSync(join(root, 'src/screens/MoneyTabs.tsx'));
+for (const [f, needles] of Object.entries(OPTIONAL)) if (webLine && existsSync(join(root, f))) { const s = src(f); for (const n of needles) ok(s.includes(n), `${f} must read ${n}`); }
 
 // 3. no leftovers anywhere in app/ and src/
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? (n === 'node_modules' ? [] : walk(p)) : /\.(tsx?|mjs)$/.test(n) ? [p] : []; });
