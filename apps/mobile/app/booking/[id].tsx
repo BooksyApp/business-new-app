@@ -18,7 +18,7 @@ import { can, canOnBooking, canOpen } from '@/lib/access';
 import { CheckoutSheet } from '@/components/CheckoutSheet';
 import { recallClient } from '@/lib/client-cache';
 import { clientPhoto } from '@/lib/day';
-import { calDaysAgo, dateLabel, fromIso, hhmm, money, sameDay } from '@/lib/format';
+import { calDaysAgo, dateLabel, fromIso, hhmm, money, sameDay, servicePrice } from '@/lib/format';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
@@ -120,7 +120,7 @@ export default function BookingDetail() {
               <KV lines={1} first icon="scissors" label={tr('v2.service')} value={a.serviceName ?? '-'} />
               <KV lines={1} icon="user" label={tr('v2.specialist')} value={m?.name ?? a.staffName ?? '-'} />
               <KV lines={1} icon="clock" label={tr('v2.time')} value={`${hhmm(a.startTime)} – ${hhmm(a.endTime)}, ${sameDay(day, salonNow()) ? tr('v2.today').toLowerCase() : dateLabel(day)}`} />
-              <KV lines={1} icon="wallet" label={tr('v2.price')} value={paid ? `${money(a.price, salon?.currency)} · ${tr('n4.paid')}` : `${money(a.price, salon?.currency)} · ${tr('v2.payAtSalon')}`} />
+              <KV lines={1} icon="wallet" label={tr('v2.price')} value={paid ? `${servicePrice(a, salon?.currency)} · ${tr('n4.paid')}` : `${servicePrice(a, salon?.currency)} · ${tr('v2.payAtSalon')}`} />
             </Card>
             {a.clientAddress ? <Card style={{ marginTop: 12, paddingVertical: 4, paddingHorizontal: 16 }}><KV first icon="pin" label={tr('pa.visitAddress')} value={a.clientAddress} />{a.travelFee ? <KV icon="car" label={tr('pa.travelFee')} value={money(a.travelFee, salon?.currency)} /> : null}</Card> : null}
             {a.promoCode || (a.status === 'CANCELLED' && a.cancellationReason) ? <Card style={{ marginTop: 12, paddingVertical: 4, paddingHorizontal: 16 }}>{a.promoCode ? <KV first icon="tag" label={tr('pa.promoCode')} value={a.promoCode} /> : null}{a.status === 'CANCELLED' && a.cancellationReason ? <KV first={!a.promoCode} icon="info" label={tr('pa.cancelReason')} value={a.cancellationReason} /> : null}</Card> : null}

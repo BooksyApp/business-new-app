@@ -8,6 +8,7 @@
     "android": "expo start --android --port 8083",
     "ios": "expo start --ios --port 8083",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "i18n:audit": "node scripts/i18n-audit.js",
     "perm:check": "node scripts/perm-audit.mjs --check",
     "perm:audit": "node scripts/perm-audit.mjs",

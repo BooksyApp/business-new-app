@@ -18,6 +18,7 @@ import { apiX, type Category, type ServiceBody, type ServiceFull } from '@/lib/a
 import { useApp } from '@/lib/app';
 import { can } from '@/lib/access';
 import { money, servicePrice } from '@/lib/format';
+import { priceMaxError } from '@/lib/servicePrice';
 import { Addons, Packages } from '@/screens/ServiceExtras';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -52,6 +53,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
   const [price, setPrice] = useState(service?.price != null ? String(service.price) : '');
   const [dur, setDur] = useState(service?.durationMinutes != null ? String(service.durationMinutes) : '60');
   const [priceMax, setPriceMax] = useState(service?.priceMax != null ? String(service.priceMax) : '');
+  const [triedSave, setTriedSave] = useState(false);
   const [ptype, setPtype] = useState<'FIXED' | 'FROM' | 'RANGE'>(service?.priceType ?? 'FIXED');
   const [deposit, setDeposit] = useState(service?.depositPercent != null ? String(service.depositPercent) : '');
   const [taxRate, setTaxRate] = useState(service?.taxRate != null ? String(service.taxRate) : '');
@@ -92,9 +94,11 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
       return;
     }
     const pmax = ptype === 'RANGE' ? num(priceMax) : null;
-    if (ptype === 'RANGE' && (!Number.isFinite(pmax) || (pmax as number) < p)) {
+    const pmErr = priceMaxError(ptype, p, priceMax);
+    if (pmErr) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      toast(tr('n5.priceMaxBad'), 'error');
+      setTriedSave(true);
+      toast(tr(pmErr === 'priceMax' ? 'n5.priceMaxMissing' : 'n5.priceMaxBad'), 'error');
       setTab('price');
       return;
     }
@@ -174,7 +178,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
                 <View style={{ flex: 1 }}><Field label={`${tr('n5.priceMax')} (${salon?.currency ?? 'AZN'})`} value={priceMax} onChangeText={setPriceMax} keyboardType="decimal-pad" editable={mayPrice} /></View>
               </View>
             ) : <Field label={`${tr('appt.price')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" editable={mayPrice} />}
-            {ptype === 'RANGE' && priceMax.trim() !== '' && num(priceMax) < num(price) ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: -6, marginBottom: 8 }}>{tr('n5.priceMaxBad')}</Text> : null}
+            {(() => { const e = priceMaxError(ptype, num(price), priceMax); const show = e === 'priceMaxLow' || (e === 'priceMax' && triedSave); return show ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: -6, marginBottom: 8 }}>{tr(e === 'priceMax' ? 'n5.priceMaxMissing' : 'n5.priceMaxBad')}</Text> : null; })()}
             {payOff ? null : <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />}
             <Field label={tr('sx.tax')} value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" />
             {service ? (

@@ -19,7 +19,7 @@ import { useApp } from '@/lib/app';
 import { usePlatform } from '@/lib/platform';
 import { can } from '@/lib/access';
 import { recallClient, rememberClients } from '@/lib/client-cache';
-import { calDaysAgo, dateLabel, digits, fromIso, hhmm, money } from '@/lib/format';
+import { calDaysAgo, dateLabel, digits, fromIso, hhmm, money, servicePrice } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -137,7 +137,7 @@ function ClientCard() {
                 <T k="body" color={t.muted} style={{ paddingVertical: 24, textAlign: 'center' }}>{tr('clients.noHistory')}</T>
               ) : (rec.data?.visits ?? []).map((v, i) => (
                 <KListItem key={v.id} first={i === 0} title={v.service_name ?? '-'} sub={`${dateLabel(fromIso(v.appointment_date))}${v.staff_name ? ` · ${v.staff_name}` : ''}`}
-                  right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{money(v.price, salon?.currency)}</Text>{v.status !== 'COMPLETED' ? <KPill tone={v.status === 'NO_SHOW' ? 'g' : 'fl'} text={tr(`status.${v.status as keyof typeof TONE}`)} /> : null}</View>} />
+                  right={<View style={{ alignItems: 'flex-end', gap: 4 }}><Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{servicePrice({ price: v.price, priceType: v.price_type, priceMax: v.price_max }, salon?.currency)}</Text>{v.status !== 'COMPLETED' ? <KPill tone={v.status === 'NO_SHOW' ? 'g' : 'fl'} text={tr(`status.${v.status as keyof typeof TONE}`)} /> : null}</View>} />
               ))}
             </View>
           ) : null}

@@ -17,7 +17,7 @@ import { api, ApiError, toDay, validId, type ClientWithStats, type Service, type
 import { useApp } from '@/lib/app';
 import { rememberClients } from '@/lib/client-cache';
 import { firstName } from '@/lib/day';
-import { addDays, dayMonth, fromIso, fromMin, money, servicePrice, sameDay, startOfWeek, toMin, weekdayLong, weekdayMini } from '@/lib/format';
+import { addDays, dayMonth, fromIso, fromMin, estimatedTotal, money, servicePrice, sameDay, startOfWeek, toMin, weekdayLong, weekdayMini } from '@/lib/format';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { toast } from '@/lib/toast';
 import { ToastHost } from '@/components/ToastHost';
@@ -259,7 +259,7 @@ function NewBooking() {
             </Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18 }}>
               <T k="body" color={t.muted}>{tr('v2.payLater')}</T>
-              <Text style={{ fontFamily: font.x, fontSize: 32, letterSpacing: -0.96, color: t.ink, fontVariant: ['tabular-nums'] }}>{money(svc.price, salon?.currency)}</Text>
+              <Text style={{ fontFamily: font.x, fontSize: 32, letterSpacing: -0.96, color: t.ink, fontVariant: ['tabular-nums'] }}>{estimatedTotal([svc], salon?.currency)}</Text>
             </View>
           </View>
         ) : null}

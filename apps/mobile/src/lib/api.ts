@@ -86,6 +86,8 @@ export interface Appointment {
   status: ApptStatus;
   paymentStatus: string | null;
   price?: number;
+  priceType?: 'FIXED' | 'FROM' | 'RANGE'; // FIXED once the visit is paid (final price); missing = FIXED
+  priceMax?: number | null;
   depositAmount?: number | null;
   depositPaid?: boolean | null;
   notes?: string;
@@ -157,6 +159,8 @@ export interface ClientRecord {
     start_time: string;
     service_name: string | null;
     price: number | null;
+    price_type?: string | null; // FIXED once paid; missing = FIXED
+    price_max?: number | null;
     status: string;
     staff_name: string | null;
   }[];

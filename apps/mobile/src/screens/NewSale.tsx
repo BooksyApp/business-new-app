@@ -9,7 +9,8 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Field, Screen, ServiceThumb } from '@/components/ui';
 import { Avatar as KAvatar, BackBar, Button as KButton, Card as KCard, Chip as KChip, ChipRow, CtaBar, Pill as KPill, T, Title } from '@/components/kit';
-import { t as tr } from '@/i18n';
+import { getLocale, t as tr } from '@/i18n';
+import { finalPriceHint, finalPriceWarning, isVariablePrice, priceText } from '@/lib/servicePrice';
 import { api } from '@/lib/api';
 import { apiX, type SaleBody } from '@/lib/api-ext';
 import { apiB } from '@/lib/api-biz';
@@ -25,7 +26,8 @@ import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 // perm-guard: sale.create (rendered by Sales only when sale.create)
 
-type Line = { key: number; serviceId?: string | number; productId?: string | number; name: string; price: number; qty: number };
+type Line = { key: number; serviceId?: string | number; productId?: string | number; name: string; price: number; qty: number; priceType?: string | null; priceMax?: number | null; minPrice?: number };
+const lineMin = (l: Line) => l.minPrice ?? l.price;
 type Tender = { key: number; method: 'CASH' | 'CARD_TERMINAL' | 'GIFT_CARD'; amount: string; code: string };
 const METHODS = ['CASH', 'CARD_TERMINAL', 'SPLIT', 'GIFT_CARD', 'MEMBERSHIP', 'PACKAGE'] as const;
 
@@ -79,7 +81,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
     void api.appointment(apptId).then((a) => {
       setAppt({ id: String(a.id), clientId: a.clientId != null ? String(a.clientId) : undefined });
       if (a.appointmentDate) setWhen([dateLabel(fromIso(a.appointmentDate)), a.startTime ? `${hhmm(a.startTime)}${a.endTime ? `–${hhmm(a.endTime)}` : ''}` : ''].filter(Boolean).join(' · '));
-      setLines([{ key: 1, serviceId: a.serviceId, name: a.serviceName ?? '', price: a.price ?? 0, qty: 1 }]);
+      setLines([{ key: 1, serviceId: a.serviceId, name: a.serviceName ?? '', price: a.price ?? 0, minPrice: a.price ?? 0, priceType: a.priceType, priceMax: a.priceMax, qty: 1 }]);
       if (a.staffId != null) setMaster(String(a.staffId));
       if (a.clientName) setClientName(a.clientName);
     }).catch((e) => { const m = (e as Error).message || tr('common.error'); setLoadErr(m); toast(m, 'error'); });
@@ -88,13 +90,16 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const disc = Math.min(sub, Math.max(0, num(discount) || 0));
   const tipN = Math.max(0, num(tip) || 0);
   const total = useMemo(() => Math.max(0, sub - disc) + tipN, [sub, disc, tipN]);
-  const add = (l: Omit<Line, 'key'>) => setLines((x) => [...x, { ...l, key: Date.now() + x.length }]);
+  // FROM / RANGE service: the line starts at the minimum and the salon types the real price (sent as unitPrice).
+  const [ptxt, setPtxt] = useState<Record<number, string>>({});
+  const setLinePrice = (k: number, v: string) => { setPtxt((m) => ({ ...m, [k]: v })); const n = num(v); setLines((x) => x.map((l) => (l.key === k ? { ...l, price: Number.isFinite(n) && n >= 0 ? n : 0 } : l))); };
+  const add = (l: Omit<Line, 'key'>) => setLines((x) => [...x, { ...l, minPrice: l.price, key: Date.now() + x.length }]);
   const qty = (k: number, d: number) => setLines((x) => x.flatMap((l) => (l.key !== k ? [l] : l.qty + d <= 0 ? [] : [{ ...l, qty: l.qty + d }])));
 
   const lineQty = (id: string, product: boolean) => lines.filter((l) => String(product ? l.productId : l.serviceId) === id && (product ? l.productId != null : l.productId == null && l.serviceId != null)).reduce((n, l) => n + l.qty, 0);
   const change = (it: PickItem, d: number) => {
     const ex = lines.find((l) => String(it.product ? l.productId : l.serviceId) === it.id && (it.product ? l.productId != null : l.productId == null));
-    if (ex) qty(ex.key, d); else if (d > 0) add(it.product ? { productId: it.id, name: it.name, price: it.price, qty: 1 } : { serviceId: it.id, name: it.name, price: it.price, qty: 1 });
+    if (ex) qty(ex.key, d); else if (d > 0) add(it.product ? { productId: it.id, name: it.name, price: it.price, qty: 1 } : { serviceId: it.id, name: it.name, price: it.price, priceType: it.priceType, priceMax: it.priceMax, qty: 1 });
   };
   const cartCount = lines.reduce((n, l) => n + l.qty, 0);
   const pkgPicked = (pkgs.data ?? []).find((p) => String(p.id) === pkgSel);
@@ -274,6 +279,13 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
               <View style={{ flex: 1 }}>
                 <T k="h3" lines={1}>{l.name}</T>
                 <T k="xs" color={t.muted}>{l.qty} × {money(l.price, cur)}</T>
+                {isVariablePrice(l) ? (
+                  <View style={{ gap: 2, marginTop: 6 }}>
+                    <Field label={`${priceText(getLocale()).final} (${cur ?? 'AZN'})`} value={ptxt[l.key] ?? String(l.price)} onChangeText={(v) => setLinePrice(l.key, v)} keyboardType="decimal-pad" />
+                    <T k="xs" color={t.muted}>{finalPriceHint({ ...l, price: lineMin(l), currency: cur }, getLocale())}</T>
+                    {finalPriceWarning({ ...l, price: lineMin(l) }, l.price, getLocale()) ? <T k="xs" color={t.gink}>{finalPriceWarning({ ...l, price: lineMin(l) }, l.price, getLocale())}</T> : null}
+                  </View>
+                ) : null}
               </View>
               <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{money(l.price * l.qty, cur)}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.fill, borderRadius: 18, padding: 2 }}>
