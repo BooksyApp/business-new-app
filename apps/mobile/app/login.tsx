@@ -123,10 +123,10 @@ export default function Login() {
           ) : null}
           <Button label={tr('v2.signIn')} onPress={() => void submit()} loading={busy} disabled={!email || !password} style={{ marginTop: 4 }} />
           <Button label={tr('v2.demoTry')} icon="eye" kind="ol" onPress={() => setDemoOpen(true)} />
-          <Pressable onPress={() => router.push('/forgot')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 2, minHeight: 36, justifyContent: 'center' }}>
+          {badCreds ? null : <Pressable onPress={() => router.push('/forgot')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 2, minHeight: 36, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.b, fontSize: 12.5, color: t.vtext }}>{tr('ob.forgotLink')}</Text>
-          </Pressable>
-          {signupsOpen ? <Pressable onPress={() => router.push('/register')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 0, minHeight: 36, justifyContent: 'center' }}>
+          </Pressable>}
+          {signupsOpen && !badCreds ? <Pressable onPress={() => router.push('/register')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 0, minHeight: 36, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.r, fontSize: 12.5, color: t.ink3 }}>{tr('v2.noSalon')} <Text style={{ fontFamily: font.b, color: t.vtext }}>{tr('v2.signUp')}</Text></Text>
           </Pressable> : null}
           <Pressable onPress={() => router.push('/accept-invite')} accessibilityRole="link" style={{ alignSelf: 'center', minHeight: 32, justifyContent: 'center' }}>

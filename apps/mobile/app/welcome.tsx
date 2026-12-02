@@ -82,7 +82,7 @@ export default function Welcome() {
   if (wide) {
     const front = SLIDES[active];
     const side = SLIDES.filter((_, i) => i !== active);
-    const shotH = Math.min(560, Math.max(380, height - 260));
+    const shotH = Math.min(520, Math.max(380, height - 300));
     return (
       <View style={{ flex: 1, backgroundColor: t.canvas }}>
         {glow}
@@ -119,7 +119,7 @@ export default function Welcome() {
               {side.map((s, n) => (
                 <Image key={s.title} source={s.img} accessible={false}
                   style={{ position: 'absolute', width: shotH * 0.78 * SHOT_RATIO, height: shotH * 0.78, borderRadius: 26, opacity: 0.92,
-                    transform: [{ translateX: (n ? 1 : -1) * shotH * 0.36 }, { rotate: `${n ? 7 : -7}deg` }], boxShadow: '0 24px 48px -24px rgba(29,23,48,.55)' } as object} />
+                    transform: [{ translateX: (n ? 1 : -1) * shotH * 0.24 }, { rotate: `${n ? 7 : -7}deg` }], boxShadow: '0 24px 48px -24px rgba(29,23,48,.55)' } as object} />
               ))}
               <Image source={front.img} accessibilityLabel={tr('wel.shotAlt', { title: tr(front.title) })}
                 style={{ width: shotH * SHOT_RATIO, height: shotH, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,.6)', boxShadow: '0 40px 80px -32px rgba(29,23,48,.6)' } as object} />
@@ -132,7 +132,7 @@ export default function Welcome() {
   }
 
   // Phone: the stage gets what is left after the header, copy and actions.
-  const shotH = Math.max(200, Math.min(440, height - ins.top - ins.bottom - 430));
+  const shotH = Math.max(170, Math.min(440, height - ins.top - ins.bottom - 470));
   const onScroll = Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
     useNativeDriver: false,
     listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {

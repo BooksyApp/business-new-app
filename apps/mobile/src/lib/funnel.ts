@@ -19,6 +19,7 @@ export type FunnelEvent =
 const ID_KEY = 'booqi.biz.anonId';
 let anonId: string | null = null;
 let opened = false;
+let last = { event: '', at: 0 };
 
 const isDemo = (): boolean => {
   try { return (require('@/demo') as { isDemo: () => boolean }).isDemo(); } catch { return false; }
@@ -81,6 +82,10 @@ async function send(event: FunnelEvent): Promise<void> {
 export function track(event: FunnelEvent): void {
   try {
     if (!enabled()) return;
+    // A screen that remounts (layout change, desktop frame swap) must not count twice.
+    const now = Date.now();
+    if (last.event === event && now - last.at < 2000) return;
+    last = { event, at: now };
     send(event).catch(() => {});
   } catch { /* never */ }
 }
