@@ -11,7 +11,7 @@ import { Btn, Card, Chip, ErrorState, Field, Header, Screen, Skeleton, StateView
 import { Button, EmptyState, ListItem, Pill as KPill } from '@/components/kit';
 import { PromoteSheet } from '@/components/PromoteSheet';
 import { ShareKit } from '@/components/ShareKit';
-import { ComingSoonBadge, ComingSoonNote } from '@/components/ComingSoon';
+import { marketingOn } from '@/lib/featureGates';
 import { usePlatform } from '@/lib/platform';
 import { LoyaltyView } from '@/screens/Loyalty';
 import { t as tr } from '@/i18n';
@@ -88,8 +88,9 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
   const title = view === 'campaigns' ? tr('mk.campaigns') : view === 'promos' ? tr('mk.promos') : view === 'auto' ? tr('mk.auto') : view === 'members' ? tr('x3.memberships') : view === 'loyalty' ? tr('x3.loyalty') : view === 'refs' ? tr('x3.referrals') : view === 'share' ? tr('sk.row') : tr('mk.title');
   const q = view === 'campaigns' ? camps : view === 'promos' ? promos : view === 'members' ? mem : view === 'refs' ? refs : view === 'auto' ? auto : null;
 
-  // "Tezliklə": the entry stays visible; its screen is dimmed and not tappable. promotions needs online payments too.
-  const offRow = (k: string) => (k === 'members' ? !pf.flag('memberships') : k === 'loyalty' ? !pf.flag('loyalty_cards') : k === 'refs' ? !pf.flag('platform_referral') : k === 'ads' ? !pf.flag('promotions') || !pf.onlinePayments : false);
+  // Hide at the root: rows (and their screens) behind a switch that is off are not offered; promotions needs online payments too.
+  const offRow = (k: string) => !marketingOn(k, pf);
+  useEffect(() => { if (pf.loaded && view !== 'home' && offRow(view)) { if (view === initialView) onBack(); else setView('home'); } }, [pf.loaded, view, pf.onlinePayments, pf.flag('memberships'), pf.flag('loyalty_cards'), pf.flag('platform_referral')]); // eslint-disable-line react-hooks/exhaustive-deps
   let content: ReactNode;
   if (view === 'home') {
     const rows = ([
@@ -101,12 +102,12 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
       { k: 'loyalty', icon: 'star', title: tr('x3.loyalty'), sub: tr('mk.loySub') },
       { k: 'refs', icon: 'share', title: tr('x3.referrals'), sub: tr('mk.refsSub') },
       { k: 'ads', icon: 'send', title: tr('v3.adsRow'), sub: tr('v3.adsRowSub') },
-    ] as { k: View_ | 'ads'; icon: string; title: string; sub: string }[]).filter((r) => ({ share: true, campaigns: canAny(salon, 'campaign.view', 'campaign.create'), promos: canAny(salon, 'promo.view', 'promo.manage'), auto: can(salon, 'automation.manage'), members: can(salon, 'package.view') && canAny(salon, 'membership.manage', 'membership.members'), loyalty: canAny(salon, 'loyalty.view', 'loyalty.manage'), refs: canAny(salon, 'referral.view', 'referral.manage'), ads: canOpen(salon, 'promotion') } as Record<string, boolean>)[r.k]);
+    ] as { k: View_ | 'ads'; icon: string; title: string; sub: string }[]).filter((r) => !offRow(r.k)).filter((r) => ({ share: true, campaigns: canAny(salon, 'campaign.view', 'campaign.create'), promos: canAny(salon, 'promo.view', 'promo.manage'), auto: can(salon, 'automation.manage'), members: can(salon, 'package.view') && canAny(salon, 'membership.manage', 'membership.members'), loyalty: canAny(salon, 'loyalty.view', 'loyalty.manage'), refs: canAny(salon, 'referral.view', 'referral.manage'), ads: canOpen(salon, 'promotion') } as Record<string, boolean>)[r.k]);
     content = (
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
         {rows.map((r, i) => (
           <ListItem key={r.k} first={i === 0} title={r.title} sub={r.sub} lead={tile(r.icon)}
-            right={offRow(r.k) ? <ComingSoonBadge /> : r.k === 'ads' ? <KPill text={tr('v3.paid')} /> : <Icon name="chev" size={18} color={t.muted} />}
+            right={r.k === 'ads' ? <KPill text={tr('v3.paid')} /> : <Icon name="chev" size={18} color={t.muted} />}
             onPress={() => (r.k === 'ads' ? setPromoOpen(true) : setView(r.k))} />
         ))}
       </ScrollView>
@@ -193,7 +194,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
     );
   }
 
-  if (view !== 'home' && offRow(view)) content = (<View style={{ flex: 1 }}><View style={{ paddingHorizontal: 20, paddingBottom: 10 }}><ComingSoonNote kind="feature" /></View><View pointerEvents="none" accessibilityState={{ disabled: true }} style={{ flex: 1, opacity: 0.6 }}>{content}</View></View>);
+  if (view !== 'home' && offRow(view)) content = <Skeleton rows={3} />;
   return (
     <Screen>
       <Header title={title} subtitle={view === 'home' ? salon?.name : undefined} onBack={goBack} />
@@ -261,7 +262,7 @@ export function Marketing({ onBack, initialView }: { onBack: () => void; initial
         ) : null}
         <View style={{ height: 16 }} />
       </BottomSheet>
-      <PromoteSheet open={promoOpen} onClose={() => setPromoOpen(false)} />
+      {offRow('ads') ? null : <PromoteSheet open={promoOpen} onClose={() => setPromoOpen(false)} />}
     </Screen>
   );
 }

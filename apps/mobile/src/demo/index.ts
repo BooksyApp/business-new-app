@@ -25,7 +25,7 @@ export function enterDemo() {
   const d = buildDemo();
   routes = d.routes; on = true;
   subs.forEach((f) => f(true));
-  void refreshPlatform(true); // demo answers /public/platform with the closed state
+  void refreshPlatform(true); // demo answers /public/platform with every switch ON (the sample salon shows all features)
   return d;
 }
 export function exitDemo() { on = false; routes = []; subs.forEach((f) => f(false)); void refreshPlatform(true); }

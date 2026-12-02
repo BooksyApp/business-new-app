@@ -13,6 +13,8 @@ import { api, type Appointment } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { apiX, type SaleBody } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { methodOn } from '@/lib/featureGates';
+import { usePlatform } from '@/lib/platform';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -38,6 +40,7 @@ export function CheckoutSheet({ a, open, onClose, onDone }: { a: Appointment; op
 
 /** Same content without its own sheet: rendered inside BookingSheet (a nested Modal would be dropped by iOS). */
 export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: () => void; onDone: () => void }) {
+  const pf = usePlatform();
   const open = true;
   const { t } = useTheme();
   const { salon, bump } = useApp();
@@ -147,7 +150,7 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
             <Field placeholder={tr('n4.tipCustom')} value={tipCustom} onChangeText={setTipCustom} keyboardType="decimal-pad" />
             <T k="h2">{tr('n4.payMethod')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {METHODS.map((m) => {
+              {METHODS.filter((m) => methodOn(m.k, pf)).map((m) => {
                 const on = method === m.k;
                 return (
                   <Pressable key={m.k} onPress={() => setMethod(m.k)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={m.label()}

@@ -16,6 +16,7 @@ import { t as tr } from '@/i18n';
 import { api, toDay, type Appointment, type ClientWithStats, type Staff } from '@/lib/api';
 import { apiX } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { salonShareLink } from '@/lib/config';
 import { SetupChecklist } from '@/components/SetupChecklist';
 import { LocationCard } from '@/components/LocationCard';
@@ -43,6 +44,7 @@ export default function Today() {
   const router = useRouter();
   const W = useContentWidth();
   const { salon, salons, version, bump, badges, chatUnread } = useApp();
+  const wlOn = usePlatform().flag('waitlist');
   const inset = useDockInset(24);
   const ins = useSafeAreaInsets();
   const sid = salon?.id ?? '';
@@ -284,7 +286,7 @@ export default function Today() {
         refreshControl={<RefreshControl refreshing={range.refreshing} onRefresh={() => { void range.reload(); void staff.reload(); }} tintColor={t.violet} />}>
         <TopBar title={shortName} onTitle={salons.length > 1 ? () => router.push('/salons') : undefined}
           right={<>
-            <IconBtn icon="bell" label={tr('v2.notifications')} dot={badges.inbox > 0 || badges.waitlist > 0} onPress={() => router.push('/notifications')} />
+            <IconBtn icon="bell" label={tr('v2.notifications')} dot={badges.inbox > 0 || (wlOn && badges.waitlist > 0)} onPress={() => router.push('/notifications')} />
             {canOpen(salon, 'messages') ? <IconBtn icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.push('/section/messages')} /> : null}
             <IconBtn icon="plus" label={tr('v2.create')} onPress={() => setQuick(true)} />
           </>} />

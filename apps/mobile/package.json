@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "perm:check": "node scripts/perm-audit.mjs --check",
-    "perm:audit": "node scripts/perm-audit.mjs"
+    "perm:audit": "node scripts/perm-audit.mjs",
+    "test:flags": "node scripts/check-flags.mjs"
   },
   "dependencies": {
     "@booqi/business-shared": "*",

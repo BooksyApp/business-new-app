@@ -8,7 +8,6 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Btn, Card, ErrorState, Field, Pill, Skeleton, StateView } from '@/components/ui';
 import { t as tr } from '@/i18n';
-import { ComingSoonGate, ComingSoonNote } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { toDay } from '@/lib/api';
 import { apiM, type PayoutBatch } from '@/lib/api-money';
@@ -27,7 +26,6 @@ const d = (s?: string | null) => (s ? dateLabel(fromIso(String(s).slice(0, 10)))
 /** Money > Payouts: what online payments will pay out next, bank, and the history of batches with their lines. */
 export function PayoutsTab({ sid, cur }: { sid: string; cur?: string }) {
   const { t } = useTheme();
-  const walletOff = !usePlatform().walletEnabled; // payout history stays readable
   const q = useLoad(() => apiM.payouts(sid), [sid]);
   const [open, setOpen] = useState<string | null>(null);
   const [full, setFull] = useState<Record<string, PayoutBatch>>({});
@@ -44,7 +42,6 @@ export function PayoutsTab({ sid, cur }: { sid: string; cur?: string }) {
   const tone = (s: string) => (s === 'PAID' ? 'ok' : s === 'FAILED' ? 'guava' : s === 'IN_TRANSIT' ? 'violet' : 'muted') as 'ok' | 'guava' | 'violet' | 'muted';
   return (
     <>
-      {walletOff ? <ComingSoonNote kind="wallet" /> : null}
       <Card style={{ gap: 2 }}>
         <Text style={{ fontFamily: font.x, fontSize: 16, color: t.ink }}>{tr('mn.pending')}</Text>
         <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{[o.pending?.periodStart && o.pending?.periodEnd ? tr('mn.period', { a: d(o.pending.periodStart), b: d(o.pending.periodEnd) }) : '', o.pending?.expectedOn ? tr('mn.expectedOn', { d: d(o.pending.expectedOn) }) : ''].filter(Boolean).join(' · ')}</Text>
@@ -158,10 +155,10 @@ export function MoneySettingsTab({ sid }: { sid: string }) {
       <ToggleRow label={tr('mn.tipsOn')} value={tips} onChange={setTips} />
       <Field label={tr('mn.tipPresets')} value={f.presets} onChangeText={set('presets')} keyboardType="numbers-and-punctuation" />
       {sh(tr('mn.bank'))}
-      <ComingSoonGate off={payOff} kind="payment">
+      {payOff ? null : <>
       <Field label={tr('mn.payoutAccount')} value={f.acc} onChangeText={set('acc')} />
       <Field label={tr('mn.payoutIban')} value={f.iban} onChangeText={set('iban')} autoCapitalize="characters" autoCorrect={false} />
-      </ComingSoonGate>
+      </>}
       {q.data.platform_fee_percent != null ? <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('mn.platformFee', { p: N(q.data.platform_fee_percent) })}</Text> : null}
       <Btn label={tr('common.save')} loading={busy} onPress={() => void save()} />
     </>

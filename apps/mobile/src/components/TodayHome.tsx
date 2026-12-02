@@ -13,6 +13,7 @@ import { Avatar, Card, Circ, SectionTitle, Skeleton } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { api, toDay, type Appointment, type ClientWithStats } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { recallClient, rememberClients } from '@/lib/client-cache';
 import { useDockInset } from '@/lib/dock';
 import { dayMonth, hhmm, money, toMin, weekdayLong } from '@/lib/format';
@@ -26,6 +27,7 @@ export function TodayHome({ onOpen, onBlock, onCalendar }: { onOpen: (a: Appoint
   const { t } = useTheme();
   const router = useRouter();
   const { salon, user, version, bump, badges } = useApp();
+  const wlOn = usePlatform().flag('waitlist');
   const inset = useDockInset(24);
   const sid = salon?.id ?? '';
   const now = salonNow();
@@ -62,7 +64,7 @@ export function TodayHome({ onOpen, onBlock, onCalendar }: { onOpen: (a: Appoint
         <Avatar name={salon?.name ?? ''} size={46} uri={(salon as { logoUrl?: string } | null)?.logoUrl} />
         <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.b, fontSize: 16, color: t.muted }}>{salon?.name}</Text>
         <Circ icon="cal" label={tr('calendar.title')} onPress={onCalendar} />
-        <Circ icon="bell" label={tr('tabs.notifications')} badge={badges.pending + badges.waitlist + badges.inbox} onPress={() => router.navigate('/notifications')} />
+        <Circ icon="bell" label={tr('tabs.notifications')} badge={badges.pending + (wlOn ? badges.waitlist : 0) + badges.inbox} onPress={() => router.navigate('/notifications')} />
       </View>
       <View>
         <Text style={{ fontFamily: font.s, fontSize: 15.5, color: t.muted }}>{weekdayLong(now)} · {dayMonth(now)}</Text>

@@ -15,6 +15,7 @@ import { Avatar as KAvatar, BackBar, Button as KButton, Card as KCard, EmptyStat
 import { t as tr } from '@/i18n';
 import { api, type Client, type ClientWithStats } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { can } from '@/lib/access';
 import { recallClient, rememberClients } from '@/lib/client-cache';
 import { calDaysAgo, dateLabel, digits, fromIso, hhmm, money } from '@/lib/format';
@@ -52,7 +53,8 @@ export function ClientCardView({ idKey, embedded }: { idKey: string; embedded?: 
   const rec = useLoad(() => (client?.id ? api.clientRecord(salon?.id ?? '', client.id) : Promise.resolve(null)), [client?.id]);
   const crm = useLoad(() => (client?.id && salon ? apiB.crm(salon.id, client.id).catch(() => null) : Promise.resolve(null)), [client?.id]);
   const bal = useLoad(() => (client?.id ? apiB.balance(client.id).catch(() => null) : Promise.resolve(null)), [client?.id]);
-  const pts = useLoad(() => (client?.id && salon ? apiB.loyalty(salon.id, client.id).catch(() => null) : Promise.resolve(null)), [client?.id]);
+  const lcOn = usePlatform().flag('loyalty_cards');
+  const pts = useLoad(() => (lcOn && client?.id && salon ? apiB.loyalty(salon.id, client.id).catch(() => null) : Promise.resolve(null)), [client?.id]);
   const [reason, setReason] = useState('');
   const [settle, setSettle] = useState('');
   const [crmBusy, setCrmBusy] = useState(false);
@@ -188,7 +190,7 @@ export function ClientCardView({ idKey, embedded }: { idKey: string; embedded?: 
               </KCard>
               <ClientPackages clientId={String(client.id)} clientName={name} />
               <KCard style={{ padding: 16, gap: 4 }}>
-                {pts.data ? <Row label={tr('ad.points')} value={String(pts.data.pointsBalance ?? pts.data.points_balance ?? 0)} /> : null}
+                {lcOn && pts.data ? <Row label={tr('ad.points')} value={String(pts.data.pointsBalance ?? pts.data.points_balance ?? 0)} /> : null}
                 {bal.data ? <Row label={bal.data.outstanding > 0 ? tr('ad.owes') : tr('ad.credit')} value={money(bal.data.outstanding > 0 ? bal.data.outstanding : bal.data.credit, salon?.currency)} /> : null}
                 {bal.data && bal.data.outstanding > 0 && can(salon, 'client.balance') ? (
                   <>

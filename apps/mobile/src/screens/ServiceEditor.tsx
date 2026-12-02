@@ -7,7 +7,6 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Avatar, Header, Screen, Skeleton, Toggle } from '@/components/ui';
 import { t as tr } from '@/i18n';
-import { ComingSoonGate } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { apiB, type PeakRule } from '@/lib/api-biz';
@@ -67,7 +66,9 @@ function Pair({ children }: { children: [React.ReactNode, React.ReactNode] }) {
 export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }: { service: ServiceFull | null; cats: Category[]; onClose: () => void; onSaved: (next?: boolean) => void; onCatsChanged: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
-  const payOff = !usePlatform().onlinePayments;
+  const plat = usePlatform();
+  const payOff = !plat.onlinePayments;
+  const pkgOn = plat.flag('packages');
   // Role keys: save needs service.create / service.edit, the price fields service.price, archiving service.delete.
   const maySave = can(salon, service ? 'service.edit' : 'service.create'); const mayPrice = can(salon, 'service.price') || (!service && can(salon, 'service.create'));
   const desk = useIsDesktop();
@@ -283,9 +284,9 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
           </Pair>
           <FSelect label={tr('fm.parallel')} value={parLabel(d.parallel)} onPress={() => setSheet('par')} />
           <FSelect label={tr('fm.tax')} value={taxLabel(d.taxRate)} onPress={() => setSheet('tax')} />
-          <ComingSoonGate off={payOff} kind="payment">
+          {payOff ? null : (
           <FInput label={`${tr('fm.deposit')} · ${tr('fm.depositHint')}`} value={d.deposit} onChangeText={(v) => set('deposit', v)} keyboardType="number-pad" placeholder="0" suffix="%" />
-          </ComingSoonGate>
+          )}
           {(rtypes.data ?? []).length ? <FSelect label={tr('fm.resource')} value={(rtypes.data ?? []).find((r) => String(r.id) === d.resId)?.name ?? tr('hx.resNone')} onPress={() => setSheet('res')} /> : null}
           <Pair>
             <FInput label={tr('fm.availFrom')} value={d.availFrom} onChangeText={(v) => set('availFrom', v)} placeholder="2026-12-01" keyboardType="numbers-and-punctuation" maxLength={10} />
@@ -358,7 +359,7 @@ export function ServiceEditor({ service, cats, onClose, onSaved, onCatsChanged }
       <SelectSheet open={sheet === 'cat'} onClose={() => setSheet(null)} title={tr('fm.category')} search onCreate={can(salon, 'category.manage') ? createCat : undefined} emptyText={tr('fm.catEmpty')} value={d.cat} onPick={(v) => set('cat', v)}
         options={[{ value: '', label: tr('fm.noCategory') }, ...allCats.map((c) => ({ value: String(c.id), label: c.name }))]} />
       <SelectSheet open={sheet === 'type'} onClose={() => setSheet(null)} title={tr('fm.type')} value={d.stype} onPick={(v) => set('stype', v)}
-        options={['standard', 'package', 'course'].map((v) => ({ value: v, label: typeLabel(v) }))} />
+        options={['standard', 'package', 'course'].filter((v) => v === 'standard' || pkgOn || v === d.stype).map((v) => ({ value: v, label: typeLabel(v) }))} />
       <SelectSheet open={sheet === 'int'} onClose={() => setSheet(null)} title={tr('fm.interval')} value={d.bInt} onPick={(v) => set('bInt', v)}
         options={[...INTERVALS, ...(INTERVALS.includes(d.bInt) ? [] : [d.bInt])].map((v) => ({ value: v, label: intLabel(v) }))} />
       <SelectSheet open={sheet === 'par'} onClose={() => setSheet(null)} title={tr('fm.parallel')} value={d.parallel} onPick={(v) => set('parallel', v)}

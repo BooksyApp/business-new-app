@@ -9,7 +9,6 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Button as KButton, Pill, Segmented, T } from '@/components/kit';
 import { Btn, Chip, ErrorState, Field, Header, Screen, Skeleton, StickyCta, Toggle } from '@/components/ui';
 import { getLocale, t as tr } from '@/i18n';
-import { ComingSoonNote } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
@@ -372,7 +371,6 @@ export function SubscriptionCard() {
   ];
   return (
     <View>
-      {payOff ? <View style={{ marginBottom: 10 }}><ComingSoonNote kind="payment" /></View> : null}
       <View style={{ backgroundColor: t.surface, borderRadius: 20, padding: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="crown" size={22} color={t.vtext} /></View>
@@ -401,10 +399,10 @@ export function SubscriptionCard() {
           {stats.map((r, i) => <InfoRow key={r.label} first={i === 0} label={r.label} value={r.value} />)}
         </SetGroup>
       ) : null}
-      <View style={{ marginTop: 18, backgroundColor: t.surface, borderRadius: 16, padding: 16, gap: 12 }}>
+      {payOff ? null : <View style={{ marginTop: 18, backgroundColor: t.surface, borderRadius: 16, padding: 16, gap: 12 }}>
         <T k="t2" lines={2} color={t.muted}>{tr('set.webOnly')}</T>
         <KButton kind="fl" icon="globe" label={tr('set.openBilling')} onPress={() => { Linking.openURL(`${WEB_BASE}/manage`).catch(() => {}); }} />
-      </View>
+      </View>}
     </View>
   );
 }

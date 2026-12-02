@@ -5,7 +5,6 @@ import { Icon } from '@/components/Icon';
 import { Button, Chip, Pill, Segmented, T } from '@/components/kit';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { ComingSoonNote } from '@/components/ComingSoon';
 import { t as tr } from '@/i18n';
 import { usePlatform } from '@/lib/platform';
 import { useTheme } from '@/theme/ThemeContext';
@@ -26,6 +25,8 @@ export function PromoteSheet({ open, onClose }: { open: boolean; onClose: () => 
   const closed = !pf.flag('promotions') || !pf.onlinePayments;
   const [soon, setSoon] = useState(false);
   useEffect(() => { if (open) setSoon(false); }, [open]);
+  // Switch turned off while the sheet is open: close it (the entry itself is hidden by its parents).
+  useEffect(() => { if (open && pf.loaded && closed) onClose(); }, [open, pf.loaded, closed]); // eslint-disable-line react-hooks/exhaustive-deps
   const tog = (k: string) => setAud((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]));
   const AUD: [string, string][] = [['city', tr('v3.adCity')], ['near', tr('v3.adNear')], ['age', tr('v3.adAge')], ['int', tr('v3.adInterest')]];
   return (
@@ -43,7 +44,6 @@ export function PromoteSheet({ open, onClose }: { open: boolean; onClose: () => 
             <T k="h1" style={{ fontSize: 22 }}>{tr('v3.adTitle')}</T>
             <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: t.gsoft, justifyContent: 'center' }}><Text style={{ fontFamily: font.b, fontSize: 12, color: t.gink }}>{tr('v3.paidAd')}</Text></View>
           </View>
-          {closed ? <View style={{ marginTop: 8 }}><ComingSoonNote kind="promotion" /></View> : null}
           <T k="sm" color={t.muted}>{tr('v3.adIntro')}</T>
           <T k="xs" color={t.ink3} style={{ fontFamily: font.b, letterSpacing: 0.8, marginTop: 16, marginBottom: 8 }}>{tr('v3.adGoal')}</T>
           <Segmented items={[{ k: 'book', label: tr('v3.adGoalBook') }, { k: 'reach', label: tr('v3.adGoalReach') }]} value={goal} onChange={setGoal} />
@@ -61,7 +61,7 @@ export function PromoteSheet({ open, onClose }: { open: boolean; onClose: () => 
             ))}
           </View>
           <T k="xs" color={t.ink3} style={{ marginTop: 10 }}>{tr('v3.adDisclaimer')}</T>
-          <Button label={tr('v3.adPick')} block size="lg" disabled={closed} onPress={() => setSoon(true)} style={{ marginTop: 12 }} />
+          <Button label={tr('v3.adPick')} block size="lg" onPress={() => setSoon(true)} style={{ marginTop: 12 }} />
         </View>
       )}
     </BottomSheet>

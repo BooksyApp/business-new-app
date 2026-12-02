@@ -13,7 +13,7 @@ import { Avatar, IconBtn, Photo, Pill, SecHead, T, TopBar } from '@/components/k
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from '@/lib/insets';
 import { SUPPORTED, getLocale, setLocale, t as tr, type StringKey } from '@/i18n';
-import { ComingSoonBadge } from '@/components/ComingSoon';
+import { sectionOn } from '@/lib/featureGates';
 import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/app';
@@ -32,8 +32,8 @@ export default function More() {
   const router = useRouter();
   const { user, salon, salons, signOut, version, badges, demo, exitDemo } = useApp();
   const pf = usePlatform();
-  // Entries stay open (their screen explains), only badged "Tezliklə" while the admin switch is off.
-  const soonOf = (k: string) => (k === 'promotion' ? !pf.flag('promotions') || !pf.onlinePayments : k === 'giftcards' ? !pf.flag('gift_cards') : k === 'shop' ? !pf.onlinePayments : k === 'loyaltycards' ? !pf.flag('loyalty_cards') : false);
+  // Hide at the root: an entry whose admin switch is off is not listed at all (src/lib/featureGates.ts).
+  const flagged = (k: string) => sectionOn(k, pf);
   const inset = useDockInset(16);
   const ins = useSafeAreaInsets();
   const W = useContentWidth();
@@ -61,16 +61,16 @@ export default function More() {
     { k: 'offers', icon: 'tag', title: L('x2.offers') }, { k: 'shop', icon: 'bag', title: L('x2.shop') }, { k: 'branches', icon: 'map', title: L('x2.branches') },
     { k: 'profile', icon: 'store', title: L('pf.title') }, { k: 'rota', icon: 'clock', title: L('x2.rota') }, { k: 'roles', icon: 'shield', title: L('rl.title') }, { k: 'integrations', icon: 'lock', title: L('ig.title') },
   ];
-  const shownTiles = tiles.filter(([, , k]) => canOpen(salon, k));
+  const shownTiles = tiles.filter(([, , k]) => canOpen(salon, k) && flagged(k));
+  const shownRest = rest.filter((r) => canOpen(salon, r.k) && flagged(r.k));
   const open = (k: string) => (k === 'link' ? void Share.share({ message: `${salon?.name ?? 'booqi'} · ${salonShareLink(salon)}` }).catch(() => {}) : go(k));
-  const Menu = ({ rows }: { rows: { key: string; icon: string; title: string; sub?: string; danger?: boolean; soon?: boolean; on: () => void }[] }) => (
+  const Menu = ({ rows }: { rows: { key: string; icon: string; title: string; sub?: string; danger?: boolean; on: () => void }[] }) => (
     <View style={{ marginHorizontal: 20, backgroundColor: t.surface, borderRadius: 20, paddingHorizontal: 16, ...cardShadow }}>
       {rows.map((r, i) => (
         <Pressable key={r.key} onPress={r.on} noScale accessibilityRole="button" accessibilityLabel={r.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, borderTopWidth: i ? 1 : 0, borderTopColor: t.hair }}>
           <Icon name={r.icon} size={21} color={r.danger ? t.gink : t.ink} />
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.r, fontSize: 15, color: r.danger ? t.gink : t.ink }}>{r.title}</Text>
           {r.sub ? <Text numberOfLines={1} style={{ maxWidth: '45%', fontFamily: font.r, fontSize: 14, color: t.ink3 }}>{r.sub}</Text> : null}
-          {r.soon ? <ComingSoonBadge /> : null}
           {r.danger ? null : <Icon name="chev" size={16} color={t.ink3} />}
         </Pressable>
       ))}
@@ -108,8 +108,8 @@ export default function More() {
         </View>
         <SecHead title={tr('v2.salon')} />
         <Menu rows={salonRows.filter((r) => canOpen(salon, r.k)).map((r) => ({ key: r.k, icon: r.icon, title: r.title, sub: r.sub, on: () => open(r.k) }))} />
-        {rest.some((r) => canOpen(salon, r.k)) ? <SecHead title={tr('v2.allSections')} /> : null}
-        {rest.some((r) => canOpen(salon, r.k)) ? <Menu rows={rest.filter((r) => canOpen(salon, r.k)).map((r) => ({ key: r.k, icon: r.icon, title: r.title, soon: soonOf(r.k), on: () => go(r.k) }))} /> : null}
+        {shownRest.length ? <SecHead title={tr('v2.allSections')} /> : null}
+        {shownRest.length ? <Menu rows={shownRest.map((r) => ({ key: r.k, icon: r.icon, title: r.title, on: () => go(r.k) }))} /> : null}
         <SecHead title={tr('v2.account')} />
         <Menu rows={[
           { key: 'notif', icon: 'bell', title: tr('v2.notifications'), sub: badges.inbox ? String(badges.inbox) : undefined, on: () => router.push('/notifications') },

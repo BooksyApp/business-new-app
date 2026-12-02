@@ -7,6 +7,8 @@ import { Wordmark } from '@/components/Wordmark';
 import { Avatar, DemoPill } from '@/components/kit';
 import { t as tr, type StringKey } from '@/i18n';
 import { can, canOpen } from '@/lib/access';
+import { sectionOn } from '@/lib/featureGates';
+import { usePlatform } from '@/lib/platform';
 import { useApp } from '@/lib/app';
 import { dayMonth, weekdayLong } from '@/lib/format';
 import { salonNow } from '@/lib/salonClock';
@@ -68,10 +70,12 @@ function Sidebar({ active }: { active: string | null }) {
   const { salon, salons, badges } = useApp();
   const logo = (salon as { logoUrl?: string } | null)?.logoUrl;
   // PERMS-2026-12: an item shows only when the role may open it (or one of its group's sections); a group opens on its first allowed section.
-  const visible = (it: NavItem) => (it.group ? it.group.some((g) => canOpen(salon, g.k)) : canOpen(salon, it.k));
+  const pf = usePlatform();
+  const may = (k: string) => canOpen(salon, k) && sectionOn(k, pf); // admin switch off: not in the nav at all
+  const visible = (it: NavItem) => (it.group ? it.group.some((g) => may(g.k)) : may(it.k));
   const routed = (it: NavItem): NavItem => {
     if (!it.group) return it;
-    const first = it.group.find((g) => canOpen(salon, g.k));
+    const first = it.group.find((g) => may(g.k));
     if (!first || first === it.group[0] || it.k === 'settings') return it; // Ayarlar opens the open-to-all "Daha çox" page
     return { ...it, href: `/section/${first.k}` };
   };
@@ -126,6 +130,7 @@ function TopBar({ path }: { path: string }) {
   const { t } = useTheme();
   const router = useRouter();
   const { user, badges, chatUnread, demo, salon } = useApp();
+  const pf = usePlatform();
   // a drawer (booking, notifications) opens over the page: the bar keeps the page's title
   const last = useRef(path);
   if (!DRAWER_PATHS.test(path)) last.current = path;
@@ -147,7 +152,7 @@ function TopBar({ path }: { path: string }) {
         {sub ? <Text numberOfLines={1} style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted, textTransform: 'capitalize' }}>{sub}</Text> : null}
         {demo ? <View style={{ alignSelf: 'center' }}><DemoPill /></View> : null}
       </View>
-      <Ib icon="bell" label={tr('v2.notifications')} badge={badges.inbox + badges.waitlist} onPress={() => router.push('/notifications')} />
+      <Ib icon="bell" label={tr('v2.notifications')} badge={badges.inbox + (pf.flag('waitlist') ? badges.waitlist : 0)} onPress={() => router.push('/notifications')} />
       {canOpen(salon, 'messages') ? <Ib icon="chat" label={tr('sections.messages')} badge={chatUnread} onPress={() => router.navigate('/section/messages' as never)} /> : null}
       {can(salon, 'booking.create') ? <RNPressable onPress={() => router.push('/booking/new')} accessibilityRole="button" accessibilityLabel={tr('dk.newBooking')}
         style={[{ height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: t.violet, flexDirection: 'row', alignItems: 'center', gap: 8 }, ctaShadow]}>
@@ -240,12 +245,13 @@ export function DesktopSectionFrame({ sectionKey, back, children }: { sectionKey
   const { t } = useTheme();
   const router = useRouter();
   const { salon } = useApp();
+  const pf = usePlatform();
   const { width } = useWindowDimensions();
   const group = sectionKey ? groupOf(sectionKey) : BUSINESS.find((b) => b.k === 'settings')!;
   const pane = <PaneContext.Provider value={{ back, embedded: true }}>{children}</PaneContext.Provider>;
   if (!group?.group) return pane;
   const NAV = 240;
-  const items: SubItem[] = group.group.filter((g) => canOpen(salon, g.k));
+  const items: SubItem[] = group.group.filter((g) => canOpen(salon, g.k) && sectionOn(g.k, pf));
   const inner = Math.min(width - SIDEBAR_W - NAV - 1, PAGE_MAX);
   return (
     <View style={{ flex: 1, flexDirection: 'row' }}>

@@ -9,8 +9,6 @@ import { getLocale, t as tr } from '@/i18n';
 import { apiM, type PromoPackage, type PromoRow } from '@/lib/api-more';
 import { useApp } from '@/lib/app';
 import { dateLabel, fromIso, money } from '@/lib/format';
-import { ComingSoonNote } from '@/components/ComingSoon';
-import { comingSoonText, usePlatform } from '@/lib/platform';
 import { toast } from '@/lib/toast';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
@@ -23,9 +21,7 @@ export function Promotion({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';
-  const pf = usePlatform();
-  // Paid promotion needs BOTH switches (flags.promotions and online payments). History and pause/resume stay usable.
-  const closed = !pf.flag('promotions') || !pf.onlinePayments;
+  // Paid promotion needs BOTH switches (promotions + online payments); the section route redirects away while either is off.
   const quote = useLoad(() => apiM.promoQuote(sid), [sid]);
   const hist = useLoad(() => apiM.promoHistory(sid).catch(() => [] as PromoRow[]), [sid]);
   const mk = useLoad(() => apiM.marketplace(sid).catch(() => null), [sid]);
@@ -55,14 +51,13 @@ export function Promotion({ onBack }: { onBack: () => void }) {
       {quote.error && !quote.data ? <ErrorState error={quote.error} onRetry={() => void quote.reload()} /> : quote.loading && !quote.data ? <Skeleton rows={3} height={140} /> : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60, gap: 12 }}
           refreshControl={<RefreshControl refreshing={quote.refreshing} onRefresh={() => void reload()} tintColor={t.violet} />}>
-          {closed ? <ComingSoonNote kind="promotion" /> : null}
           <HeroCard dark icon="spark" title={mk.data?.promoted ? tr('ux.promoOn') : tr('ux.promoOff')} sub={tr('ux.promoSub')} stat={String(total)} statLabel={tr('ux.promoDaily')}>
             {daily.length > 1 ? <Spark data={daily.map((d) => d.bookings)} width={300} height={56} color="#d8ccff" /> : null}
           </HeroCard>
-          <Section title={tr('ux.promoBuyTitle')} hint={closed ? comingSoonText('promotion') : !quote.data?.enabled ? tr('ux.promoDisabled') : quote.data?.alreadyRunning ? tr('ux.promoRunning') : undefined}>
+          <Section title={tr('ux.promoBuyTitle')} hint={!quote.data?.enabled ? tr('ux.promoDisabled') : quote.data?.alreadyRunning ? tr('ux.promoRunning') : undefined}>
             {(quote.data?.packages ?? []).map((p) => (
-              <Pressable key={String(p.id)} onPress={() => setPick(p)} disabled={closed || !quote.data?.enabled || quote.data?.alreadyRunning} accessibilityRole="button" accessibilityLabel={nameOf(p)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: t.surface, borderRadius: 26, padding: 16, minHeight: 88, opacity: closed || !quote.data?.enabled || quote.data?.alreadyRunning ? 0.55 : 1 }}>
+              <Pressable key={String(p.id)} onPress={() => setPick(p)} disabled={!quote.data?.enabled || quote.data?.alreadyRunning} accessibilityRole="button" accessibilityLabel={nameOf(p)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: t.surface, borderRadius: 26, padding: 16, minHeight: 88, opacity: !quote.data?.enabled || quote.data?.alreadyRunning ? 0.55 : 1 }}>
                 <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: t.vsoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.x, fontSize: 22, color: t.vtext }}>{p.days}</Text><Text style={{ fontFamily: font.s, fontSize: 11.5, color: t.vtext }}>{tr('ux.promoDays', { n: '' }).trim()}</Text></View>
                 <View style={{ flex: 1, gap: 2 }}><Text numberOfLines={1} style={{ fontFamily: font.x, fontSize: 18, letterSpacing: -0.3, color: t.ink }}>{nameOf(p) || tr('ux.promoDays', { n: p.days })}</Text>{p.forecastKnown ? <Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{tr('ux.promoPerDay', { n: Math.round(p.forecastPerDay) })}</Text> : null}</View>
                 <Text style={{ fontFamily: font.x, fontSize: 20, color: t.ink }}>{money(p.price, p.currency ?? cur)}</Text>
@@ -96,7 +91,7 @@ export function Promotion({ onBack }: { onBack: () => void }) {
             <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink }}>{nameOf(pick) || tr('ux.promoDays', { n: pick.days })}</Text>
             <Text style={{ fontFamily: font.m, fontSize: 16, color: t.muted }}>{tr('ux.promoDays', { n: pick.days })} · {tr('ux.promoSub')}</Text>
             <Text style={{ fontFamily: font.x, fontSize: 40, letterSpacing: -1.3, color: t.ink }}>{money(pick.price, pick.currency ?? cur)}</Text>
-            <Btn label={tr('ux.promoPay')} disabled={closed} loading={busy === 'buy'} onPress={() => void buy()} />
+            <Btn label={tr('ux.promoPay')} loading={busy === 'buy'} onPress={() => void buy()} />
           </View>
         ) : null}
       </BottomSheet>

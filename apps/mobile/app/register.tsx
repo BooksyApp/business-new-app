@@ -7,7 +7,7 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Screen } from '@/components/ui';
 import { getLocale, t as tr } from '@/i18n';
-import { ComingSoonNote } from '@/components/ComingSoon';
+import { ComingSoonCard } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { api, ApiError, saveSession } from '@/lib/api';
 import { runSetup, savePendingSetup, type SetupPayload } from '@/lib/pending-setup';
@@ -43,7 +43,7 @@ export default function Register() {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [closed, setClosed] = useState(false);
+  const closed = !usePlatform().signupsOpen; // business sign-up switched off by the admin
   // 1 account
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -79,7 +79,6 @@ export default function Register() {
 
   useEffect(() => {
     void apiO.categories(getLocale()).then(setCats).catch(() => undefined);
-    void apiO.platform().then((p) => setClosed(p.businessSignupsOpen === false)).catch(() => undefined);
   }, []);
 
   const preset = (days: number, from: string, to: string) => setRows(Object.fromEntries(DAYS.map((d, i) => [d, { on: i < days, from, to }])));
@@ -155,6 +154,8 @@ export default function Register() {
 
   const label = (s2: string) => <T k="sm" color={t.muted} style={{ fontFamily: font.b, marginTop: 8, marginBottom: -2, marginLeft: 4 }}>{s2}</T>;
 
+  // Sign-ups closed and the person landed here (link / back stack): the one justified placeholder, with a way back to sign in.
+  if (closed) return (<Screen><BackBar label={tr('v2.signIn')} onBack={() => router.back()} /><ComingSoonCard icon="lock" body={tr('ob.closed')} /></Screen>);
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -165,7 +166,6 @@ export default function Register() {
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 140, gap: 10 }}>
           <T k="h1" style={{ fontSize: 26 }}>{[tr('ob.regTitle'), tr('ob.bizTitle'), tr('ob.hoursTitle'), tr('ob.teamTitle')][step]}</T>
           <T k="body" color={t.muted} style={{ marginBottom: 6 }}>{[tr('ob.regSub'), tr('ob.bizSub'), tr('ob.hoursSub'), tr('ob.teamSub')][step]}</T>
-          {closed ? <T k="body" color={t.gink} style={{ backgroundColor: t.gsoft, borderRadius: 16, padding: 12 }}>{tr('ob.closed')}</T> : null}
 
           {step === 0 ? (<>
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -176,8 +176,7 @@ export default function Register() {
             <Field icon="phone" placeholder={`${tr('create.phone')} (${tr('ob.optional')})`} accessibilityLabel={tr('create.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
             <Field ref={pwRef} icon="lock" placeholder={tr('v2.password')} accessibilityLabel={tr('v2.password')} value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
             <T k="xs" color={pw.length > 0 && pw.length < 8 ? t.gink : t.ink3} style={{ marginLeft: 4 }}>{tr('ob.pwHint')}</T>
-            {!refOff ? null : <ComingSoonNote kind="feature" />}
-            <Field icon="gift" editable={!refOff} placeholder={`${tr('ob.referral')} (${tr('ob.optional')})`} accessibilityLabel={tr('ob.referral')} value={ref} onChangeText={setRef} autoCapitalize="characters" autoCorrect={false} />
+            {refOff ? null : <Field icon="gift" placeholder={`${tr('ob.referral')} (${tr('ob.optional')})`} accessibilityLabel={tr('ob.referral')} value={ref} onChangeText={setRef} autoCapitalize="characters" autoCorrect={false} />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}>
               <Toggle on={terms} onChange={setTerms} label={tr('ob.terms')} />
               <Text style={{ flex: 1, fontFamily: font.m, fontSize: 13, lineHeight: 18, color: t.ink }}>
@@ -257,7 +256,7 @@ export default function Register() {
         </ScrollView>
       </KeyboardAvoidingView>
       <CtaBar>
-        <Button label={step === 3 ? tr('ob.create') : tr('ob.next')} onPress={next} loading={busy} disabled={(!can && !(step === 1 && bizName.trim() && cat)) || closed} style={{ flex: 1 }} />
+        <Button label={step === 3 ? tr('ob.create') : tr('ob.next')} onPress={next} loading={busy} disabled={!can && !(step === 1 && bizName.trim() && cat)} style={{ flex: 1 }} />
         {step === 3 ? <Button label={tr('ob.skip')} kind="ol" onPress={() => void submit(true)} disabled={busy} /> : null}
       </CtaBar>
     </Screen>

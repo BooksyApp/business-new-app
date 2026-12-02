@@ -9,6 +9,7 @@ import { t as tr } from '@/i18n';
 import { toDay } from '@/lib/api';
 import { apiB } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { DepositsTab, MoneySettingsTab, PayoutsTab } from '@/screens/MoneyTabs';
 import { can, canAny } from '@/lib/access';
 import { addDays, dateLabel, fromIso, money } from '@/lib/format';
@@ -23,9 +24,11 @@ const N = (v: number | string | null | undefined) => (Number.isFinite(Number(v))
 export function Finance({ onBack }: { onBack: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
+  const pf = usePlatform();
   const sid = salon?.id ?? ''; const cur = salon?.currency;
   const TAB_KEY: Record<Tab, string[]> = { profit: ['pnl.view', 'finance.ledger'], tax: ['tax.view'], tips: ['tip.view', 'payout.view'], invoices: ['invoice.view'], drawer: ['cash_drawer.view', 'cash_drawer.history'], payouts: ['payout.view', 'payout.manage'], deposits: ['deposit.view', 'deposit.forfeit'], msettings: ['finance.settings'] };
-  const allowed = (Object.keys(TAB_KEY) as Tab[]).filter((k) => canAny(salon, ...TAB_KEY[k]));
+  // booqi_payouts off: no Payouts tab; online payments off: no deposits tab (hide at the root).
+  const allowed = (Object.keys(TAB_KEY) as Tab[]).filter((k) => canAny(salon, ...TAB_KEY[k]) && (k !== 'payouts' || pf.flag('booqi_payouts')) && (k !== 'deposits' || pf.onlinePayments));
   const [tab, setTab] = useState<Tab>(allowed[0] ?? 'profit');
   const from = toDay(addDays(new Date(), -29)); const to = toDay(new Date());
   const profit = useLoad(() => (tab === 'profit' ? apiB.profit(sid, 6) : Promise.resolve(null)), [sid, tab]);

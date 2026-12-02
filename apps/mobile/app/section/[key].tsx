@@ -31,6 +31,8 @@ import { HoursEditor } from '@/screens/SettingsMore';
 import { Team } from '@/screens/Team';
 import { t as tr, type StringKey } from '@/i18n';
 import { canOpen } from '@/lib/access';
+import { SECTION_GATES, sectionOn } from '@/lib/featureGates';
+import { usePlatform } from '@/lib/platform';
 import { useApp } from '@/lib/app';
 import { DesktopSectionFrame } from '@/components/desktop/DesktopShell';
 import { useIsDesktop } from '@/lib/responsive';
@@ -51,8 +53,12 @@ export default function Section() {
 function SectionBody({ k: key, back }: { k: string; back: () => void }) {
   const router = useRouter();
   const { salon } = useApp();
+  const pf = usePlatform();
   // PERMS-2026-12: a section the role leaves out, opened by a link or a typed URL, goes home (no broken or empty page).
   if (!canOpen(salon, String(key))) return <Redirect href="/today" />;
+  // Admin switch off (deep link / old push): back to the menu, nothing half-rendered. Waits for the first answer so a cold link is not bounced.
+  if (!pf.loaded && SECTION_GATES[String(key)]) return null;
+  if (pf.loaded && !sectionOn(String(key), pf)) return <Redirect href="/more" />;
   switch (key) {
     case 'services': return <Services onBack={back} />;
     case 'groups': return <Groups onBack={back} />;

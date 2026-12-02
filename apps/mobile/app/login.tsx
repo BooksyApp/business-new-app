@@ -16,6 +16,7 @@ import type { AuthResponse } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from '@/lib/insets';
+import { usePlatform } from '@/lib/platform';
 import { useTheme } from '@/theme/ThemeContext';
 import { font, wordmarkOnDark } from '@/theme/tokens';
 
@@ -27,6 +28,7 @@ export default function Login() {
   const ins = useSafeAreaInsets();
   const { signedIn, enterDemo } = useApp();
   const router = useRouter();
+  const signupsOpen = usePlatform().signupsOpen; // closed by the admin: no "create account" link (sign in stays)
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -98,9 +100,9 @@ export default function Login() {
           <Pressable onPress={() => router.push('/forgot')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 2, minHeight: 36, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.b, fontSize: 12.5, color: t.vtext }}>{tr('ob.forgotLink')}</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/register')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 0, minHeight: 36, justifyContent: 'center' }}>
+          {signupsOpen ? <Pressable onPress={() => router.push('/register')} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 0, minHeight: 36, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.r, fontSize: 12.5, color: t.ink3 }}>{tr('v2.noSalon')} <Text style={{ fontFamily: font.b, color: t.vtext }}>{tr('v2.signUp')}</Text></Text>
-          </Pressable>
+          </Pressable> : null}
           <Pressable onPress={() => router.push('/accept-invite')} accessibilityRole="link" style={{ alignSelf: 'center', minHeight: 32, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.r, fontSize: 12.5, color: t.ink3 }}>{tr('ob.haveInvite')}</Text>
           </Pressable>
