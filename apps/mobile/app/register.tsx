@@ -15,6 +15,7 @@ import { apiO, authErrorKey, isVerifyNeeded, type BizCategory } from '@/lib/api-
 import { EmailCodeStep } from '@/components/EmailCodeStep';
 import type { AuthResponse } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { track } from '@/lib/funnel';
 import { WEB_BASE } from '@/lib/config';
 import { num } from '@/components/form';
 import { LocationField } from '@/components/LocationField';
@@ -77,6 +78,14 @@ export default function Register() {
   // Email OTP: sign-up answered with a code; the salon setup below runs once the code is in.
   const [verify, setVerify] = useState<{ resendAfter: number; noService?: boolean } | null>(null);
 
+  // Funnel: the first keystroke in the account step counts as "started" (once per visit; values are never sent).
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !(first || last || email || phone || pw)) return;
+    started.current = true;
+    track('register_form_started');
+  }, [first, last, email, phone, pw]);
+
   useEffect(() => {
     void apiO.categories(getLocale()).then(setCats).catch(() => undefined);
   }, []);
@@ -93,6 +102,7 @@ export default function Register() {
 
   async function submit(noService?: boolean) {
     setBusy(true); setError('');
+    track('register_form_submitted');
     try {
       const res = await apiO.register({ firstName: first.trim(), lastName: last.trim(), email: email.trim(), password: pw, phone: phone.trim(), businessName: bizName.trim(), marketingOptIn: marketing, referralCode: refOff ? undefined : ref.trim() || undefined });
       if (isVerifyNeeded(res)) { setVerify({ resendAfter: res.resendAfterSeconds ?? 60, noService }); return; }

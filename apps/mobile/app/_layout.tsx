@@ -22,6 +22,7 @@ import { PendingApproval, pendingPreviewFromUrl } from '@/screens/PendingApprova
 
 import { installDemoFetch } from '@/demo';
 import { noteFirstOpen } from '@/lib/rate';
+import { trackAppOpen } from '@/lib/funnel';
 
 // Demo mode ("Demo-ya bax") answers API calls locally while it is on; a pass-through otherwise. Works in release builds.
 installDemoFetch();
@@ -75,6 +76,7 @@ function Shell() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.canvas }, animation: 'slide_from_right', gestureEnabled: true, animationDuration: 260 }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />
+          <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
           <Stack.Screen name="register" />
           <Stack.Screen name="forgot" />
           <Stack.Screen name="accept-invite" />
@@ -106,7 +108,7 @@ export default function Root() {
     Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   const [locale, setLocale] = useState(0);
   useEffect(() => subscribeLocale(() => setLocale((n) => n + 1)), []);
-  useEffect(() => { void noteFirstOpen(); }, []);
+  useEffect(() => { void noteFirstOpen(); trackAppOpen(); }, []);
   // Fonts failing or taking >3s must not hold the app hostage: fall back to system fonts.
   const [fontWait, setFontWait] = useState(true);
   useEffect(() => { const id = setTimeout(() => setFontWait(false), 3000); return () => clearTimeout(id); }, []);

@@ -1,3 +1,4 @@
+import { welcomeEn } from './welcome';
 /** English strings; the shape every other locale is checked against. */
 import { uxEn } from './ux';
 import { v2En } from './v2';
@@ -240,6 +241,7 @@ export const en = {
   ...pendingEn,
   ...parEn,
   ...fxEn,
+  ...welcomeEn,
 };
 
 export type Strings = typeof en;

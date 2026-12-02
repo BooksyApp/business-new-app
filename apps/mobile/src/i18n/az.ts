@@ -1,3 +1,4 @@
+import { welcomeAz } from './welcome';
 import type { Strings } from './en';
 import { uxAz } from './ux';
 import { v2Az } from './v2';
@@ -255,4 +256,5 @@ export const az: DeepPartial<Strings> = {
   ...pendingAz,
   ...parAz,
   ...fxAz,
+  ...welcomeAz,
 };

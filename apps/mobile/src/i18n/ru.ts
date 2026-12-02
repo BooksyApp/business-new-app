@@ -1,3 +1,4 @@
+import { welcomeRu } from './welcome';
 import type { Strings } from './en';
 import { uxRu } from './ux';
 import { v2Ru } from './v2';
@@ -242,4 +243,5 @@ export const ru: DeepPartial<Strings> = {
   ...pendingRu,
   ...parRu,
   ...fxRu,
+  ...welcomeRu,
 };
