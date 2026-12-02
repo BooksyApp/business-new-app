@@ -36,7 +36,7 @@ const MUST = {
   'src/components/ClientPackages.tsx': ["flag('packages')"], 'app/client/[id].tsx': ["flag('loyalty_cards')"], 'app/notifications.tsx': ["flag('waitlist')"],
   'app/(tabs)/today.tsx': ["flag('waitlist')"], 'src/components/TodayHome.tsx': ["flag('waitlist')"],
   'app/register.tsx': ["flag('platform_referral')", 'signupsOpen'], 'app/login.tsx': ['signupsOpen'], 'src/screens/Integrations.tsx': ["flag('white_label')"],
-  'src/screens/More2.tsx': ["flag('gift_cards')", 'walletEnabled'], 'app/post-stats/[id].tsx': ["flag('promotions')"], 'src/screens/Services.tsx': ["flag('packages')", "flag('group_booking')"],
+  'src/screens/More2.tsx': ["flag('gift_cards')", 'walletEnabled'], 'app/post-stats/[id].tsx': ["flag('promotions')"], 'src/screens/Services.tsx': ["flag('packages')"],
   'src/screens/Profile.tsx': ['onlinePayments'], 'src/screens/SettingsMore.tsx': ['onlinePayments'], 'src/screens/NewSale.tsx': ['methodOn', 'saleKindOn'], 'src/components/CheckoutSheet.tsx': ['methodOn'],
   'app/_layout.tsx': ['usePlatformBlock', 'AnnouncementBanner'], 'src/components/PlatformGate.tsx': ['maintenance', 'minAppVersion', 'announcement'],
 };

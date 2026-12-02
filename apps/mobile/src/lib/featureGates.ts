@@ -10,7 +10,6 @@ export const SECTION_GATES: Record<string, (v: GateView) => boolean> = {
   giftcards: (v) => v.flag('gift_cards'),
   loyaltycards: (v) => v.flag('loyalty_cards'),
   shop: (v) => v.onlinePayments,
-  combos: (v) => v.flag('group_booking'),
 };
 export const sectionOn = (key: string, v: GateView): boolean => (SECTION_GATES[key] ? SECTION_GATES[key](v) : true);
 
