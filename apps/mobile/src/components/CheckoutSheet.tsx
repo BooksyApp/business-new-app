@@ -16,7 +16,9 @@ import { useApp } from '@/lib/app';
 import { methodOn } from '@/lib/featureGates';
 import { usePlatform } from '@/lib/platform';
 import { money } from '@/lib/format';
-import { finalPriceHint, finalPriceWarning, isVariablePrice, priceText } from '@/lib/servicePrice';
+import { finalPriceHint, isVariablePrice, priceText } from '@/lib/servicePrice';
+import { finalPriceStrings } from '@/lib/finalPrice';
+import { FinalPricePanel } from '@/components/FinalPricePrompt';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 // perm-guard: sale.create (every opener checks sale.create)
@@ -60,21 +62,24 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(false);
-  // FROM / RANGE service: the till prefills the minimum and the salon types the real price (sent as the line's unitPrice).
+  // FROM / RANGE service: payment waits for the final-price prompt (opens as checkout starts); the value is sent as the line's unitPrice.
   const variable = a.price != null && a.paymentStatus !== 'PAID' && isVariablePrice(a);
-  const [finalTxt, setFinalTxt] = useState(variable ? String(a.price) : '');
+  const [finalP, setFinalP] = useState<number | undefined>(undefined);
+  const [asking, setAsking] = useState(variable);
   const pt = priceText(getLocale());
+  const fs = finalPriceStrings(getLocale());
 
   const svc = useLoad(() => (open && sid && a.price == null ? api.services(sid).catch(() => []) : Promise.resolve([])), [open, sid, a.id]);
   const minPrice = a.price ?? (Number((svc.data ?? []).find((x) => String(x.id) === String(a.serviceId))?.price) || 0);
-  const finalN = variable && finalTxt.trim() !== '' ? num(finalTxt) : NaN;
-  const finalBad = variable && finalTxt.trim() !== '' && !(finalN >= 0);
-  const base = Number.isFinite(finalN) && finalN >= 0 ? finalN : minPrice;
-  const finalWarn = variable && !finalBad ? finalPriceWarning(a, base, getLocale()) : '';
-  const sub = base + extras.reduce((n, x) => n + x.price, 0);
-  const disc = can(salon, 'sale.discount') ? Math.min(sub, Math.max(0, num(discount) || 0)) : 0;
-  const tip = tipCustom ? Math.max(0, num(tipCustom) || 0) : Math.round((sub - disc) * tipPct) / 100;
-  const total = useMemo(() => Math.max(0, sub - disc) + tip, [sub, disc, tip]);
+  const base = variable && finalP != null ? finalP : minPrice;
+  // Total for a given service price (the prompt shows it live while the cashier types).
+  const totalsFor = (b: number) => {
+    const s1 = b + extras.reduce((n, x) => n + x.price, 0);
+    const d1 = can(salon, 'sale.discount') ? Math.min(s1, Math.max(0, num(discount) || 0)) : 0;
+    const t1 = tipCustom ? Math.max(0, num(tipCustom) || 0) : Math.round((s1 - d1) * tipPct) / 100;
+    return { sub: s1, disc: d1, tip: t1, total: Math.max(0, s1 - d1) + t1 };
+  };
+  const { disc, tip, total } = useMemo(() => totalsFor(base), [base, extras, discount, tipCustom, tipPct, salon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const card = Math.min(total, Math.max(0, num(splitCard) || 0));
   function addExtra() {
@@ -84,7 +89,7 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
     setEName(''); setEPrice('');
   }
   async function confirm() {
-    if (finalBad) { setErr(tr('common.error')); return; }
+    if (variable && finalP == null) { setAsking(true); return; }
     if (method === 'GIFT_CARD' && !gift.trim()) { setErr(tr('sl.needGift')); return; }
     if (method === 'SPLIT' && (card <= 0 || card >= total)) { setErr(tr('ob.needSplit')); return; }
     setBusy(true); setErr('');
@@ -117,6 +122,15 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
       <T k={strong ? 'h2' : 'body'} color={strong ? t.ink : t.muted}>{label}</T><T k={strong ? 'h2' : 'body'}>{value}</T>
     </View>
   );
+  if (asking && variable && !done) {
+    return (
+      <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+      <FinalPricePanel item={{ key: String(a.id), name: a.serviceName || tr('v2.service'), price: minPrice, priceType: a.priceType, priceMax: a.priceMax, serviceId: a.serviceId }}
+        currency={cur} canDiscount={can(salon, 'sale.discount')} totalFor={(v) => totalsFor(v).total}
+        onConfirm={(v) => { setFinalP(v); setAsking(false); setErr(''); }} onCancel={() => setAsking(false)} />
+      </View>
+    );
+  }
   return (
     <>
       {done ? (
@@ -139,11 +153,15 @@ export function CheckoutBody({ a, onClose, onDone }: { a: Appointment; onClose: 
               ))}
             </View>
             {variable ? (
-              <View style={{ gap: 4 }}>
-                <Field label={`${pt.final} (${cur ?? 'AZN'})`} value={finalTxt} onChangeText={setFinalTxt} keyboardType="decimal-pad" />
-                <T k="sm" color={t.muted}>{finalPriceHint({ ...a, currency: cur }, getLocale())}</T>
-                {finalWarn ? <T k="sm" color={t.gink}>{finalWarn}</T> : null}
-              </View>
+              <Pressable onPress={() => setAsking(true)} accessibilityRole="button" accessibilityLabel={`${pt.final} · ${fs.change}`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12, backgroundColor: finalP == null ? t.gsoft : t.vsoft }}>
+                <Icon name={finalP == null ? 'info' : 'check'} size={18} color={finalP == null ? t.gink : t.vtext} />
+                <View style={{ flex: 1 }}>
+                  <T k="sm" color={finalP == null ? t.gink : t.vtext}>{finalP == null ? fs.need : `${pt.final}: ${money(finalP, cur)}`}</T>
+                  <T k="xs" color={t.muted}>{finalPriceHint({ ...a, currency: cur }, getLocale())}</T>
+                </View>
+                <T k="sm" color={t.vtext}>{fs.change}</T>
+              </Pressable>
             ) : null}
             <T k="h2">{tr('n4.extras')}</T>
             {(products.data ?? []).filter((p) => p.isActive).length ? (

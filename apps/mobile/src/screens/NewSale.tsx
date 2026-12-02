@@ -10,7 +10,9 @@ import { Text } from '@/components/Text';
 import { Field, Screen, ServiceThumb } from '@/components/ui';
 import { Avatar as KAvatar, BackBar, Button as KButton, Card as KCard, Chip as KChip, ChipRow, CtaBar, Pill as KPill, T, Title } from '@/components/kit';
 import { getLocale, t as tr } from '@/i18n';
-import { finalPriceHint, finalPriceWarning, isVariablePrice, priceText } from '@/lib/servicePrice';
+import { finalPriceHint, isVariablePrice, priceText } from '@/lib/servicePrice';
+import { finalPriceStrings, needsFinalPrice, pendingFinalPrices } from '@/lib/finalPrice';
+import { FinalPriceDialog } from '@/components/FinalPricePrompt';
 import { api } from '@/lib/api';
 import { apiX, type SaleBody } from '@/lib/api-ext';
 import { apiB } from '@/lib/api-biz';
@@ -81,7 +83,10 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
     void api.appointment(apptId).then((a) => {
       setAppt({ id: String(a.id), clientId: a.clientId != null ? String(a.clientId) : undefined });
       if (a.appointmentDate) setWhen([dateLabel(fromIso(a.appointmentDate)), a.startTime ? `${hhmm(a.startTime)}${a.endTime ? `–${hhmm(a.endTime)}` : ''}` : ''].filter(Boolean).join(' · '));
-      setLines([{ key: 1, serviceId: a.serviceId, name: a.serviceName ?? '', price: a.price ?? 0, minPrice: a.price ?? 0, priceType: a.priceType, priceMax: a.priceMax, qty: 1 }]);
+      const first: Line = { key: 1, serviceId: a.serviceId, name: a.serviceName ?? '', price: a.price ?? 0, minPrice: a.price ?? 0, priceType: a.priceType, priceMax: a.priceMax, qty: 1 };
+      setLines([first]);
+      // Checkout of a FROM / RANGE booking starts with its final price.
+      if (a.paymentStatus !== 'PAID' && needsFinalPrice(first)) setAsk({ keys: [1], i: 0 });
       if (a.staffId != null) setMaster(String(a.staffId));
       if (a.clientName) setClientName(a.clientName);
     }).catch((e) => { const m = (e as Error).message || tr('common.error'); setLoadErr(m); toast(m, 'error'); });
@@ -90,10 +95,30 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const disc = Math.min(sub, Math.max(0, num(discount) || 0));
   const tipN = Math.max(0, num(tip) || 0);
   const total = useMemo(() => Math.max(0, sub - disc) + tipN, [sub, disc, tipN]);
-  // FROM / RANGE service: the line starts at the minimum and the salon types the real price (sent as unitPrice).
-  const [ptxt, setPtxt] = useState<Record<number, string>>({});
-  const setLinePrice = (k: number, v: string) => { setPtxt((m) => ({ ...m, [k]: v })); const n = num(v); setLines((x) => x.map((l) => (l.key === k ? { ...l, price: Number.isFinite(n) && n >= 0 ? n : 0 } : l))); };
-  const add = (l: Omit<Line, 'key'>) => setLines((x) => [...x, { ...l, minPrice: l.price, key: Date.now() + x.length }]);
+  // FROM / RANGE service: the line starts at its minimum; the final-price prompt (on add, and again before charging for any line still
+  // unconfirmed) sets the real price, sent as the line's unitPrice. `finals` = confirmed lines; `ask` = the prompt queue.
+  const [finals, setFinals] = useState<Record<string, number>>({});
+  const [ask, setAsk] = useState<{ keys: (string | number)[]; i: number } | null>(null);
+  const [payAfter, setPayAfter] = useState(false);
+  const fs = finalPriceStrings(getLocale());
+  const askLine = ask ? lines.find((l) => l.key === ask.keys[ask.i]) : undefined;
+  const lineAsMin = (l: Line) => ({ ...l, price: lineMin(l) });
+  const confirmFinal = (v: number) => {
+    if (!ask || !askLine) { setAsk(null); return; }
+    setFinals((m) => ({ ...m, [String(askLine.key)]: v }));
+    setLines((x) => x.map((l) => (l.key === askLine.key ? { ...l, price: v } : l)));
+    setAsk(ask.i + 1 < ask.keys.length ? { ...ask, i: ask.i + 1 } : null);
+  };
+  const cancelFinal = () => { setAsk(null); setPayAfter(false); };
+  const totalWith = (key: string | number, v: number) => {
+    const s1 = lines.reduce((n, l) => n + (l.key === key ? v : l.price) * l.qty, 0);
+    return Math.max(0, s1 - Math.min(s1, Math.max(0, num(discount) || 0))) + tipN;
+  };
+  const add = (l: Omit<Line, 'key'>) => {
+    const key = Date.now() + lines.length;
+    setLines((x) => [...x, { ...l, minPrice: l.price, key }]);
+    if (needsFinalPrice(l)) setAsk({ keys: [key], i: 0 });
+  };
   const qty = (k: number, d: number) => setLines((x) => x.flatMap((l) => (l.key !== k ? [l] : l.qty + d <= 0 ? [] : [{ ...l, qty: l.qty + d }])));
 
   const lineQty = (id: string, product: boolean) => lines.filter((l) => String(product ? l.productId : l.serviceId) === id && (product ? l.productId != null : l.productId == null && l.serviceId != null)).reduce((n, l) => n + l.qty, 0);
@@ -143,6 +168,8 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
 
   async function submit() {
     if (!lines.length) { toast(tr('sl.needItem'), 'error'); return; }
+    const pending = pendingFinalPrices(lines.map(lineAsMin), finals);
+    if (pending.length) { setPayAfter(true); setAsk({ keys: pending, i: 0 }); return; }
     if (method === 'GIFT_CARD' && !gift.trim()) { toast(tr('sl.needGift'), 'error'); return; }
     const paid = tenders.reduce((n, x) => n + (num(x.amount) || 0), 0);
     if (multi) {
@@ -171,6 +198,12 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
       const m = (e as Error).message || tr('common.error'); setSubmitErr(m); toast(m, 'error');
     } finally { setBusy(false); }
   }
+  // Every line priced after a charge-triggered prompt: carry on with the payment.
+  useEffect(() => {
+    if (!payAfter || ask) return;
+    setPayAfter(false);
+    if (!pendingFinalPrices(lines.map(lineAsMin), finals).length) void submit();
+  }, [payAfter, ask, finals]); // eslint-disable-line react-hooks/exhaustive-deps
   const [more, setMore] = useState(false);
   const [pct, setPct] = useState(0);
   const setTipPct = (p: number) => { setPct(p); setTip(p ? String(Math.round(sub * p) / 100) : ''); };
@@ -191,10 +224,15 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
       </View>
     </CtaBar>
   );
+  const priceDialog = (
+    <FinalPriceDialog open={!!askLine} item={askLine ? { ...lineAsMin(askLine), key: askLine.key } : { key: 0, name: '' }} index={ask?.i ?? 0} count={ask?.keys.length ?? 1}
+      currency={cur} canDiscount={can(salon, 'sale.discount')} totalFor={(v) => (askLine ? totalWith(askLine.key, v) : total)} onConfirm={confirmFinal} onCancel={cancelFinal} />
+  );
   if (stage === 'pick') {
     return (
       <Screen>
         {pickHead}
+        {priceDialog}
         {kind === 'items' ? (<>
           <ItemPicker services={svc.data ?? []} products={prods.data ?? []} recent={quick.data ?? []} qty={lineQty} onChange={change} cur={cur} />
           {bar(tr('sp.next'), cartCount > 0, () => setStage('pay'), cartCount ? `${tr('sp.cartN', { n: cartCount })} · ${money(sub, cur)}` : undefined)}
@@ -279,12 +317,13 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
               <View style={{ flex: 1 }}>
                 <T k="h3" lines={1}>{l.name}</T>
                 <T k="xs" color={t.muted}>{l.qty} × {money(l.price, cur)}</T>
-                {isVariablePrice(l) ? (
-                  <View style={{ gap: 2, marginTop: 6 }}>
-                    <Field label={`${priceText(getLocale()).final} (${cur ?? 'AZN'})`} value={ptxt[l.key] ?? String(l.price)} onChangeText={(v) => setLinePrice(l.key, v)} keyboardType="decimal-pad" />
-                    <T k="xs" color={t.muted}>{finalPriceHint({ ...l, price: lineMin(l), currency: cur }, getLocale())}</T>
-                    {finalPriceWarning({ ...l, price: lineMin(l) }, l.price, getLocale()) ? <T k="xs" color={t.gink}>{finalPriceWarning({ ...l, price: lineMin(l) }, l.price, getLocale())}</T> : null}
-                  </View>
+                {isVariablePrice(lineAsMin(l)) ? (
+                  <Pressable onPress={() => setAsk({ keys: [l.key], i: 0 })} accessibilityRole="button" accessibilityLabel={`${priceText(getLocale()).final} · ${fs.change}`}
+                    style={{ alignSelf: 'flex-start', marginTop: 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: finals[String(l.key)] == null ? t.gsoft : t.vsoft }}>
+                    <T k="xs" color={finals[String(l.key)] == null ? t.gink : t.vtext}>
+                      {finals[String(l.key)] == null ? `${fs.need} · ${finalPriceHint({ ...lineAsMin(l), currency: cur }, getLocale())}` : `${priceText(getLocale()).final} · ${fs.change}`}
+                    </T>
+                  </Pressable>
                 ) : null}
               </View>
               <Text style={{ fontFamily: font.b, fontSize: 15, color: t.ink }}>{money(l.price * l.qty, cur)}</Text>
@@ -344,6 +383,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
         </View>
         {disc > 0 || tipN > 0 ? <T k="xs" color={t.muted} style={{ textAlign: 'right' }}>{[disc > 0 ? `${tr('sl.discount')} -${money(disc, cur)}` : '', tipN > 0 ? `${tr('sl.tip')} +${money(tipN, cur)}` : ''].filter(Boolean).join(' · ')}</T> : null}
       </ScrollView>
+      {priceDialog}
       <ClientSheet open={clientOpen} onClose={() => setClientOpen(false)} sid={sid} clients={clients.data ?? []} value={pickClient} onChange={setPickClient} onCreated={() => void clients.reload()} />
       <CtaBar><View style={{ flex: 1 }}>{submitErr ? <T k="sm" color={t.gink} style={{ paddingBottom: 6 }}>{submitErr}</T> : null}<KButton kind="dk" size="lg" block label={busy ? '…' : `${tr('sl.charge')} · ${money(total, cur)}`} disabled={!lines.length} loading={busy} onPress={() => void submit()} /></View></CtaBar>
     </Screen>
