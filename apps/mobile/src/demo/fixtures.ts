@@ -127,7 +127,7 @@ export function buildDemo(): { routes: Route[]; user: Record<string, unknown>; b
       return { availableSlots: all.filter((s) => !isToday || toM(s) > nowMin).filter((_s, i) => i % 5 !== 2), durationMinutes: 60 };
     }],
     // Demo shows the closed state too: the admin has online payment, ads and a few features switched off.
-    [/^\/public\/platform/, { onlinePayments: false, walletEnabled: false, flags: { promotions: false, recurring: false, group_booking: false, gift_cards: false, platform_referral: false, memberships: true, packages: true, loyalty_cards: true, waitlist: true } }],
+    [/^\/public\/platform/, { onlinePayments: true, walletEnabled: true, businessSignupsOpen: true, announcement: '', flags: { memberships: true, packages: true, recurring: true, group_booking: true, loyalty_cards: true, gift_cards: true, platform_referral: true, waitlist: true, dark_mode: true, promotions: true, ilk100_home: false, white_label: true, booqi_wallet: true, booqi_payouts: true } }],
     [/^\/public\/auth\/login/, user],
     [/^\/businesses\/owner\//, [biz, { ...biz, id: 'demo-nail', name: 'Mirvari Nail Studio', logoUrl: ph('p7755235'), myRole: 'OWNER' }]],
     [/^\/bookings\/business\/[^/]+\/clients/, clientsAll],

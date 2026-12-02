@@ -16,6 +16,8 @@ import { apiB } from '@/lib/api-biz';
 import { apiM } from '@/lib/api-more';
 import { ItemPicker, ClientSelect, ClientSheet, PlanRow, planSub, memberSub, type PickItem } from '@/screens/SalePick';
 import { useApp } from '@/lib/app';
+import { methodOn, saleKindOn } from '@/lib/featureGates';
+import { usePlatform } from '@/lib/platform';
 import { can } from '@/lib/access';
 import { dateLabel, fromIso, hhmm, money } from '@/lib/format';
 import { useLoad } from '@/lib/useLoad';
@@ -36,6 +38,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const svc = useLoad(() => api.services(sid), [sid]);
   const staff = useLoad(() => api.staff(sid), [sid]);
   const prods = useLoad(() => apiB.products(sid).catch(() => []), [sid]);
+  const pf = usePlatform();
   type Kind = 'items' | 'membership' | 'package' | 'gift';
   const [kind, setKind] = useState<Kind>('items');
   const [stage, setStage] = useState<'pick' | 'pay'>(apptId ? 'pay' : 'pick');
@@ -169,7 +172,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
   const ICON: Record<string, string> = { CASH: 'cash', CARD_TERMINAL: 'card', SPLIT: 'wallet', GIFT_CARD: 'gift', MEMBERSHIP: 'crown', PACKAGE: 'box' };
   // PERMS-2026-12: each sale kind only for a role that may sell it (packages: package.sell, plans: package.view, gift cards: giftcard.sell).
   const KIND_KEY: Record<Kind, string | null> = { items: null, package: 'package.sell', membership: 'package.view', gift: 'giftcard.sell' };
-  const kinds: { k: Kind; label: string }[] = ([{ k: 'items', label: tr('sp.kItems') }, { k: 'package', label: tr('sp.kPackage') }, { k: 'membership', label: tr('sp.kMembership') }, { k: 'gift', label: tr('sp.kGift') }] as { k: Kind; label: string }[]).filter((x) => !KIND_KEY[x.k] || can(salon, KIND_KEY[x.k]!));
+  const kinds: { k: Kind; label: string }[] = ([{ k: 'items', label: tr('sp.kItems') }, { k: 'package', label: tr('sp.kPackage') }, { k: 'membership', label: tr('sp.kMembership') }, { k: 'gift', label: tr('sp.kGift') }] as { k: Kind; label: string }[]).filter((x) => saleKindOn(x.k, pf) && (!KIND_KEY[x.k] || can(salon, KIND_KEY[x.k]!)));
   const pickHead = (<>
     <BackBar label={tr('v2.back')} onBack={onClose} />
     <Title sub={salon?.name} style={{ paddingBottom: 10 }}>{tr('sl.title')}</Title>
@@ -292,7 +295,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
         {multi ? (<View style={{ gap: 6, marginBottom: 6 }}>
           {tenders.map((x) => (
             <KCard key={x.key} style={{ padding: 12, gap: 6 }}>
-              <Choice value={x.method} onChange={(m) => setTenders((a) => a.map((y) => (y.key === x.key ? { ...y, method: m } : y)))} options={[{ value: 'CASH' as const, label: tr('sales.m.CASH') }, { value: 'CARD_TERMINAL' as const, label: tr('sales.m.CARD_TERMINAL') }, { value: 'GIFT_CARD' as const, label: tr('sales.m.GIFT_CARD') }]} />
+              <Choice value={x.method} onChange={(m) => setTenders((a) => a.map((y) => (y.key === x.key ? { ...y, method: m } : y)))} options={[{ value: 'CASH' as const, label: tr('sales.m.CASH') }, { value: 'CARD_TERMINAL' as const, label: tr('sales.m.CARD_TERMINAL') }, ...(methodOn('GIFT_CARD', pf) ? [{ value: 'GIFT_CARD' as const, label: tr('sales.m.GIFT_CARD') }] : [])]} />
               <Field label={`${tr('hx.tenderAmount')} (${cur ?? 'AZN'})`} value={x.amount} onChangeText={(v) => setTenders((a) => a.map((y) => (y.key === x.key ? { ...y, amount: v } : y)))} keyboardType="decimal-pad" />
               {x.method === 'GIFT_CARD' ? <Field label={tr('sl.giftCode')} value={x.code} onChangeText={(v) => setTenders((a) => a.map((y) => (y.key === x.key ? { ...y, code: v } : y)))} autoCapitalize="characters" autoCorrect={false} /> : null}
               {tenders.length > 1 ? <KButton kind="ghost" size="sm" icon="trash" label={tr('lk.delete')} onPress={() => setTenders((a) => a.filter((y) => y.key !== x.key))} /> : null}
@@ -302,7 +305,7 @@ export function NewSale({ onClose, onDone, apptId, apptDate, apptTime }: { onClo
           <KButton kind="fl" size="sm" icon="plus" label={tr('hx.tenderAdd')} onPress={() => setTenders((a) => [...a, { key: Date.now(), method: 'CARD_TERMINAL', amount: '', code: '' }])} />
         </View>) : null}
         {!multi ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {METHODS.map((m) => (
+          {METHODS.filter((m) => methodOn(m, pf)).map((m) => (
             <Pressable key={m} onPress={() => setMethod(m)} accessibilityRole="button" accessibilityState={{ selected: method === m }} noScale
               style={{ width: '31.5%', flexGrow: 1, height: 78, borderRadius: 18, backgroundColor: t.surface, borderWidth: method === m ? 2 : 1, borderColor: method === m ? t.ink : t.hair, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Icon name={ICON[m] ?? 'wallet'} size={22} color={t.ink} />

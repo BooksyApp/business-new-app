@@ -29,6 +29,8 @@ import { HoursEditor } from '@/screens/SettingsMore';
 import { Team } from '@/screens/Team';
 import { t as tr, type StringKey } from '@/i18n';
 import { canOpen } from '@/lib/access';
+import { SECTION_GATES, sectionOn } from '@/lib/featureGates';
+import { usePlatform } from '@/lib/platform';
 import { useApp } from '@/lib/app';
 
 /** Sections of "Daha çox". Services, team, sales, messages and settings are real screens; looks and reviews stay a clean "coming soon" (no fake data). */
@@ -39,8 +41,12 @@ export default function Section() {
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/more'));
   const { salon } = useApp();
+  const pf = usePlatform();
   // PERMS-2026-12: a section the role leaves out, opened by a link or a typed URL, goes home (no broken or empty page).
   if (!canOpen(salon, String(key))) return <Redirect href="/today" />;
+  // Admin switch off (deep link / old push): back to the menu, nothing half-rendered. Waits for the first answer so a cold link is not bounced.
+  if (!pf.loaded && SECTION_GATES[String(key)]) return null;
+  if (pf.loaded && !sectionOn(String(key), pf)) return <Redirect href="/more" />;
   switch (key) {
     case 'services': return <Services onBack={back} />;
     case 'groups': return <Groups onBack={back} />;

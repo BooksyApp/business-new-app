@@ -10,7 +10,6 @@ import { Text } from '@/components/Text';
 import { Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, ServiceThumb, Skeleton, StateView, StickyCta, Toggle } from '@/components/ui';
 import { BackBar, Chip as KChip, ChipRow, EmptyState, IconBtn, ListItem, Pill as KPill, PhotoRow, SecHead, Skeleton as KSkel, Title } from '@/components/kit';
 import { t as tr } from '@/i18n';
-import { ComingSoonGate } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { api } from '@/lib/api';
 import { apiH, type ResourceType } from '@/lib/api-hub';
@@ -33,7 +32,9 @@ const TABS: { k: Tab; label: 'sx.tabMain' | 'sx.tabPrice' | 'sx.tabStaff' | 'sx.
 function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: ServiceFull | null; cats: Category[]; onClose: () => void; onSaved: () => void; onCatsChanged: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
-  const payOff = !usePlatform().onlinePayments;
+  const plat = usePlatform();
+  const payOff = !plat.onlinePayments;
+  const pkgOn = plat.flag('packages');
   const sid = salon?.id ?? '';
   // Role keys: save needs service.create / service.edit, the price tab service.price, a new category category.manage, archiving service.delete.
   const maySave = can(salon, service ? 'service.edit' : 'service.create'); const mayPrice = can(salon, 'service.price') || (!service && can(salon, 'service.create')); const mayCat = can(salon, 'category.manage');
@@ -152,7 +153,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
             </View> : null}
             <Field label={`${tr('svc.duration')} (${tr('common.min')})`} value={dur} onChangeText={setDur} keyboardType="number-pad" />
             <SectionTitle>{tr('pa.svcType')}</SectionTitle>
-            <Choice value={stype} onChange={setStype} options={[{ value: 'standard', label: tr('pa.typeStandard') }, { value: 'package', label: tr('pa.typePackage') }, { value: 'course', label: tr('pa.typeCourse') }]} />
+            <Choice value={stype} onChange={setStype} options={[{ value: 'standard', label: tr('pa.typeStandard') }, ...(pkgOn || stype === 'package' ? [{ value: 'package', label: tr('pa.typePackage') }] : []), ...(pkgOn || stype === 'course' ? [{ value: 'course', label: tr('pa.typeCourse') }] : [])]} />
             <SectionTitle>{tr('pa.svcColor')}</SectionTitle>
             <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
               {['#6f52ed', '#e83e63', '#1d1730', '#12704b', '#d99a1e', '#2a7de1', '#3b82f6', '#f97316'].map((c) => (
@@ -174,9 +175,7 @@ function Editor({ service, cats, onClose, onSaved, onCatsChanged }: { service: S
               </View>
             ) : <Field label={`${tr('appt.price')} (${salon?.currency ?? 'AZN'})`} value={price} onChangeText={setPrice} keyboardType="decimal-pad" editable={mayPrice} />}
             {ptype === 'RANGE' && priceMax.trim() !== '' && num(priceMax) < num(price) ? <Text style={{ fontFamily: font.m, fontSize: 13, color: t.gink, marginTop: -6, marginBottom: 8 }}>{tr('n5.priceMaxBad')}</Text> : null}
-            <ComingSoonGate off={payOff} kind="payment">
-            <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />
-            </ComingSoonGate>
+            {payOff ? null : <Field label={tr('sx.deposit')} value={deposit} onChangeText={setDeposit} keyboardType="number-pad" />}
             <Field label={tr('sx.tax')} value={taxRate} onChangeText={setTaxRate} keyboardType="decimal-pad" />
             {service ? (
               <>
@@ -309,6 +308,8 @@ export function Services({ onBack }: { onBack: () => void }) {
   const sid = salon?.id ?? '';
   const list = useLoad(() => apiX.servicesFull(sid), [sid]);
   const cats = useLoad(() => apiX.categories(sid).catch(() => [] as Category[]), [sid]);
+  const plat = usePlatform();
+  const pkgOn = plat.flag('packages');
   const [view, setView] = useState<'list' | 'edit' | 'cats' | 'archived' | 'packages' | 'addons'>('list');
   const [edit, setEdit] = useState<ServiceFull | null>(null);
   const [filter, setFilter] = useState('');
@@ -355,7 +356,7 @@ export function Services({ onBack }: { onBack: () => void }) {
     );
   }
   const addBtn = can(salon, 'service.create') ? <IconBtn icon="plus" label={tr('sx.add')} onPress={() => { setEdit(null); setView('edit'); }} /> : undefined;
-  const more = ([can(salon, 'combo.manage') && ['gift', tr('ux.combos'), () => router.push('/section/combos')], can(salon, 'category.manage') && ['edit', tr('sx.categories'), () => setView('cats')], (can(salon, 'package.view') || can(salon, 'package.manage')) && ['gift', tr('sx.packages'), () => setView('packages')], can(salon, 'addon.manage') && ['plus', tr('ad.addons'), () => setView('addons')], can(salon, 'service.delete') && ['box', tr('sx.archived'), () => setView('archived')]].filter(Boolean)) as [string, string, () => void][];
+  const more = ([plat.flag('group_booking') && can(salon, 'combo.manage') && ['gift', tr('ux.combos'), () => router.push('/section/combos')], can(salon, 'category.manage') && ['edit', tr('sx.categories'), () => setView('cats')], pkgOn && (can(salon, 'package.view') || can(salon, 'package.manage')) && ['gift', tr('sx.packages'), () => setView('packages')], can(salon, 'addon.manage') && ['plus', tr('ad.addons'), () => setView('addons')], can(salon, 'service.delete') && ['box', tr('sx.archived'), () => setView('archived')]].filter(Boolean)) as [string, string, () => void][];
   return (
     <Screen>
       <BackBar label={tr('v2.tabMore')} onBack={onBack} right={addBtn} />

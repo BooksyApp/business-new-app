@@ -10,6 +10,7 @@ import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700
 import { Opening } from '@/components/Opening';
 import { ToastHost } from '@/components/ToastHost';
 import { ApprovalScreen } from '@/components/ApprovalScreen';
+import { AnnouncementBanner, usePlatformBlock } from '@/components/PlatformGate';
 import { PermissionIntro } from '@/components/PermissionIntro';
 import { OfflineBanner, Screen, Skeleton, StateView } from '@/components/ui';
 import { loadNotifications, routeOf } from '@/lib/push';
@@ -41,7 +42,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 function Shell() {
   const { t } = useTheme();
-  const { status, retryBoot, approval } = useApp();
+  const { status, retryBoot, approval, demo } = useApp();
+  const block = usePlatformBlock(demo);
   const router = useRouter();
   // A tapped push notification opens its booking (or the alerts tab) once the user is signed in.
   useEffect(() => {
@@ -59,6 +61,7 @@ function Shell() {
   // Dev-only visual QA of the approval screen (?preview=pending|rejected), see PendingApproval.tsx.
   const pendingPreview = Platform.OS === 'web' ? pendingPreviewFromUrl() : null;
   if (pendingPreview) return <PendingApproval {...pendingPreview} />;
+  if (block) return block; // maintenance / hard update gate (admin switches)
   if (status === 'boot') return <Screen><Skeleton rows={6} /></Screen>;
   if (status === 'offline') return <Screen><StateView icon="wifioff" title={tr('state.offlineTitle')} body={tr('state.offlineBody')} actionLabel={tr('state.retry')} onAction={retryBoot} /></Screen>;
   const signedIn = status === 'in';
@@ -68,6 +71,7 @@ function Shell() {
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <OfflineBanner />
+      <AnnouncementBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.canvas }, animation: 'slide_from_right', gestureEnabled: true, animationDuration: 260 }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />

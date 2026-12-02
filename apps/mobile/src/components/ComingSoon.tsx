@@ -1,39 +1,25 @@
 import React from 'react';
 import { View } from 'react-native';
+import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { t as tr } from '@/i18n';
-import { comingSoonText, type ComingSoonKind } from '@/lib/platform';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
 
-/** Small "Tezliklə" pill. */
-export function ComingSoonBadge() {
+/**
+ * THE one placeholder (soft card + "Tezliklə" badge + one line, light/dark, AZ/EN/RU). Hide-at-the-root is the rule for flagged
+ * features; this card exists only where hiding would leave a hole or the person already landed there (see the flags report):
+ * the register route while sign-ups are closed, the full-screen maintenance state, the hard "update the app" gate.
+ */
+export function ComingSoonCard({ icon = 'timer', title, body, badge = true, children }: { icon?: string; title?: string; body: string; badge?: boolean; children?: React.ReactNode }) {
   const { t } = useTheme();
   return (
-    <View style={{ alignSelf: 'flex-start', height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.vsoft, justifyContent: 'center' }}>
-      <Text style={{ fontFamily: font.b, fontSize: 12, color: t.vtext }}>{tr('cs.badge')}</Text>
-    </View>
-  );
-}
-
-/** Badge + the one-line explanation. */
-export function ComingSoonNote({ kind }: { kind: ComingSoonKind }) {
-  const { t } = useTheme();
-  return (
-    <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: t.vsoft }}>
-      <ComingSoonBadge />
-      <Text style={{ flex: 1, fontFamily: font.s, fontSize: 14, color: t.vtext }}>{comingSoonText(kind)}</Text>
-    </View>
-  );
-}
-
-/** Keeps a feature entry visible but dimmed and not tappable (disabled for screen readers) while `off`, with the note above it. */
-export function ComingSoonGate({ off, kind, children }: { off: boolean; kind: ComingSoonKind; children: React.ReactNode }) {
-  if (!off) return <>{children}</>;
-  return (
-    <View style={{ gap: 10 }}>
-      <ComingSoonNote kind={kind} />
-      <View pointerEvents="none" accessibilityState={{ disabled: true }} style={{ opacity: 0.6, gap: 12 }}>{children}</View>
+    <View accessibilityRole="alert" style={{ alignItems: 'center', gap: 10, margin: 20, padding: 28, borderRadius: 24, backgroundColor: t.vsoft }}>
+      <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={30} color={t.vtext} /></View>
+      {badge ? <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: t.surface, justifyContent: 'center' }}><Text style={{ fontFamily: font.b, fontSize: 12, color: t.vtext }}>{tr('cs.badge')}</Text></View> : null}
+      {title ? <Text style={{ fontFamily: font.x, fontSize: 20, color: t.ink, textAlign: 'center' }}>{title}</Text> : null}
+      <Text style={{ fontFamily: font.s, fontSize: 15, lineHeight: 21, color: t.vtext, textAlign: 'center' }}>{body}</Text>
+      {children}
     </View>
   );
 }

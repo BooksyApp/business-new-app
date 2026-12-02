@@ -11,7 +11,6 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Avatar, Btn, Card, Chip, Circ, ErrorState, Field, Header, HeroCard, Pill, Screen, Section, Skeleton, StatCard, StateView, StickyCta } from '@/components/ui';
 import { t as tr } from '@/i18n';
-import { ComingSoonGate, ComingSoonNote } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { statusLabel } from '@/i18n/fx';
 import { api, toDay } from '@/lib/api';
@@ -227,12 +226,14 @@ export function OnlineShop({ onBack }: { onBack: () => void }) {
       {q.error && !q.data ? <ErrorState error={q.error} onRetry={() => void q.reload()} /> : !s ? <Skeleton rows={4} /> : (
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130, gap: 12 }}>
           <HeroCard dark icon="gift" title={tr('x2.shop')} sub={tr('x2.giftOnline')} />
-          <ComingSoonGate off={!pf.onlinePayments} kind="payment">
+          {pf.flag('gift_cards') ? <>
           <ToggleRow label={tr('x2.giftOnline')} value={s.giftCardsEnabled} onChange={(v) => setS({ ...s, giftCardsEnabled: v })} />
           <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label={tr('x2.min')} value={String(s.giftCardMin)} onChangeText={n('giftCardMin')} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label={tr('x2.max')} value={String(s.giftCardMax)} onChangeText={n('giftCardMax')} keyboardType="decimal-pad" /></View></View>
+          </> : null}
+          {pf.walletEnabled ? <>
           <ToggleRow label={tr('x2.walletOnline')} value={s.walletEnabled} onChange={(v) => setS({ ...s, walletEnabled: v })} />
           <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field label={tr('x2.min')} value={String(s.walletMin)} onChangeText={n('walletMin')} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label={tr('x2.max')} value={String(s.walletMax)} onChangeText={n('walletMax')} keyboardType="decimal-pad" /></View></View>
-          </ComingSoonGate>
+          </> : null}
         </ScrollView>
       )}
       {/* PERMS-2026-12: changing online sales is business.online_sales */}

@@ -9,6 +9,7 @@ import { Screen } from '@/components/ui';
 import { t as tr } from '@/i18n';
 import { apiX } from '@/lib/api-ext';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -20,6 +21,7 @@ export default function PostStats() {
   const { t } = useTheme();
   const router = useRouter();
   const { salon, demo } = useApp();
+  const promoOn = usePlatform().flag('promotions') && usePlatform().onlinePayments;
   const { id } = useLocalSearchParams<{ id: string }>();
   const looks = useLoad(() => apiX.looks(salon?.id ?? ''), [salon?.id]);
   const l = (looks.data as LookX[] | null)?.find((x) => String(x.id) === String(id));
@@ -39,14 +41,14 @@ export default function PostStats() {
             <Card key={k} style={{ width: main ? '100%' : '47.5%', flexGrow: 1, padding: 14, gap: 2 }}><T k="sm" color={t.muted}>{k}</T><Text style={{ fontFamily: font.b, fontSize: main ? 32 : 20, letterSpacing: -0.5, color: t.ink }}>{f(v)}</Text></Card>
           ))}
         </View>
-        <Card style={{ marginHorizontal: 20, marginTop: 22, padding: 16, gap: 8 }}>
+        {promoOn ? <Card style={{ marginHorizontal: 20, marginTop: 22, padding: 16, gap: 8 }}>
           <Pill icon="tag" text={tr('v3.paidOptional')} />
           <T k="h3" style={{ marginTop: 4 }}>{tr('v3.promoteTitle')}</T>
           <T k="sm" color={t.muted}>{tr('v3.promoteBody')}</T>
           {canOpen(salon, 'promotion') ? <Button kind="dk" label={tr('v3.adTitle')} onPress={() => setPromo(true)} style={{ marginTop: 6 }} /> : null}
-        </Card>
+        </Card> : null}
       </ScrollView>
-      <PromoteSheet open={promo} onClose={() => setPromo(false)} />
+      {promoOn ? <PromoteSheet open={promo} onClose={() => setPromo(false)} /> : null}
     </Screen>
   );
 }

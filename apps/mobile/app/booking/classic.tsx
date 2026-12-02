@@ -12,7 +12,6 @@ import { Avatar, ServiceThumb, Btn, Chip, ErrorState, Field, Skeleton, StateView
 import { DayStrip } from '@/components/calendar';
 import { BackBar, Button, IconBtn, T } from '@/components/kit';
 import { t as tr } from '@/i18n';
-import { ComingSoonNote } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import * as Haptics from 'expo-haptics';
 import { api, ApiError, toDay, validId, type Client, type ClientWithStats, type Service, type Staff } from '@/lib/api';
@@ -53,6 +52,9 @@ function NewBooking() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
   const { salon, bump } = useApp();
+  const pf = usePlatform();
+  const recOn = pf.flag('recurring');
+  const grpOn = pf.flag('group_booking');
   const params = useLocalSearchParams<{ date?: string; clientId?: string; clientName?: string }>();
   const sid = salon?.id ?? '';
   const preset = params.clientId ? { id: String(params.clientId), name: String(params.clientName ?? '') } : null;
@@ -70,7 +72,8 @@ function NewBooking() {
   const [busy, setBusy] = useState(false);
   const combosQ = useLoad(() => apiM.combos(sid).catch(() => [] as Combo[]), [sid]);
   const combo = picked.length === 1 ? (combosQ.data ?? []).find((c) => String(c.serviceId) === String(picked[0].id)) ?? null : null;
-  const [party, setParty] = useState(1);
+  const [partyRaw, setParty] = useState(1);
+  const party = grpOn ? partyRaw : 1; // group_booking off: always one person
   const [guests, setGuests] = useState<string[]>([]);
 
   const back = () => (step === 0 ? router.back() : setStep(step - 1));
@@ -103,7 +106,7 @@ function NewBooking() {
     const failed: string[] = [];
     let created = 0;
     try {
-      const n = repeat === 'none' ? 1 : times;
+      const n = !recOn || repeat === 'none' ? 1 : times;
       for (let i = 0; i < n; i++) {
         const day = nextDate(date, repeat, i);
         let at = toMin(time);
@@ -173,11 +176,11 @@ function NewBooking() {
                   </View>
                 ))}
               </View>
-              <Text style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{tr('create.repeat')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
+              {recOn ? <Text testID="booking-repeat" style={{ fontFamily: font.b, fontSize: 16, color: t.ink }}>{tr('create.repeat')}</Text> : null}
+              {recOn ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
                 {REPEATS.map((r) => <Chip key={r.k} label={tr(r.label)} active={repeat === r.k} onPress={() => setRepeat(r.k)} icon={r.k === 'none' ? undefined : 'repeat'} />)}
-              </ScrollView>
-              {repeat !== 'none' ? (
+              </ScrollView> : null}
+              {recOn && repeat !== 'none' ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 18, padding: 10, paddingLeft: 16 }}>
                   <Text style={{ fontFamily: font.s, fontSize: 15, color: t.ink }}>{tr('create.repeatTimes', { n: times })}</Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -302,7 +305,7 @@ function TimeStep({ sid, service, picked, combo, party, setParty, guests, setGue
   sid: string; service: Service; picked: Service[]; combo: Combo | null; party: number; setParty: (n: number) => void; guests: string[]; setGuests: (g: string[]) => void; master: Staff | null; date: Date; time: string | null; setMaster: (m: Staff) => void; setDate: (d: Date) => void; setTime: (s: string) => void;
 }) {
   const { t } = useTheme();
-  const groupOff = !usePlatform().flag('group_booking');
+  const groupOn = usePlatform().flag('group_booking');
   const staff = useLoad(() => api.staff(sid), [sid]);
   const masters = (staff.data ?? []).filter((m) => m.isActive !== false && picked.every((sv) => !sv.staffIds?.length || sv.staffIds.map(String).includes(String(m.id))));
   const slots = useLoad(() => (master ? api.slots(sid, service.id, date, master.id) : Promise.resolve(null)), [master?.id, service.id, date.toDateString()]);
@@ -312,16 +315,18 @@ function TimeStep({ sid, service, picked, combo, party, setParty, guests, setGue
     const cl = cs.data?.availableSlots ?? [];
     return (
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 140, gap: 6 }}>
-        {groupOff ? <View style={{ marginBottom: 8 }}><ComingSoonNote kind="feature" /></View> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 24, padding: 14, paddingLeft: 18, marginBottom: 8 }}>
+        {/* group_booking off: no people stepper, no guest fields; the package books for one person. */}
+        {groupOn ? (<>
+        <View testID="booking-party" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.surface, borderRadius: 24, padding: 14, paddingLeft: 18, marginBottom: 8 }}>
           <View style={{ flex: 1 }}><Text style={{ fontFamily: font.x, fontSize: 17, color: t.ink }}>{tr('ux.people', { n: party })}</Text><Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{combo.totalDurationMinutes} {tr('common.min')} · {money((combo.totalPrice ?? 0) * party, undefined)}</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.fill, borderRadius: 24, padding: 3 }}>
             <Pressable onPress={() => { setParty(Math.max(1, party - 1)); setTime(''); }} accessibilityRole="button" accessibilityLabel="-" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="minus" size={18} color={t.ink} /></Pressable>
             <Text style={{ fontFamily: font.x, fontSize: 17, minWidth: 24, textAlign: 'center', color: t.ink }}>{party}</Text>
-            <Pressable onPress={() => { setParty(Math.min(combo.maxPartySize, party + 1)); setTime(''); }} disabled={groupOff} accessibilityRole="button" accessibilityLabel="+" accessibilityState={{ disabled: groupOff }} style={{ opacity: groupOff ? 0.4 : 1,  width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={18} color={t.ink} /></Pressable>
+            <Pressable onPress={() => { setParty(Math.min(combo.maxPartySize, party + 1)); setTime(''); }} accessibilityRole="button" accessibilityLabel="+" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={18} color={t.ink} /></Pressable>
           </View>
         </View>
         {Array.from({ length: Math.max(0, party - 1) }, (_, i) => <Field key={i} label={`${i + 2}.`} value={guests[i] ?? ''} onChangeText={(v) => { const g = [...guests]; g[i] = v; setGuests(g); }} />)}
+        </>) : (<View style={{ backgroundColor: t.surface, borderRadius: 24, padding: 14, paddingLeft: 18, marginBottom: 8 }}><Text style={{ fontFamily: font.m, fontSize: 14, color: t.muted }}>{combo.totalDurationMinutes} {tr('common.min')} · {money(combo.totalPrice ?? 0, undefined)}</Text></View>)}
         <Text style={{ fontFamily: font.b, fontSize: 17, color: t.ink, marginTop: 12, marginBottom: 6, textTransform: 'capitalize' }}>{monthLabel(date)}</Text>
         <DayStrip date={date} onChange={(d) => setDate(d < new Date(new Date().setHours(0, 0, 0, 0)) ? addDays(new Date(), 0) : d)} />
         <Text style={{ fontFamily: font.b, fontSize: 17, color: t.ink, marginTop: 18, marginBottom: 8 }}>{tr('create.freeTimes')}</Text>

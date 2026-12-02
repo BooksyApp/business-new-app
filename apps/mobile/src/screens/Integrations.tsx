@@ -9,6 +9,7 @@ import { Pressable } from '@/components/Pressable';
 import { t as tr } from '@/i18n';
 import { apiB, type ApiKey } from '@/lib/api-biz';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { useLoad } from '@/lib/useLoad';
 import { useTheme } from '@/theme/ThemeContext';
 import { font } from '@/theme/tokens';
@@ -26,7 +27,8 @@ export function Integrations({ onBack }: { onBack: () => void }) {
   const trk = useLoad(() => (tab === 'track' ? apiB.tracking(sid).catch(() => null) : Promise.resolve(null)), [sid, tab]);
   const [pix, setPix] = useState(''); const [ga, setGa] = useState('');
   useEffect(() => { const x = trk.data?.tracking; if (x) { setPix(x.metaPixelId ?? ''); setGa(x.gaMeasurementId ?? ''); } }, [trk.data]);
-  const dom = useLoad(() => (tab === 'track' ? apiB.domain(sid).catch(() => null) : Promise.resolve(null)), [sid, tab]);
+  const pf = usePlatform(); // white_label off: no own-domain card
+  const dom = useLoad(() => (tab === 'track' && pf.flag('white_label') ? apiB.domain(sid).catch(() => null) : Promise.resolve(null)), [sid, tab]);
   const [dn, setDn] = useState('');
   const [name, setName] = useState(''); const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export function Integrations({ onBack }: { onBack: () => void }) {
             <Field label="Google Analytics ID (G-XXXX)" value={ga} onChangeText={setGa} autoCapitalize="none" autoCorrect={false} />
             <Btn label={tr('common.save')} loading={busy} onPress={() => void run(() => apiB.saveTracking(sid, pix.trim(), ga.trim()), () => toast(tr('ns.saved'), 'success'))} />
           </Section>
-          {dom.data?.available ? (
+          {pf.flag('white_label') && dom.data?.available ? (
             <View style={{ marginTop: 14, gap: 8 }}>
               <Text accessibilityRole="header" style={{ fontFamily: font.x, fontSize: 19, letterSpacing: -0.4, color: t.ink }}>{tr('x3.domain')}</Text>
               <Text style={{ fontFamily: font.m, fontSize: 13.5, color: t.muted }}>{tr('x3.domainHint', { t: dom.data.cnameTarget })}</Text>

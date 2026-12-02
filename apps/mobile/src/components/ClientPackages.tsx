@@ -6,7 +6,6 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Btn, Card, Ring, Section, ServiceThumb, Skeleton } from '@/components/ui';
 import { t as tr } from '@/i18n';
-import { ComingSoonNote } from '@/components/ComingSoon';
 import { usePlatform } from '@/lib/platform';
 import { apiB } from '@/lib/api-biz';
 import { apiM } from '@/lib/api-more';
@@ -22,7 +21,8 @@ import { font } from '@/theme/tokens';
 export function ClientPackages(p: { clientId: string | number; clientName: string }) {
   const { salon } = useApp();
   // PERMS-2026-12: the whole block needs package.view; selling needs package.sell.
-  return can(salon, 'package.view') ? <ClientPackagesBody {...p} /> : null;
+  const on = usePlatform().flag('packages'); // packages switch off: the whole block is not rendered
+  return on && can(salon, 'package.view') ? <ClientPackagesBody {...p} /> : null;
 }
 
 function ClientPackagesBody({ clientId, clientName }: { clientId: string | number; clientName: string }) {
@@ -30,7 +30,6 @@ function ClientPackagesBody({ clientId, clientName }: { clientId: string | numbe
   const router = useRouter();
   const { salon, bump } = useApp();
   const sid = salon?.id ?? '';
-  const pkgOff = !usePlatform().flag('packages');
   const mine = useLoad(() => apiM.clientPackages(String(clientId)).catch(() => []), [clientId]);
   const all = useLoad(() => apiB.packages(sid).catch(() => []), [sid]);
   const [sheet, setSheet] = useState(false);
@@ -60,8 +59,7 @@ function ClientPackagesBody({ clientId, clientName }: { clientId: string | numbe
           </Card>
         );
       })}
-      {pkgOff ? <ComingSoonNote kind="feature" /> : null}
-      {can(salon, 'package.sell') ? <Btn label={tr('ux.sellPackage')} icon="gift" variant="secondary" disabled={pkgOff} onPress={() => setSheet(true)} /> : null}
+      {can(salon, 'package.sell') ? <Btn label={tr('ux.sellPackage')} icon="gift" variant="secondary" onPress={() => setSheet(true)} /> : null}
       <BottomSheet open={sheet} onClose={() => setSheet(false)}>
         <View style={{ paddingBottom: 18, gap: 10 }}>
           <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 4 }}>{tr('ux.sellPackage')}</Text>

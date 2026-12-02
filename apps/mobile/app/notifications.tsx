@@ -17,6 +17,7 @@ import { addDays, dateLabel, fromIso, hhmm, readableServerText, stampDate } from
 import { usePushPerm } from '@/lib/push';
 import { findClient, recallClient } from '@/lib/client-cache';
 import { OfferSheet, WaitlistSheet } from '@/components/WaitlistSheet';
+import { usePlatform } from '@/lib/platform';
 import { apiX } from '@/lib/api-ext';
 import { apiB } from '@/lib/api-biz';
 import { routeOf } from '@/lib/push';
@@ -32,6 +33,7 @@ export default function Notifications() {
   const { t } = useTheme();
   const router = useRouter();
   const { salon, user, version, bump } = useApp();
+  const wlOn = usePlatform().flag('waitlist'); // waitlist off: no waitlist group, no add / offer sheets
   // PERMS-2026-12: every action below only for a role holding its key.
   const wlManage = can(salon, 'waitlist.manage'); const wlOffer = can(salon, 'waitlist.offer'); const mayBook = can(salon, 'booking.create');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function Notifications() {
   const [offerId, setOfferId] = useState<string | null>(null);
   const ev = useLoad(() => apiX.hubEvents(salon?.id ?? '').catch(() => null), [salon?.id, version]);
   const pending = data.data?.pending ?? [];
-  const waitlist = data.data?.waitlist ?? [];
+  const waitlist = wlOn ? data.data?.waitlist ?? [] : [];
   async function confirm(id: string) {
     setBusyId(id);
     try {
@@ -160,8 +162,8 @@ export default function Notifications() {
               ))}
             </>
           ) : null}
-          {filter === 'all' && can(salon, 'waitlist.view') && (waitlist.length > 0 || wlManage) ? <Group label={tr('notifications.waitlist')} /> : null}
-          {filter === 'all' && can(salon, 'waitlist.view') ? waitlist.map((w) => (
+          {filter === 'all' && wlOn && can(salon, 'waitlist.view') && (waitlist.length > 0 || wlManage) ? <Group label={tr('notifications.waitlist')} /> : null}
+          {filter === 'all' && wlOn && can(salon, 'waitlist.view') ? waitlist.map((w) => (
             <Card key={w.id} style={{ padding: 14, gap: 10 }}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 {lead('user-plus')}
@@ -177,12 +179,12 @@ export default function Notifications() {
               </View> : null}
             </Card>
           )) : null}
-          {filter === 'all' && wlManage ? <Button kind="ghost" size="sm" icon="plus" label={tr('wl.add')} onPress={() => setWlOpen(true)} style={{ alignSelf: 'flex-start' }} /> : null}
+          {filter === 'all' && wlOn && wlManage ? <Button kind="ghost" size="sm" icon="plus" label={tr('wl.add')} onPress={() => setWlOpen(true)} style={{ alignSelf: 'flex-start' }} /> : null}
           {empty ? <EmptyState photo={'demo:f03'} title={tr('v2.allRead')} body={tr('v2.allReadBody')} /> : null}
         </ScrollView>
       )}
-      <OfferSheet entryId={offerId} open={!!offerId} onClose={() => setOfferId(null)} onSent={() => setOfferId(null)} />
-      <WaitlistSheet open={wlOpen} onClose={() => setWlOpen(false)} onAdded={() => { setWlOpen(false); void data.reload(); }} />
+      {wlOn ? <OfferSheet entryId={offerId} open={!!offerId} onClose={() => setOfferId(null)} onSent={() => setOfferId(null)} /> : null}
+      {wlOn ? <WaitlistSheet open={wlOpen} onClose={() => setWlOpen(false)} onAdded={() => { setWlOpen(false); void data.reload(); }} /> : null}
     </Screen>
   );
 }

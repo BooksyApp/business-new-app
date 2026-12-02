@@ -7,8 +7,6 @@ import { Choice, SectionTitle } from '@/components/form';
 import { Text } from '@/components/Text';
 import { Btn, Field } from '@/components/ui';
 import { t as tr } from '@/i18n';
-import { ComingSoonNote } from '@/components/ComingSoon';
-import { usePlatform } from '@/lib/platform';
 import { api, toDay } from '@/lib/api';
 import { apiX } from '@/lib/api-ext';
 import { apiB } from '@/lib/api-biz';
@@ -22,7 +20,6 @@ import { font } from '@/theme/tokens';
 export function WaitlistSheet({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: () => void }) {
   const { t } = useTheme();
   const { salon, bump } = useApp();
-  const wlOff = !usePlatform().flag('waitlist');
   const sid = salon?.id ?? '';
   const svc = useLoad(() => api.services(sid), [sid]);
   const [name, setName] = useState('');
@@ -45,7 +42,6 @@ export function WaitlistSheet({ open, onClose, onAdded }: { open: boolean; onClo
   return (
     <BottomSheet open={open} onClose={onClose}>
       <Text style={{ fontFamily: font.x, fontSize: 26, letterSpacing: -0.7, lineHeight: 31, color: t.ink, marginBottom: 14 }}>{tr('wl.add')}</Text>
-      {wlOff ? <View style={{ marginBottom: 10 }}><ComingSoonNote kind="feature" /></View> : null}
       <Field label={tr('wl.name')} value={name} onChangeText={setName} autoCapitalize="words" />
       <Field label={tr('create.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <SectionTitle>{tr('wl.service')}</SectionTitle>
@@ -56,7 +52,7 @@ export function WaitlistSheet({ open, onClose, onAdded }: { open: boolean; onClo
       </View>
       <View style={{ flexDirection: 'row', gap: 10, paddingBottom: 16 }}>
         <Btn label={tr('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={onClose} />
-        <Btn label={tr('common.save')} style={{ flex: 1 }} loading={busy} disabled={wlOff} onPress={() => void save()} />
+        <Btn label={tr('common.save')} style={{ flex: 1 }} loading={busy} onPress={() => void save()} />
       </View>
     </BottomSheet>
   );
@@ -66,7 +62,6 @@ export function WaitlistSheet({ open, onClose, onAdded }: { open: boolean; onClo
 export function OfferSheet({ entryId, open, onClose, onSent }: { entryId: string | null; open: boolean; onClose: () => void; onSent: () => void }) {
   const { t } = useTheme();
   const { salon } = useApp();
-  const wlOff = !usePlatform().flag('waitlist');
   const sid = salon?.id ?? '';
   const staff = useLoad(() => api.staff(sid), [sid]);
   const [master, setMaster] = useState('');
@@ -92,7 +87,7 @@ export function OfferSheet({ entryId, open, onClose, onSent }: { entryId: string
       </View>
       <View style={{ flexDirection: 'row', gap: 10, paddingBottom: 16 }}>
         <Btn label={tr('common.cancel')} variant="secondary" style={{ flex: 1 }} onPress={onClose} />
-        <Btn label={tr('ad.offer')} style={{ flex: 1 }} loading={busy} disabled={wlOff} onPress={() => void send()} />
+        <Btn label={tr('ad.offer')} style={{ flex: 1 }} loading={busy} onPress={() => void send()} />
       </View>
     </BottomSheet>
   );

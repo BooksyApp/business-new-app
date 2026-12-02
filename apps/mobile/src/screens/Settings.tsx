@@ -8,6 +8,7 @@ import { BackBar, Field as KField, Button as KButton, KV, ListItem as KListItem,
 import { useRouter } from 'expo-router';
 import { SUPPORTED, getLocale, setLocale, t as tr } from '@/i18n';
 import { useApp } from '@/lib/app';
+import { usePlatform } from '@/lib/platform';
 import { can, canAny } from '@/lib/access';
 import { ApiError, type Business } from '@/lib/api';
 import { apiO } from '@/lib/api-onboard';
@@ -19,6 +20,7 @@ import { useTheme } from '@/theme/ThemeContext';
 /** Ayarlar (basics): salon details, language, push notifications, account, version. Editing the salon stays in the web panel. */
 export function Settings({ onBack }: { onBack: () => void }) {
   const { t, mode, setMode } = useTheme();
+  const themeOn = usePlatform().flag('dark_mode');
   const router = useRouter();
   const { user, salon, salons, signOut, demo } = useApp();
   const [sub, setSub] = useState<'main' | 'hours' | 'notif' | 'subscription' | 'texts'>('main');
@@ -69,7 +71,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <SetGroup title={tr('set.app')}>
           <KListItem first title={tr('set.notifications')} lead={lead('bell')} right={chev} onPress={() => setSub('notif')} />
           <KListItem title={tr('more.language')} sub={langName} lead={lead('globe')} right={chev} onPress={() => setSheet('lang')} />
-          <KListItem title={tr('set.theme')} sub={themeName} lead={lead('moon')} right={chev} onPress={() => setSheet('theme')} />
+          {themeOn ? <KListItem title={tr('set.theme')} sub={themeName} lead={lead('moon')} right={chev} onPress={() => setSheet('theme')} /> : null}
           <KListItem title={tr('v3.support')} lead={lead('help')} right={chev} onPress={() => router.push('/section/support')} />
         </SetGroup>
         <SetGroup title={tr('set.account')}>
@@ -103,10 +105,10 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <T k="h1" style={{ marginBottom: 6 }}>{tr('more.language')}</T>
         {SUPPORTED.map((l, i) => <KListItem key={l.code} first={i === 0} title={l.endonym} right={getLocale() === l.code ? <Icon name="check" size={20} color={t.vtext} /> : undefined} onPress={() => { void setLocale(l.code); setSheet(null); }} />)}
       </BottomSheet>
-      <BottomSheet open={sheet === 'theme'} onClose={() => setSheet(null)}>
+      {themeOn ? <BottomSheet open={sheet === 'theme'} onClose={() => setSheet(null)}>
         <T k="h1" style={{ marginBottom: 6 }}>{tr('set.theme')}</T>
         {([['system', 'set.themeSystem'], ['light', 'set.themeLight'], ['dark', 'set.themeDark']] as const).map(([m, k], i) => <KListItem key={m} first={i === 0} title={tr(k)} right={mode === m ? <Icon name="check" size={20} color={t.vtext} /> : undefined} onPress={() => { setMode(m); setSheet(null); }} />)}
-      </BottomSheet>
+      </BottomSheet> : null}
       <BottomSheet open={sheet === 'salon'} onClose={() => setSheet(null)}>
         <T k="h1" style={{ marginBottom: 6 }}>{tr('v3.salonInfo')}</T>
         <KV first icon="store" label={tr('set.name')} value={salon?.name ?? '-'} />
