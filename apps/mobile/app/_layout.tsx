@@ -10,7 +10,7 @@ import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700
 import { Opening } from '@/components/Opening';
 import { ToastHost } from '@/components/ToastHost';
 import { ApprovalScreen } from '@/components/ApprovalScreen';
-import { AnnouncementBanner, usePlatformBlock } from '@/components/PlatformGate';
+import { AnnouncementBanner, UpdateNudge, usePlatformBlock } from '@/components/PlatformGate';
 import { PermissionIntro } from '@/components/PermissionIntro';
 import { OfflineBanner, Screen, Skeleton, StateView } from '@/components/ui';
 import { loadNotifications, routeOf } from '@/lib/push';
@@ -73,6 +73,7 @@ function Shell() {
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <OfflineBanner />
       <AnnouncementBanner />
+      <UpdateNudge />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.canvas }, animation: 'slide_from_right', gestureEnabled: true, animationDuration: 260 }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />
