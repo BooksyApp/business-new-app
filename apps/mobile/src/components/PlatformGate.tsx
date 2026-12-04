@@ -56,7 +56,7 @@ export function UpdateNudge() {
           <Text style={{ fontFamily: font.b, fontSize: 18, lineHeight: 24, color: t.ink, textAlign: 'center' }}>{tr('cs.newTitle')}</Text>
           <Text style={{ fontFamily: font.r, fontSize: 14.5, lineHeight: 21, color: t.muted, textAlign: 'center', marginTop: 8 }}>{tr('cs.newBody', { version: nudge.latest })}</Text>
           <Button label={tr('cs.newBtn')} onPress={nudge.update} style={{ alignSelf: 'stretch', marginTop: 18 }} />
-          <Button label={tr('cs.newLater')} kind="soft" onPress={nudge.later} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+          <Button label={tr('cs.newLater')} kind="ghost" onPress={nudge.later} style={{ alignSelf: 'stretch', marginTop: 8 }} />
         </View>
       </View>
     </Modal>
