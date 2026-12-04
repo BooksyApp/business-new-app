@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { categoryLabel, findCategory } from '@/lib/category-label';
 import { toast } from '@/lib/toast';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -97,7 +98,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
   const [pinSave, setPinSave] = useState(false);
   useEffect(() => { if (pinSave) { setPinSave(false); void save(true); } }, [pinSave]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeSheet = () => { setGrp(null); setErr(''); setPinMiss(false); if (q.data) hydrate(q.data); };
-  const catLabel = (cats.data ?? []).find((c) => c.name === f.category)?.label ?? f.category ?? '';
+  const catLabel = categoryLabel(cats.data, f.category);
   const join = (a: (string | undefined | false)[], sep = ' · ') => a.filter(Boolean).join(sep);
   const empty = tr('pa.sumEmpty');
   const payLabel: Record<string, string> = { CASH: tr('sales.m.CASH'), CARD: tr('sales.m.CARD_TERMINAL'), ONLINE: tr('pa.payOnline') };
@@ -122,7 +123,7 @@ export function Profile({ onBack }: { onBack: () => void }) {
         <Field label={tr('sx.name')} value={f.name ?? ''} onChangeText={set('name')} />
         <Field label={tr('sx.description')} value={f.description ?? ''} onChangeText={set('description')} multiline style={{ minHeight: 84, paddingTop: 6, textAlignVertical: 'top' }} />
         {sub(tr('pa.secCategory'))}
-        <Choice value={f.category ?? ''} onChange={(v) => set('category')(v)} options={(cats.data ?? []).map((c) => ({ value: c.name, label: c.label }))} />
+        <Choice value={findCategory(cats.data, f.category)?.name ?? f.category ?? ''} onChange={(v) => set('category')(v)} options={(cats.data ?? []).map((c) => ({ value: c.name, label: c.label }))} />
       </>);
       case 'contact': return (<>
         <Field label={tr('create.phone')} value={f.phone ?? ''} onChangeText={set('phone')} keyboardType="phone-pad" />
