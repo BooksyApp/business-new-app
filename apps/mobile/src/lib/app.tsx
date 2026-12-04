@@ -1,6 +1,6 @@
 import { AppState as RNAppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, clearSession, loadSession, saveSalon, saveSession, setApprovalBlockedHandler, setSignedOutHandler, type AuthResponse, type Business } from '@/lib/api';
+import { api, ApiError, clearSession, loadSession, getStoredSalon, pickSalon, saveSalon, saveSession, savedSalonFor, setApprovalBlockedHandler, setSignedOutHandler, type AuthResponse, type Business, type Contexts } from '@/lib/api';
 import { loadLocale } from '@/i18n';
 import { setSalonZone } from '@/lib/salonClock';
 import { apiB } from '@/lib/api-biz';
@@ -19,6 +19,12 @@ type AppState = {
   user: AuthResponse | null;
   salon: Business | null;
   salons: Business[];
+  /** Multi-role answer of /auth/contexts; null on the legacy path (older server or the call failed). */
+  contexts: Contexts | null;
+  /** The selected salon is one this account owns (relation OWNER); falls back to the legacy role when contexts are unknown. */
+  isOwner: boolean;
+  /** Take a fresh session (invite accepted, salon opened): saves it and loads what it can open. */
+  adoptSession: (u: AuthResponse) => Promise<void>;
   /** Bumped after any mutation so lists reload. */
   version: number;
   /** Tab badges: bookings waiting for confirmation (next 30 days) and open waitlist requests. */
@@ -27,7 +33,7 @@ type AppState = {
   chatUnread: number;
   bump: () => void;
   retryBoot: () => void;
-  signedIn: (u: AuthResponse, salons: Business[]) => Promise<void>;
+  signedIn: (u: AuthResponse, salons: Business[], contexts?: Contexts | null) => Promise<void>;
   chooseSalon: (b: Business) => void;
   signOut: () => void;
   /** Non-null while the salon awaits review (or was rejected). */
@@ -46,11 +52,14 @@ export function useApp(): AppState {
   return v;
 }
 
+const storedSalon = () => getStoredSalon().catch(() => null);
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('boot');
   const [user, setUser] = useState<AuthResponse | null>(null);
   const [salons, setSalons] = useState<Business[]>([]);
   const [salon, setSalon] = useState<Business | null>(null);
+  const [contexts, setContexts] = useState<Contexts | null>(null);
   const [version, setVersion] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [badges, setBadges] = useState({ pending: 0, waitlist: 0, inbox: 0 });
@@ -60,7 +69,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const userRef = useRef<AuthResponse | null>(null);
   userRef.current = user;
 
-  const out = useCallback(() => { if (isDemo()) { stopDemo(); setDemo(false); } setUser(null); setSalons([]); setSalon(null); setApproval(null); setStatus('out'); }, []);
+  const out = useCallback(() => { if (isDemo()) { stopDemo(); setDemo(false); } setUser(null); setSalons([]); setSalon(null); setContexts(null); setApproval(null); setStatus('out'); }, []);
   const demoIn = useCallback(() => {
     const d = startDemo();
     const b = d.biz as unknown as Business;
@@ -97,11 +106,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try { const a = await api.salonApproval(); st = a.status; reason = a.rejectedReason; info = { salonName: a.businessName, submittedAt: a.submittedAt }; } catch (e) { if (e instanceof ApiError && e.status === 0) throw e; }
         if (!alive) return;
         if (isBlocked(st)) { setUser(s.user); setSalons([]); setSalon(null); setApproval({ status: st, reason, ...info }); setStatus('in'); return; }
-        const list = await api.salonsForUser(s.user);
+        const { salons: list, contexts: ctx } = await api.resolveSalons(s.user);
         if (!alive) return;
         setApproval(null);
-        setUser(s.user); setSalons(list);
-        const picked = list.find((b) => b.id === s.salonId) ?? (list.length === 1 ? list[0] : null);
+        setUser(s.user); setSalons(list); setContexts(ctx);
+        // Default: the remembered salon of this account, else the first owned, else the first team salon.
+        const picked = ctx ? pickSalon(list, savedSalonFor(s.salonId, s.user.userId)) : (list.find((b) => b.id === s.salonId) ?? (list.length === 1 ? list[0] : null));
         setSalonZone((picked as { timezone?: string } | null)?.timezone);   // the salon's clock for "now"
         setSalon(picked);
         setStatus('in');
@@ -174,15 +184,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (status === 'in' && user?.userId && !isDemo()) void registerIfGranted(user.userId); }, [status, user?.userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<AppState>(() => ({
-    status, user, salon, salons, version, badges, chatUnread,
+    status, user, salon, salons, contexts, isOwner: salon ? ((salon as Business & { isOwner?: boolean }).isOwner ?? (user?.role === 'BUSINESS_OWNER')) === true : false, version, badges, chatUnread,
     bump: () => setVersion((v) => v + 1),
     retryBoot: () => { setStatus('boot'); setAttempt((n) => n + 1); },
-    signedIn: async (u, list) => {
+    signedIn: async (u, list, ctx) => {
       await saveSession(u);
       setApproval(isBlocked(u.approvalStatus) ? { status: u.approvalStatus, reason: null } : null);
-      setUser(u); setSalons(list); setSalon(list.length === 1 ? list[0] : null); setStatus('in');
+      const stored = ctx ? savedSalonFor(await storedSalon(), u.userId) : null;
+      setUser(u); setSalons(list); setContexts(ctx ?? null);
+      setSalon(ctx ? pickSalon(list, stored) : list.length === 1 ? list[0] : null);
+      setStatus('in');
     },
-    chooseSalon: (b) => { setSalon(b); if (!isDemo()) void saveSalon(b.id); setVersion((v) => v + 1); },
+    adoptSession: async (u) => {
+      await saveSession(u);
+      if (isBlocked(u.approvalStatus)) { setApproval({ status: u.approvalStatus, reason: null }); setUser(u); setSalons([]); setSalon(null); setContexts(null); setStatus('in'); return; }
+      const { salons: list, contexts: ctx } = await api.resolveSalons(u);
+      setApproval(null); setUser(u); setSalons(list); setContexts(ctx);
+      setSalon(ctx ? pickSalon(list, savedSalonFor(await storedSalon(), u.userId)) : list.length === 1 ? list[0] : null);
+      setStatus('in'); setVersion((v) => v + 1);
+    },
+    chooseSalon: (b) => { setSalon(b); if (!isDemo()) void saveSalon(b.id, userRef.current?.userId); setVersion((v) => v + 1); },
     signOut: () => { if (isDemo()) { out(); return; } void unregisterPush().finally(() => { void api.logout().catch(() => undefined); void clearSession(); }); out(); },
     approval,
     refreshApproval: async () => {
@@ -191,13 +212,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const u = userRef.current;
       if (u) {
         await replayPendingSetup(u.userId); // wizard data kept while the salon waited; failures keep it and never block entry
-        const list = await api.salonsForUser(u);
-        setSalons(list); setSalon(list.length === 1 ? list[0] : null);
+        const { salons: list, contexts: ctx } = await api.resolveSalons(u);
+        setSalons(list); setContexts(ctx);
+        setSalon(ctx ? pickSalon(list, savedSalonFor(await storedSalon(), u.userId)) : list.length === 1 ? list[0] : null);
         setUser({ ...u, approvalStatus: a.status });
       }
       setApproval(null); setVersion((v) => v + 1);
     },
     demo, enterDemo: demoIn, exitDemo: out,
-  }), [status, user, salon, salons, version, badges, chatUnread, out, demo, demoIn, approval]);
+  }), [status, user, salon, salons, contexts, version, badges, chatUnread, out, demo, demoIn, approval]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

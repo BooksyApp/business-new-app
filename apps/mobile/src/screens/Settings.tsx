@@ -22,7 +22,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const { t, mode, setMode } = useTheme();
   const themeOn = usePlatform().flag('dark_mode');
   const router = useRouter();
-  const { user, salon, salons, signOut, demo } = useApp();
+  const { user, salon, salons, signOut, demo, isOwner, contexts } = useApp();
   const [sub, setSub] = useState<'main' | 'hours' | 'notif' | 'subscription' | 'texts'>('main');
   const [sheet, setSheet] = useState<null | 'lang' | 'theme' | 'salon' | 'pw' | 'del'>(null);
   const [curPw, setCurPw] = useState(''); const [newPw, setNewPw] = useState(''); const [pwBusy, setPwBusy] = useState(false); const [pwErr, setPwErr] = useState('');
@@ -35,7 +35,6 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const chev = <Icon name="chev" size={14} color={t.ink3} />;
   const langName = SUPPORTED.find((l) => l.code === getLocale())?.endonym ?? '';
   // The server closes every salon this account owns; typing one salon's name (the open one when it is owned) is the confirmation.
-  const isOwner = user?.role === 'BUSINESS_OWNER';
   const owned = salons.filter((b) => (b as Business & { isOwner?: boolean }).isOwner === true);
   const target = owned.find((b) => b.id === salon?.id) ?? owned[0] ?? salon;
   const salonName = target?.name?.trim() ?? '';
@@ -75,7 +74,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
           <KListItem title={tr('v3.support')} lead={lead('help')} right={chev} onPress={() => router.push('/section/support')} />
         </SetGroup>
         <SetGroup title={tr('set.account')}>
-          <KListItem first title={tr('ob.pwChange')} lead={lead('lock')} right={chev} onPress={() => setSheet('pw')} />
+          {salons.length > 1 ? <KListItem first title={tr('more.switchSalon')} sub={salon?.name} lead={lead('store')} right={chev} onPress={() => router.push('/salons')} /> : null}
+          <KListItem first={salons.length <= 1} title={tr('ob.pwChange')} lead={lead('lock')} right={chev} onPress={() => setSheet('pw')} />
           {can(salon, 'owner.delete_salon') ? <KListItem title={tr('ob.delTitle')} lead={lead('trash', true)} right={chev} onPress={() => setSheet('del')} /> : null}
           <KListItem title={tr('more.signOut')} lead={lead('out', true)} onPress={() => Alert.alert(tr('more.signOutConfirm'), undefined, [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('more.signOut'), style: 'destructive', onPress: () => void signOut() }])} />
         </SetGroup>
@@ -92,6 +92,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
       <BottomSheet open={sheet === 'del'} onClose={closeSheet}>
         <T k="h1" style={{ marginBottom: 6 }}>{tr('ob.delTitle')}</T>
         <T k="body" color={t.muted}>{isOwner ? tr('ob.delOwnerBody', { salon: salonName || '-' }) : tr('ob.delStaffBody')}</T>
+        {contexts?.customer ? <T k="body" color={t.gink} style={{ marginTop: 6 }}>{tr('ms.delDual')}</T> : null}
         {isOwner && otherOwned > 0 ? <T k="body" color={t.muted} style={{ marginTop: 6 }}>{tr('ob.delOwnerMore', { n: otherOwned })}</T> : null}
         <KField icon="lock" placeholder={tr('ob.pwCurrent')} accessibilityLabel={tr('ob.pwCurrent')} value={delPw} onChangeText={setDelPw} secureTextEntry autoCapitalize="none" boxStyle={{ marginTop: 14 }} />
         {isOwner ? <>

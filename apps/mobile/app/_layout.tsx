@@ -10,6 +10,7 @@ import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700
 import { Opening } from '@/components/Opening';
 import { ToastHost } from '@/components/ToastHost';
 import { ApprovalScreen } from '@/components/ApprovalScreen';
+import { NoSalon } from '@/screens/NoSalon';
 import { AnnouncementBanner, UpdateNudge, usePlatformBlock } from '@/components/PlatformGate';
 import { PermissionIntro } from '@/components/PermissionIntro';
 import { OfflineBanner, Screen, Skeleton, StateView } from '@/components/ui';
@@ -43,7 +44,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 function Shell() {
   const { t } = useTheme();
-  const { status, retryBoot, approval, demo } = useApp();
+  const { status, retryBoot, approval, demo, contexts, salons } = useApp();
   const block = usePlatformBlock(demo);
   const router = useRouter();
   // A tapped push notification opens its booking (or the alerts tab) once the user is signed in.
@@ -68,6 +69,8 @@ function Shell() {
   const signedIn = status === 'in';
   // Salon under review (or rejected): nothing else is reachable, whatever the route.
   if (signedIn && approval) return <><StatusBar style={t.dark ? 'light' : 'dark'} /><ApprovalScreen /></>;
+  // Multi-role: signed in, but the account has no salon (no ownership, no team, nothing pending) -> invites / open a salon / customer app.
+  if (signedIn && contexts && contexts.salons.length === 0 && salons.length === 0) return <><StatusBar style={t.dark ? 'light' : 'dark'} /><NoSalon /></>;
   return (
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />

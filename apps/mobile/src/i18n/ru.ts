@@ -9,6 +9,7 @@ import { csRu } from './cs';
 import { v6Ru } from './v6';
 import { obRu } from './ob';
 import { pendingRu } from './pending';
+import { msRu } from './ms';
 import { parRu } from './par';
 import { extraRu } from './extra';
 import { moreRu } from './more';
@@ -241,6 +242,7 @@ export const ru: DeepPartial<Strings> = {
   ...v6Ru,
   ...obRu,
   ...pendingRu,
+  ...msRu,
   ...parRu,
   ...fxRu,
   ...welcomeRu,

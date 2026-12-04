@@ -7,9 +7,10 @@ import * as storage from './secureStorage';
 import { onSuccess } from './rate';
 import { getLocale, t as tr } from '@/i18n';
 import { salonCurrency } from './format';
+import { pickSalon, savedSalonFor } from './salonPick';
 import { comingSoonFor, refreshPlatform } from './platform';
 
-export { ApiError };
+export { ApiError, pickSalon, savedSalonFor };
 export type { Id };
 
 // ---------------------------------------------------------------- types
@@ -25,7 +26,14 @@ export interface AuthResponse {
   businessId: Id | null;
   /** Salon approval (APPROVED | PENDING | REJECTED); null/absent = no salon or an older server. */
   approvalStatus?: string | null;
+  /** Multi-role: short summary of what this account can be (from a server that knows contexts). */
+  contexts?: unknown;
 }
+
+/** GET /api/auth/contexts: one account can be a customer, own a salon and work in other salons. */
+export interface SalonContext { businessId: Id; name: string; relation: 'OWNER' | 'TEAM'; roleName?: string | null; permissions?: string[] }
+export interface PendingInvite { inviteId: Id; businessId: Id; salonName: string }
+export interface Contexts { customer: boolean; salons: SalonContext[]; pastSalons: SalonContext[]; pendingInvites: PendingInvite[]; canOpenSalon: boolean; app?: string }
 
 /** GET /api/auth/salon-approval (always allowed, even while the salon is waiting). */
 export interface SalonApproval { status: 'PENDING' | 'APPROVED' | 'REJECTED' | null; rejectedReason: string | null; businessName: string | null; submittedAt: string | null; decidedAt: string | null }
@@ -274,9 +282,13 @@ export async function saveSession(a: AuthResponse) {
   await storage.setItem(K.user, JSON.stringify({ ...a, accessToken: '', refreshToken: '' }));
 }
 
-export async function saveSalon(id: Id) {
-  await storage.setItem(K.salon, id);
+export const getStoredSalon = () => storage.getItem(K.salon);
+
+/** The chosen salon is remembered per account: stored as "userId|salonId", ignored when another account signs in. */
+export async function saveSalon(id: Id, userId?: Id | null) {
+  await storage.setItem(K.salon, userId != null ? `${userId}|${id}` : String(id));
 }
+
 
 export async function clearSession() {
   accessToken = null;
@@ -441,6 +453,13 @@ const day = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export { day as toDay };
 
+/** Legacy path (before multi-role, and the fallback when /auth/contexts fails). */
+async function legacySalons(u: AuthResponse, withCurrency: (b: Business) => Business): Promise<Business[]> {
+  if (!['BUSINESS_OWNER', 'STAFF'].includes(u.role.toUpperCase())) return []; // a customer account has no salon on the legacy path
+  if (u.role.toUpperCase() === 'STAFF' && u.businessId) return [withCurrency(await request<Business>(`/businesses/${u.businessId}`))];
+  return ((await requestList<Business>(`/businesses/owner/${u.userId}`)) ?? []).map(withCurrency);
+}
+
 // ---------------------------------------------------------------- endpoints
 export const api = {
   /** POST /api/public/auth/login - `app` = IOS_BUSINESS or ANDROID_BUSINESS by Platform.OS (names defined in shared/api/audience.ts). */
@@ -448,21 +467,45 @@ export const api = {
     request<AuthResponse>('/public/auth/login', {
       method: 'POST',
       auth: false,
-      body: { emailOrPhone, password, app: businessAudience(Platform.OS) },
+      body: { emailOrPhone, password, app: businessAudience(Platform.OS), caps: ['multiContext'] },
     }),
   /** GET /api/auth/salon-approval: the owner's salon review status (Yenilə + 60 s refresh on the approval screen). */
   salonApproval: () => request<SalonApproval>('/auth/salon-approval'),
   logout: () => request<void>('/auth/logout', { method: 'POST', body: { refreshToken } }),
 
-/** GET /api/businesses/owner/{userId} (owners) and /api/businesses/{id} (staff). */
-  salonsForUser: async (u: AuthResponse): Promise<Business[]> => {
+  /** GET /api/auth/contexts (multi-role). Rejects when the server does not know it yet. */
+  contexts: () => request<Contexts>('/auth/contexts'),
+  /** POST /api/auth/me/salon: this account opens its own salon (waits for approval). 409 ALREADY_OWNS_SALON. */
+  openSalon: (businessName: string, consent: Record<string, unknown>) =>
+    request<AuthResponse>('/auth/me/salon', { method: 'POST', body: { businessName, consent } }),
+  /** POST /api/auth/invites/{inviteId}/accept: join a team while signed in; answers a fresh session. */
+  acceptInvite: (inviteId: Id) => request<AuthResponse>(`/auth/invites/${inviteId}/accept`, { method: 'POST', body: {} }),
+
+  /**
+   * The salons this account can open. Contexts first (/auth/contexts: owned + team, many salons, one login); when that call fails the
+   * legacy role path runs (STAFF -> /businesses/{businessId}, else /businesses/owner/{userId}) and `contexts` is null.
+   */
+  resolveSalons: async (u: AuthResponse): Promise<{ salons: Business[]; contexts: Contexts | null }> => {
     // Every price on every screen reads salon.currency, so it is settled once here (salonCurrency).
     const withCurrency = (b: Business): Business => ({ ...b, currency: salonCurrency(b) });
-    if (u.role.toUpperCase() === 'STAFF' && u.businessId) {
-      return [withCurrency(await request<Business>(`/businesses/${u.businessId}`))];
-    }
-    return ((await requestList<Business>(`/businesses/owner/${u.userId}`)) ?? []).map(withCurrency);
+    let ctx: Contexts | null = null;
+    try {
+      const c = await request<Contexts>('/auth/contexts');
+      if (c && Array.isArray(c.salons)) ctx = { ...c, pastSalons: c.pastSalons ?? [], pendingInvites: c.pendingInvites ?? [] };
+    } catch (e) { if (e instanceof ApiError && e.status === 0) throw e; ctx = null; }
+    if (!ctx) return { salons: await legacySalons(u, withCurrency), contexts: null };
+    const rows = await Promise.all(ctx.salons.map(async (s): Promise<Business | null> => {
+      try {
+        const b = await request<Business & { isOwner?: boolean; myPermissions?: string[] }>(`/businesses/${s.businessId}`);
+        const owner = s.relation === 'OWNER';
+        return withCurrency({ ...b, isOwner: owner, myRole: b.myRole ?? s.roleName ?? (owner ? 'OWNER' : undefined),
+          ...(owner ? null : { myPermissions: b.myPermissions ?? s.permissions ?? [] }) } as Business);
+      } catch (e) { if (e instanceof ApiError && (e.status === 0 || e.status === 403)) throw e; return null; }
+    }));
+    return { salons: rows.filter((b): b is Business => b !== null), contexts: ctx };
   },
+  /** Salon list for sign-in flows that only need the salons. */
+  salonsForUser: async (u: AuthResponse): Promise<Business[]> => (await api.resolveSalons(u)).salons,
 
   /** GET /api/bookings/business/{id}?startDate&endDate */
   appointments: (b: Id, from: Date, to: Date = from) =>

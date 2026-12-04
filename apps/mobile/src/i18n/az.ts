@@ -9,6 +9,7 @@ import { csAz } from './cs';
 import { v6Az } from './v6';
 import { obAz } from './ob';
 import { pendingAz } from './pending';
+import { msAz } from './ms';
 import { parAz } from './par';
 import { extraAz } from './extra';
 import { moreAz } from './more';
@@ -254,6 +255,7 @@ export const az: DeepPartial<Strings> = {
   ...v6Az,
   ...obAz,
   ...pendingAz,
+  ...msAz,
   ...parAz,
   ...fxAz,
   ...welcomeAz,

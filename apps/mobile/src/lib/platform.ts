@@ -40,6 +40,8 @@ export type PlatformView = {
   minAppVersion: string;
   latestAppVersion: string;
   storeUrl: string;
+  /** The booqi customer app in this platform's store (appStoreUrls.customerIos / customerAndroid); '' when not set. */
+  customerUrl: string;
   supportWhatsapp: string;
   supportEmail: string;
 };
@@ -61,6 +63,7 @@ export function platformView(raw: PlatformRaw): PlatformView {
     minAppVersion: str(raw?.minAppVersion),
     latestAppVersion: str(raw?.latestAppVersion),
     storeUrl: str(Platform.OS === 'android' ? urls.android : urls.ios),
+    customerUrl: str(Platform.OS === 'android' ? urls.customerAndroid : urls.customerIos),
     supportWhatsapp: str(raw?.supportWhatsapp),
     supportEmail: str(raw?.supportEmail),
   };

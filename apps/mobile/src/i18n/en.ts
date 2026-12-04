@@ -9,6 +9,7 @@ import { csEn } from './cs';
 import { v6En } from './v6';
 import { obEn } from './ob';
 import { pendingEn } from './pending';
+import { msEn } from './ms';
 import { parEn } from './par';
 import { extraEn } from './extra';
 import { moreEn } from './more';
@@ -239,6 +240,7 @@ export const en = {
   ...v6En,
   ...obEn,
   ...pendingEn,
+  ...msEn,
   ...parEn,
   ...fxEn,
   ...welcomeEn,

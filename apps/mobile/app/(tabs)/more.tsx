@@ -28,7 +28,7 @@ type Row = { k: string; icon: string; title: string; sub?: string };
 export default function More() {
   const { t } = useTheme();
   const router = useRouter();
-  const { user, salon, salons, signOut, version, badges, demo, exitDemo } = useApp();
+  const { user, salon, salons, signOut, version, badges, demo, exitDemo, isOwner } = useApp();
   const pf = usePlatform();
   // Hide at the root: an entry whose admin switch is off is not listed at all (src/lib/featureGates.ts).
   const flagged = (k: string) => sectionOn(k, pf);
@@ -87,7 +87,7 @@ export default function More() {
             <Avatar uri={(salon as { logoUrl?: string } | null)?.logoUrl} name={salon?.name} size={52} border="#fff" />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ fontFamily: font.b, fontSize: 16, color: '#fff' }}>{salon?.name}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: font.r, fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{[user?.fullName, salon?.myRole === 'OWNER' || user?.role === 'BUSINESS_OWNER' ? tr('v2.owner') : user?.role].filter(Boolean).join(' · ')}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: font.r, fontSize: 12.5, color: 'rgba(255,255,255,.85)' }}>{[user?.fullName, isOwner ? tr('v2.owner') : user?.role].filter(Boolean).join(' · ')}</Text>
             </View>
             {canOpen(salon, 'profile') ? <Pill tone="wh" text={tr('v2.profile')} /> : null}
           </View>

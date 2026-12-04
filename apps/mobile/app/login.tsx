@@ -9,7 +9,7 @@ import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Wordmark } from '@/components/Wordmark';
 import { SUPPORTED, getLocale, setLocale, t as tr } from '@/i18n';
-import { api, saveSession, ApiError } from '@/lib/api';
+import { api, clearSession, saveSession, ApiError } from '@/lib/api';
 import { authErrorKey, otpErrorCode } from '@/lib/api-onboard';
 import { EmailCodeStep } from '@/components/EmailCodeStep';
 import type { AuthResponse } from '@/lib/api';
@@ -44,13 +44,14 @@ export default function Login() {
 
   /** Signed in (password or code): the same role gate and salon load either way. */
   async function enter(u: AuthResponse) {
-    // Same role gate as the hub: only owners and their team.
-    if (!['BUSINESS_OWNER', 'STAFF'].includes(u.role.toUpperCase())) throw new Error(tr('login.wrongApp'));
     await saveSession(u); // the token must be live before the first authenticated call
     // A salon still under review cannot load its data yet: the approval screen takes over (signedIn reads approvalStatus).
     const waiting = u.approvalStatus === 'PENDING' || u.approvalStatus === 'REJECTED';
-    const salons = waiting ? [] : await api.salonsForUser(u);
-    await signedIn(u, salons);
+    const r = waiting ? { salons: [], contexts: null } : await api.resolveSalons(u);
+    // Multi-role: any account may sign in (an account with no salon lands on the no-salon screen). Only the legacy path (server without
+    // /auth/contexts) keeps the old gate: owners and their team.
+    if (!r.contexts && !waiting && !['BUSINESS_OWNER', 'STAFF'].includes(u.role.toUpperCase())) { await clearSession(); throw new Error(tr('login.wrongApp')); }
+    await signedIn(u, r.salons, r.contexts);
   }
 
   async function submit() {
